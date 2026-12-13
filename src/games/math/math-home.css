@@ -215,11 +215,11 @@
   #math-picks { height: clamp(224px, 51dvh, 330px); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  #academy-lobby[data-math-home] { --home-gap: 7px; --home-edge: 12px; --home-bottom: max(5px, env(safe-area-inset-bottom, 0px)); }
-  #academy-lobby[data-math-home] .home-header { height: 60px; }
-  #math-home { display: grid; grid-template-columns: minmax(108px, 20%) minmax(0,1fr); gap: 10px; }
-  .math-welcome { flex-direction: column; justify-content: center; gap: 4px; padding: 0; }
-  .math-welcome img { flex: 1; min-height: 0; height: 0; width: 100%; }
+  #academy-lobby[data-math-home] { --home-gap: 7px; --home-edge: 12px; --home-bottom: max(5px, env(safe-area-inset-bottom, 0px)); height: 100dvh; }
+  #academy-lobby[data-math-home] .home-header { flex: none; height: 60px; }
+  #math-home { display: grid; grid-template-columns: minmax(108px, 20%) minmax(0,1fr); grid-template-rows: minmax(0,1fr); min-height: 150px; gap: 10px; }
+  .math-welcome { flex-direction: column; justify-content: center; min-height: 0; gap: 4px; padding: 0; }
+  .math-welcome img { flex: 1 1 0px; min-height: 0; height: 0; width: 100%; }
   #math-home-title { display: none; }
   #math-page { margin: 0; padding: 0 6px; gap: 4px; font-size: 14px; }
   #math-picks { height: auto; gap: 8px; min-height: 144px; }

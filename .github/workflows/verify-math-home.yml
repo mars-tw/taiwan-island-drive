@@ -19,7 +19,10 @@ jobs:
       - run: npm run native:build && node scripts/verify-native-package.mjs
       - run: npm run build
       - name: Install isolated browser driver on runner
-        run: npm install --prefix "$RUNNER_TEMP/math-check" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          npm install --prefix "$RUNNER_TEMP/math-check" --no-audit --no-fund --ignore-scripts playwright@1.56.1
       - name: Check touch controls in both bundles
         env:
           CHECK_RUNNER: ${{ runner.environment }}
