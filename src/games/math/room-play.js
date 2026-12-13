@@ -1,7 +1,7 @@
 // R48 數學遊戲室：一輪的出題、作答與回饋（不碰畫面，方便測試）。
 // 作答規則改寫自 Taiwan Train Math 1.11.0 src/app.js 的點擊處理（Copyright 2026 mars-tw，Apache-2.0）；
 // 改動：拆成純函式、答錯時直接給「方法提示」、整輪結束交給遊戲室集章。其餘學院新程式為 MIT。
-import { createTrip, isCorrect, GAMES, LEVELS } from './engine.js';
+import { createTrip, isCorrect, LEVELS } from './engine.js';
 import { newAdventureState, changeShare, trackConnected } from './adventure.js';
 import { newExplorerState, selectLuggage, putLuggage, moveMaze } from './explorers.js';
 import { newWorkshopState, appendCommand, removeCommand, evaluateProgram, addWeight, removeWeight, weightTotal } from './workshop.js';
@@ -9,7 +9,8 @@ import { newDiscoveryState, selectMosaicColor, paintMosaicCell, resetMosaic, fin
 import { newTicketsState, selectTicket, payToken, returnToken, ticketTotals } from './tickets.js';
 import { learningGuide } from './learning-guide.js';
 import { parseArithmeticAnswer } from './arithmetic-ui.js';
-import { ROUND_GAMES } from './room-registry.js';
+import { ROUND_GAMES, mathGame } from './room-registry.js';
+import { isNumberTrip, numberGuide } from './number-trips.js';
 // R50：回饋句子留在中文（測試與畫面都靠它），遊戲室畫面顯示時才翻成英文。
 import { zh } from './room-text.js';
 
@@ -27,12 +28,15 @@ function questionState(q) {
 /** 開一輪：同一種玩法，3～4 歲 3 題、5～8 歲 5 題（原版每趟站數）。 */
 export function createRound({ game, level, recentQuestions = [], rng = Math.random } = {}) {
   if (!ROUND_GAMES.includes(game)) throw new Error('Unknown math room game');
-  if (!Object.hasOwn(LEVELS, level) || !GAMES[game].levels.includes(level)) throw new Error('Game not available for this level');
+  if (!Object.hasOwn(LEVELS, level) || !mathGame(game).levels.includes(level)) throw new Error('Game not available for this level');
   const questions = createTrip({ level, train: null, trains: [], practice: game, rng, recentQuestions });
   return { game, level, questions, index: 0, finished: false, ...questionState(questions[0]) };
 }
 export const currentQuestion = round => round.questions[round.index];
-export const roundGuide = round => learningGuide(currentQuestion(round), round);
+export function roundGuide(round) {
+  const question = currentQuestion(round);
+  return isNumberTrip(question.game) ? numberGuide(question) : learningGuide(question, round);
+}
 
 const result = (kind, round, extra = {}) => ({ kind, message: round.feedback, ...extra });
 function say(round, tone, text) { round.tone = tone; round.feedback = text; }
@@ -41,12 +45,12 @@ function answer(round, value) {
   if (round.solved) return result('noop', round);
   if (isCorrect(q, value)) {
     round.solved = true;
-    say(round, 'success', zh('完成了！{text}', { text: learningGuide(q, round).success }));
+    say(round, 'success', zh('完成了！{text}', { text: roundGuide(round).success }));
     return result('correct', round);
   }
   round.attempts++;
   // 答錯只教方法：用玩法的「這樣想」提示，不出現答案。
-  say(round, 'retry', zh('再想一次。{text}', { text: learningGuide(q, round).help }));
+  say(round, 'retry', zh('再想一次。{text}', { text: roundGuide(round).help }));
   return result('wrong', round);
 }
 function changed(round, update) {
@@ -83,6 +87,10 @@ export function act(round, action = {}) {
   if (round.programRunning && !['program-step', 'program-done', 'program-stop'].includes(type)) return result('noop', round);
   switch (type) {
     case 'answer':
+      if (isNumberTrip(q.game)) {
+        if (!q.choices.some(choice => String(choice) === String(value))) return result('noop', round);
+        return answer(round, index);
+      }
       return answer(round, ['count', 'boarding', 'clock'].includes(q.game) ? Number(value) : String(value));
     case 'count':
       if (q.game !== 'count' || round.counted.has(index)) return result('noop', round);

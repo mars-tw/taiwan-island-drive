@@ -1,6 +1,6 @@
 // Ported from Taiwan Train Math 1.11.0 (src/engine.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
-// Changed for the academy: header added, "?v=1.11.0" import cache queries removed, line endings normalised; logic unchanged.
+// R51 adds explicit number practices to the academy. Original mixed trips keep their own pool.
 // R50: sentences with numbers or names use zh() (same Chinese output) so the room can show them in English.
 // See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
 import { createAdventureQuestion, SOUVENIRS } from "./adventure.js";
@@ -12,6 +12,7 @@ import { journeyById, journeyGames } from "./journeys.js";
 import { photoGameTrains, puzzlePhotoTrains, samePhotoIdentity } from "./train-images.js";
 import { createTicketsQuestion } from "./tickets.js";
 import { zh } from "./room-text.js";
+import { NUMBER_TRIPS, isNumberTrip, numberTasks } from "./number-trips.js";
 export const V15_GAME_IDS = Object.freeze(["count", "identify", "boarding", "order", "compare", "pattern", "cargo", "memory", "clock", "tracks", "sharing", "treasure", "puzzle", "luggage", "maze"]);
 export const V17_GAME_IDS = Object.freeze([...V15_GAME_IDS, "program", "balance", "mosaic", "differences"]);
 export const LEVELS = {
@@ -212,6 +213,8 @@ export const HISTORY_LIMITS = { questions: 96, games: 48 };
 
 // Store the task itself, never the shuffled answer buttons or decorative text.
 export function questionSignature(q) {
+  if (isNumberTrip(q.game) && Object.hasOwn(LEVELS, q.level))
+    return JSON.stringify([q.level, q.game, q.numbers]);
   const details = {
     count: () => q.count,
     cargo: () => q.answer,
@@ -253,7 +256,7 @@ function questionHistory(value) {
     try {
       const parsed = JSON.parse(entry);
       return Array.isArray(parsed) && parsed.length === 3 &&
-        Boolean(LEVELS[parsed[0]]) && allowedGames(parsed[0]).includes(parsed[1]);
+        Object.hasOwn(LEVELS, parsed[0]) && (isNumberTrip(parsed[1]) || allowedGames(parsed[0]).includes(parsed[1]));
     } catch {
       return false;
     }
@@ -265,7 +268,7 @@ function gameHistory(value) {
     if (typeof entry !== "string") return false;
     const parts = entry.split(":");
     const [level, game] = parts;
-    return parts.length === 2 && Boolean(LEVELS[level]) && allowedGames(level).includes(game);
+    return parts.length === 2 && Object.hasOwn(LEVELS, level) && (isNumberTrip(game) || allowedGames(level).includes(game));
   }).slice(-HISTORY_LIMITS.games);
 }
 function combinations(values, length) {
@@ -334,7 +337,7 @@ export function questionFor({
 }) {
   const cfg = LEVELS[level];
   if (!Object.hasOwn(LEVELS, level)) throw new Error("Unknown level");
-  if (!allowedGames(level).includes(game))
+  if (!isNumberTrip(game) && !allowedGames(level).includes(game))
     throw new Error("Game not available for this level");
   const recent = questionHistory(recentQuestions);
   const excluded = questionHistory(excludedQuestions);
@@ -348,6 +351,11 @@ export function questionFor({
     (value) => questionSignature({ game, level, ...fields(value) }),
     rng, recent, excluded,
   );
+  if (isNumberTrip(game)) {
+    const { numbers, answer } = pick(numberTasks(game, cfg.max), task => task);
+    const { prompt, hint } = NUMBER_TRIPS[game];
+    return { game, level, numbers, answer, prompt, hint, choices: options(answer, cfg.max, 3, rng) };
+  }
   if (["program", "balance", "mosaic", "differences", "tickets"].includes(game)) {
     const seed = randomInt(0, 0xffffffff, rng);
     const create = { program: createProgramQuestion, balance: createBalanceQuestion, mosaic: createMosaicQuestion, differences: createDifferencesQuestion, tickets: createTicketsQuestion }[game];
@@ -641,7 +649,7 @@ export function createTrip({
     (contentVersion === "1.8.0" || V17_GAME_IDS.includes(game)) && (!route || journeyGames(route, contentVersion).includes(game)),
   );
   if (practice === "mixed" && pool.length < LEVELS[level].stops) throw new Error("Journey needs more age-appropriate games");
-  if (practice !== "mixed" && !pool.includes(practice))
+  if (practice !== "mixed" && !pool.includes(practice) && !isNumberTrip(practice))
     throw new Error("Game not available for this level");
   const games = gameHistory(recentGames);
   const sequence = [];

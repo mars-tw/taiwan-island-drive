@@ -1,18 +1,22 @@
-# 數學遊戲室（R48）
+# 數學遊戲室（R51）
 
-首頁的「列車數學課」（主線第 1 章時）和「數學遊戲室」按鈕都會打開遊戲室。遊戲室分四個分頁：數學、觀察與記憶、拼搭與方向、生活與分享。第一批放了《小小列車長》1.11.0 裡 17 種不需要實車照片的玩法，再加上原本的拆合車廂調度台（放在數學分頁第一張）。找火車、記憶翻卡、火車拼圖要等照片授權清單（C 線）。
+幼兒模式首頁先顯示「車票加一加」「還剩幾個書包」「找空位」「消失的車號」。點一張就進入第一題。「換一組」會輪流顯示三組適齡遊戲，每組四張。完成一輪可以再玩，或直接換下一種。單次開啟期間只保留一個未完成回合，回到首頁會標出「繼續玩」。開始別種遊戲會換掉這一輪，已拿到的章不受影響。
+
+「全部遊戲」打開原有的數學、觀察與記憶、拼搭與方向、生活與分享四個分頁。「交通工具」可進入主線、汽車、火車和飛機。家長模式保留完整選單。調度台與火車謎題仍由各自的模組註冊。
 
 ## 檔案
 
 | 檔案 | 內容 |
 |---|---|
-| `src/games/math/engine.js` 等 17 個移植檔 | 原版題目產生與判斷，只加署名檔頭、拿掉 `?v=` 快取參數（清單見 `docs/r48-math-room-assets.json`） |
+| `src/games/math/engine.js` 等移植檔 | 沿用《小小列車長》1.11.0 的出題與判斷，擴充單項練習，原有混合題庫不變（來源見 `docs/r48-math-room-assets.json`） |
+| `src/games/math/math-home.js`、`math-home.css` | 適齡圖卡、換一組、繼續玩、交通入口 |
+| `src/games/math/number-trips.js`、`number-scenes.js`、`number-scenes.css` | 四種數學練習的題庫、語音題幹、提示與圖解 |
 | `src/games/math/room-registry.js` | 分類、年齡級距、`registerMathGame` 註冊介面 |
 | `src/games/math/room-play.js` | 一輪的出題、作答、回饋（不碰畫面） |
 | `src/games/math/room-store.js` | 學生證 `sections.mathRoom`：年齡級距、集章、最近題目、接回的舊紀錄 |
 | `src/games/math/room-ui.js`、`room.css` | 遊戲室對話框、遊玩畫面、集章冊 |
 | `tests/math/*-ported.test.js` | 原版 14 個測試檔（93 項） |
-| `tests/math/room.test.js` | 遊戲室入口、分頁、17 種各玩完一輪、年齡級距、存檔接回 |
+| `tests/math/room.test.js`、`number-trips-r51.test.js` | 21 種回合玩法、適齡輪替、題目圖解、提示與重試、存檔接回 |
 
 ## 年齡級距
 

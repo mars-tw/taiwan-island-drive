@@ -39,7 +39,7 @@ if (typeof document !== 'undefined') {
   // R50: <html lang>, <title> and the meta description follow the chosen language on every page.
   applyLanguage();
   addEventListener('pagehide',()=>{void disposeNativeRuntime();});
-  document.addEventListener('click',event=>{const link=event.target?.closest?.('a[href]');if(!link||!isNativeBuild())return;try{const url=new URL(link.href,document.baseURI);if(url.protocol===location.protocol&&url.host===location.host){event.preventDefault();void stopNativeSpeech().finally(()=>location.assign(nativeLocalHref(url.href,document.baseURI)));}}catch{}},true);
+  document.addEventListener('click',event=>{const link=event.target?.closest?.('a[href]');if(!link||event.defaultPrevented||!isNativeBuild())return;try{const url=new URL(link.href,document.baseURI);if(url.protocol===location.protocol&&url.host===location.host){event.preventDefault();void stopNativeSpeech().finally(()=>location.assign(nativeLocalHref(url.href,document.baseURI)));}}catch{}});
   if ('serviceWorker' in navigator && import.meta.env.PROD&&!isNativeBuild()&&!webPreview) {
     navigator.serviceWorker.register(appUrl('sw.js'), { scope: APP_BASE }).catch(error => console.warn('Offline setup:', error.message));
   }

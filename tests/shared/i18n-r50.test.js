@@ -33,7 +33,7 @@ const placeholders = text => [...String(text).matchAll(/\{(\w+)\}/g)].map(m => m
 
 // 已完整翻譯的範圍：檔內每一段中文都要有英文。L2、L3 翻完自己的檔就加進來。
 const FULLY_TRANSLATED = [
-  'src/home.js', 'src/shared/bootstrap.js', 'src/shared/parent-gate.js', 'src/shared/safety-ui.js', 'src/shared/safety-lesson.js',
+  'src/home.js', 'src/games/math/math-home.js', 'src/games/math/number-scenes.js', 'src/games/math/number-trips.js', 'src/shared/bootstrap.js', 'src/shared/parent-gate.js', 'src/shared/safety-ui.js', 'src/shared/safety-lesson.js',
   'src/shared/academy.js', 'src/shared/academy-ui.js', 'src/shared/passport.js', 'src/shared/lobby-music.js', 'src/shared/language-ui.js',
   // L2: 數學遊戲室、火車謎題、中文換行
   'src/shared/phrase-wrap.js',

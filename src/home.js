@@ -12,7 +12,7 @@ import { t, bindLocalized, localize, onLanguageChange, getLanguage } from './sha
 import { applyBrandWordmark } from './shared/brand-wordmark.js';
 import { createLanguageToggle, createLanguageSetting } from './shared/language-ui.js';
 installSafetyLesson();
-installAcademy();
+const mathRoom = installAcademy();
 import {installContentLessons} from './shared/content-r1-ui.js';
 installContentLessons();
 const $ = id => document.getElementById(id);
@@ -62,6 +62,8 @@ $('install-app').hidden=true;$('install-app').onclick = async () => { if(!isNati
 import {installArt} from "./shared/art-refresh.js";
 installArt();
 import './shared/art-refresh.css';
+import { installMathHome } from './games/math/math-home.js';
+installMathHome(mathRoom);
 // R50: the page's own text (index.html) switches language in place; progress is untouched.
 bindLocalized(document.querySelector('.academy-home'));
 bindLocalized($('family-dialog'));

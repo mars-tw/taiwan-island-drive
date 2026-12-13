@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { ROOM_CATEGORIES, ROUND_GAMES, PHOTO_GAMES, registerMathGame, mathGames } from '../../src/games/math/room-registry.js';
-import { GAME_ICON_IDS, TAB_ICON_IDS, gameIconPath, tabIconPath } from '../../src/games/math/room-icons.js';
+import { BADGE_IDS, GAME_ICON_IDS, TAB_ICON_IDS, gameIconPath, tabIconPath } from '../../src/games/math/room-icons.js';
 import { registerRailGames } from '../../src/games/puzzles/math-room.js';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -26,7 +26,8 @@ test('R49 every game registered in the math room has its own icon file, and so d
     const academyIds = [...academy.matchAll(/registerMathGame\(\{id:'([a-z0-9-]+)'/g)].map(m => m[1]);
     assert.deepEqual(academyIds, ['dispatch'], 'the academy registers the dispatch table itself');
     const registered = [...mathGames().map(g => g.id), ...academyIds];
-    assert.equal(registered.length, 23, '17 ported + 5 rail + dispatch');
+    assert.equal(registered.length, 27, '17 ported + 5 rail + dispatch + 4 new number games');
+    assert.equal(new Set(registered.map(gameIconPath)).size, 27);
     assert.deepEqual([...registered].sort(), [...GAME_ICON_IDS].sort(), 'one icon per registered game, no extras');
     for (const id of registered) {
       const path = gameIconPath(id);
@@ -42,7 +43,8 @@ test('R49 every game registered in the math room has its own icon file, and so d
 
 test('R49 icons are small square WebP badges (≤ 40 KB each) and the room actually shows them', () => {
   let total = 0;
-  for (const path of [...GAME_ICON_IDS.map(gameIconPath), ...TAB_ICON_IDS.map(tabIconPath)]) {
+  assert.equal(BADGE_IDS.length, 23);
+  for (const path of [...BADGE_IDS.map(gameIconPath), ...TAB_ICON_IDS.map(tabIconPath)]) {
     const info = webpInfo(publicFile(path));
     assert.equal(info.w, info.h, `${path} is square`);
     assert.ok(info.w >= 128, `${path} is at least 128 px for sharp 56 px circles on 2x screens`);

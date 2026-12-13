@@ -2,6 +2,7 @@
 // 原版 17 種不需實車照片的玩法用同一個 registerMathGame 登記；別的模組（例如 B 線火車謎題）
 // 也用它把自己的玩法放進四個分類之一。說明見 docs/MATH_ROOM.md。
 import { GAMES } from './engine.js';
+import { NUMBER_TRIPS } from './number-trips.js';
 
 export const AGE_BANDS = Object.freeze([
   Object.freeze({ id: 'small', label: '3～4 歲', range: '5 以內' }),
@@ -32,7 +33,7 @@ export const PORTED_GAMES = Object.freeze({
   life: Object.freeze(['cargo', 'luggage', 'sharing', 'balance', 'tickets']),
 });
 export const PHOTO_GAMES = Object.freeze(['identify', 'memory', 'puzzle']);
-export const ROUND_GAMES = Object.freeze(Object.values(PORTED_GAMES).flat());
+export const ROUND_GAMES = Object.freeze([...Object.values(PORTED_GAMES).flat(), ...Object.keys(NUMBER_TRIPS)]);
 
 const registry = new Map();
 const ID = /^[a-z][a-z0-9-]{1,40}$/;
@@ -76,3 +77,21 @@ ROOM_CATEGORIES.forEach(group => PORTED_GAMES[group.id].forEach((id, index) => r
   id, category: group.id, name: GAMES[id].name, icon: GAMES[id].icon, description: GAMES[id].description,
   levels: GAMES[id].levels, order: (index + 1) * 10, kind: 'round',
 })));
+Object.entries(NUMBER_TRIPS).forEach(([id, game], index) => registerMathGame({
+  ...game, id, category: 'math', levels: LEVEL_IDS, order: 11 + index, kind: 'round',
+}));
+
+// Four picture choices per page. Every item opens a playable round immediately.
+const QUICK_GAMES = [
+  'ticket-sum', 'bag-drop', 'empty-seats', 'missing-car',
+  'count', 'order', 'pattern', 'cargo',
+];
+export function quickMathGames(level) {
+  const extra = level === 'small' ? ['tracks', 'balance', 'mosaic'] : ['boarding', 'compare', 'clock'];
+  return [...QUICK_GAMES, ...extra, 'sharing'].map(mathGame).filter(game => game.levels.includes(level));
+}
+
+export function nextMathGame(current, level) {
+  const games = quickMathGames(level);
+  return games[(games.findIndex(game => game.id === current) + 1) % games.length];
+}

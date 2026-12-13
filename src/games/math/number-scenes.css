@@ -1,0 +1,98 @@
+/* Up to twenty pieces, grouped in rows of five for counting. */
+#math-room .room-icon-img[src$=".png"] {
+  object-fit: contain;
+  padding: 3px;
+  background: #fff1c6;
+  border-radius: 0;
+}
+.number-caption { font-size: clamp(16px, 3vw, 24px); text-align: center; }
+.number-choice { display: flex; gap: 5px; align-items: center; font-size: 23px; }
+.number-choice .dot-card.dice { grid-template: repeat(3, 7px) / repeat(3, 7px); gap: 2px; }
+.number-choice .dot-card i { width: 7px; height: 7px; }
+.number-pile {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 10px);
+  width: 100%;
+  max-width: calc(var(--columns) * clamp(44px, 8dvh, 88px));
+}
+.number-seat, .number-bag { position: relative; aspect-ratio: 1; min-width: 0; }
+.number-seat {
+  border: 2px dashed #11738a;
+  border-radius: 20% 20% 12% 12%;
+  box-shadow: inset 0 -8px 0 #9ed2ec;
+  background: #dff5ff;
+}
+.number-seat.taken { background: white; border-style: solid; }
+.number-pile img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.number-bag.delivered img { opacity: .28; }
+.number-bag b {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 55%;
+  height: 55%;
+  background: #166446;
+  color: white;
+  font: 900 clamp(16px, 3dvh, 26px)/1 sans-serif;
+  border-radius: 50%;
+}
+.ticket-pair {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(22px, 4vw, 36px);
+  font-weight: 900;
+}
+.ticket-stack {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  background: #ffedb6;
+  padding: 8px 5px 12px;
+  border-radius: 12px;
+}
+.ticket-stack:last-child { background: #d0ebff; }
+.ticket-stack .number-pile { gap: 3px; max-width: calc(var(--columns) * 53px); }
+.ticket-stack i {
+  width: 100%;
+  aspect-ratio: 1.55;
+  border: 1px solid #aa5e0d;
+  color: #8e4804;
+  background: radial-gradient(circle at left center,#ffedb6 9%,transparent 10%),
+    radial-gradient(circle at right center,#ffedb6 9%,transparent 10%),#ffba47;
+  border-radius: 4px;
+}
+.ticket-stack:last-child i { background-color: #54b0ea; border-color: #135882; }
+.number-train {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 5px double #195984;
+  padding-bottom: 8px;
+}
+.number-train img { width: 18%; max-width: 110px; }
+.number-wagon {
+  background: #d4edff;
+  border: 2px solid var(--room-blue);
+  border-radius: 8px;
+  width: 18%;
+  max-width: 104px;
+  font-size: clamp(22px, 5vw, 42px);
+  text-align: center;
+  line-height: 1.65;
+  font-weight: 900;
+  box-shadow: 0 6px 0 -2px #143b61;
+}
+.number-wagon.gap { background: #ffdf65; border-color: #a45711; }
+#math-room [data-solved=true] .number-wagon.gap { background: #a4f0d1; border-color: #167455; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .number-pile { max-width: calc(var(--columns) * 40px); }
+  .ticket-stack .number-pile { max-width: calc(var(--columns) * 37px); }
+}

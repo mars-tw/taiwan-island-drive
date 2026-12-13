@@ -14,9 +14,31 @@ export function academySummary(record=readStudent()){
   let index=done.findIndex(value=>!value);if(index<0)index=ACADEMY_CHAPTERS.length;
   return {index,done,next:ACADEMY_CHAPTERS[index]||null,passengers:count(a.delivered),badge:index===4,mathBadge:done[0]};
 }
-export function performDispatch(action,level='small'){
+const CHILD_TRIPS = {
+  'train-1': '開火車接朋友',
+  'car-1': '開車送補給',
+  'flight-1': '飛上天找星星',
+};
+export function childAcademyEntry(summary, dispatch) {
+  const trip = CHILD_TRIPS[summary.next?.id];
+  if (trip) return { title: trip, action: '繼續玩' };
+  const phase = dispatch.active?.phase;
+  if (summary.badge && (!phase || phase === 'done')) {
+    return { title: '再玩列車數學', action: '再玩一次' };
+  }
+  const title = phase === 'split' ? '幫朋友分車' : phase === 'subtract' ? '數一數有幾人' : '請朋友上車';
+  return { title, action: phase ? '繼續玩' : '開始玩' };
+}
+
+export function performDispatch(action,level='small',{skipIntro=false}={}){
   const record=readStudent(),a=readAcademy(),previous=a.dispatch.completed;
-  const result=dispatchAction(a.dispatch,action,level);a.dispatch=result.state;
+  let result=dispatchAction(a.dispatch,action,level);
+  // A direct child entry and the room use the same lesson. Save just once,
+  // after the intro, so a resume never restores an intermediate blank round.
+  if (skipIntro && action === 'start' && result.state.active?.phase === 'intro') {
+    result = dispatchAction(result.state, 'learn', level);
+  }
+  a.dispatch=result.state;
   if(result.state.completed>previous){
     const q=dispatchLesson(result.state.active.level,previous);a.delivered=q.front;
     // Imported completion is historical; only newly played dispatches earn stars.

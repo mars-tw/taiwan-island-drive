@@ -7,8 +7,8 @@ import { setLanguage, t, HAN } from '../../src/shared/i18n.js';
 import { tx, zh } from '../../src/games/math/room-text.js';
 import { createRound, act, currentQuestion, roundGuide } from '../../src/games/math/room-play.js';
 import { learningGuide } from '../../src/games/math/learning-guide.js';
-import { GAMES, LEVELS, SHAPES, clockLabel, seededRandom } from '../../src/games/math/engine.js';
-import { ROOM_CATEGORIES, AGE_BANDS, ROUND_GAMES, agesText, mathGames } from '../../src/games/math/room-registry.js';
+import { LEVELS, SHAPES, clockLabel, seededRandom } from '../../src/games/math/engine.js';
+import { ROOM_CATEGORIES, AGE_BANDS, ROUND_GAMES, agesText, mathGames, mathGame } from '../../src/games/math/room-registry.js';
 import { dispatchAction, dispatchLesson, dispatchMarkup, dispatchEntry, normalizeDispatch } from '../../src/games/math/dispatch.js';
 import { phraseHtml } from '../../src/shared/phrase-wrap.js';
 
@@ -47,10 +47,10 @@ function roundTexts(game, level, seed) {
   return texts.filter(Boolean);
 }
 
-test('R50 L2 room: every prompt, hint, guide line and feedback of the 17 playroom games reads in English', () => {
+test('R50 L2 room: every prompt, hint, guide line and feedback of the 21 playroom rounds reads in English', () => {
   let count = 0;
   english(() => {
-    for (const game of ROUND_GAMES) for (const level of GAMES[game].levels) for (let seed = 1; seed <= 12; seed++)
+    for (const game of ROUND_GAMES) for (const level of mathGame(game).levels) for (let seed = 1; seed <= 12; seed++)
       for (const text of roundTexts(game, level, seed)) { noChinese(tx(text), `${game}/${level}/${seed}`); count++; }
   });
   assert.ok(count > 3000, `checked ${count} sentences`);

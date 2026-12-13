@@ -6,7 +6,10 @@ import './styles/explorers.css';
 import './styles/discovery.css';
 import './styles/tickets.css';
 import './room.css';
-import { GAMES, LEVELS, clockLabel } from './engine.js';
+import './number-scenes.css';
+import { isNumberTrip, spokenNumberQuestion } from './number-trips.js';
+import { numberScene } from './number-scenes.js';
+import { clockLabel } from './engine.js';
 import { activityScene, patternToken, patternName } from './activities.js';
 import { adventureScene } from './adventure-ui.js';
 import { explorerScene } from './explorers.js';
@@ -16,7 +19,7 @@ import { ticketsScene } from './tickets.js';
 import { countingScene } from './learning-ui.js';
 import { arithmeticScene } from './arithmetic-ui.js';
 import { createProgramPlayback } from './program-playback.js';
-import { ROOM_CATEGORIES, ageBand, agesText, mathGame, mathGames } from './room-registry.js';
+import { ROOM_CATEGORIES, ageBand, agesText, mathGame, mathGames, nextMathGame } from './room-registry.js';
 import { createRound, act, currentQuestion, roundGuide } from './room-play.js';
 import { readRoom, roomLevel, recordRound, syncLegacy, legacySummary } from './room-store.js';
 import { gameIconPath, tabIconPath } from './room-icons.js';
@@ -53,6 +56,7 @@ const dotCard = n => n === 0 ? '<span class="dot-card dice dice-zero" aria-hidde
 const ticketPile = n => `<div class="ticket-pile">${'<span class="tiny-ticket" aria-hidden="true">🎟</span>'.repeat(n)}</div>`;
 function scene(round) {
   const q = currentQuestion(round);
+  if (isNumberTrip(q.game)) return numberScene(q, round.solved);
   if (q.game === 'tickets') return ticketsScene(q, round, { esc });
   if (['program', 'balance'].includes(q.game)) return workshopScene(q, round, { esc });
   if (['mosaic', 'differences'].includes(q.game)) return discoveryScene(q, round, { esc });
@@ -69,11 +73,16 @@ function scene(round) {
 }
 function choices(round) {
   const q = currentQuestion(round);
-  if (!CHOICE_GAMES.includes(q.game)) return '';
+  if (!CHOICE_GAMES.includes(q.game) && !isNumberTrip(q.game)) return '';
   return `<div class="answers answers-${q.game}" role="group" aria-label="${esc(t('選一個答案'))}">${q.choices.map(value => {
     const words = q.game === 'clock' ? tx(clockLabel(value)) : q.game === 'compare' ? t({ left: '左邊多', right: '右邊多', equal: '一樣多' }[value]) : null;
-    const label = words !== null ? esc(words)
-      : q.game === 'pattern' ? `${patternToken(q, value)}<small>${esc(tx(patternName(q, value)))}</small>` : q.level === 'small' ? dotCard(value) : value;
+    let label = value;
+    if (words !== null) label = esc(words);
+    else if (q.game === 'pattern') label = `${patternToken(q, value)}<small>${esc(tx(patternName(q, value)))}</small>`;
+    else if (q.level === 'small') {
+      label = isNumberTrip(q.game) && value > 0
+        ? `<span class="number-choice">${value}${dotCard(value)}</span>` : dotCard(value);
+    }
     const aria = q.game === 'pattern' ? patternName(q, value) : words !== null ? words : Number(value) === 0 ? '答案 0，沒有' : t('答案 {n}', { n: value });
     return `<button type="button" class="answer-number" data-answer="${esc(value)}" aria-label="${esc(tx(aria))}">${label}</button>`;
   }).join('')}</div>`;
@@ -87,7 +96,7 @@ export function installMathRoom() {
   const dialog = document.createElement('dialog');
   dialog.id = 'math-room'; setAttr(dialog, 'aria-label', '數學遊戲室');
   document.body.append(dialog);
-  const ui = { view: 'home', category: 'math', round: null, game: null, paused: false, notice: '', external: null, hidden: false, last: null, opener: null };
+  const ui = { view: 'home', direct: false, category: 'math', round: null, game: null, paused: false, notice: '', external: null, hidden: false, last: null, opener: null };
   const playback = createProgramPlayback({ delay: () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420 });
   const level = () => roomLevel();
 
@@ -101,7 +110,7 @@ export function installMathRoom() {
     holder.querySelector('a').dataset.room = 'close'; holder.querySelector('a').removeAttribute('aria-current');
     return holder.outerHTML;
   }
-  const bar = (title, { back = `← ${esc(t('遊戲室'))}`, speakable = false, pausable = true, step = '' } = {}) =>
+  const bar = (title, { back = `← ${esc(t(ui.direct ? '回首頁' : '遊戲室'))}`, speakable = false, pausable = true, step = '' } = {}) =>
     `<header class="room-bar"><button type="button" data-room="back" class="room-back">${back}</button><h2 class="room-bar-title">${title}</h2>${step ? `<span class="room-bar-step" aria-hidden="true">${step}</span>` : ''}${speakable ? `<button type="button" data-room="speak" class="room-speak" aria-label="${esc(t('聽題目'))}">${SPEAKER_ICON}</button>` : ''}${pausable ? `<button type="button" data-room="pause" class="room-pause">${esc(t('暫停'))}</button>` : ''}</header>`;
   const coach = (source, tone = '') => { const text = tx(source); return `<p class="room-coach ${tone ? `is-${tone}` : ''}" role="status" aria-live="polite"><img src="${art(`r6/${tone === 'success' ? 'coach-cheer' : 'coach'}.png`)}" alt="" width="60" height="80"><span>${phraseHtml(text)}</span></p>`; };
   const saveNote = () => studentSaved() ? '' : `<p class="room-save-note" role="status">${esc(t('這次無法儲存，關掉後集章可能不會保留。'))}</p>`;
@@ -127,11 +136,11 @@ export function installMathRoom() {
     const tabs = ROOM_CATEGORIES.map(group => `<button type="button" role="tab" id="room-tab-${group.id}" data-room-tab="${group.id}" aria-selected="${group.id === ui.category}" aria-controls="room-panel" tabindex="${group.id === ui.category ? 0 : -1}"><span class="room-tab-icon" aria-hidden="true">${tabIcon(group.id, group.icon)}</span><strong>${esc(t(group.name))}</strong></button>`).join('');
     const games = mathGames({ category: ui.category, level: lvl });
     const now = games.filter(g => g.playable), later = games.filter(g => !g.playable);
-    const resume = ui.round && !ui.round.finished ? `<section class="room-resume"><span class="room-resume-icon" aria-hidden="true">${gameIcon(ui.round.game, GAMES[ui.round.game].icon, 48)}</span><p><strong>${esc(t('繼續剛剛的{name}', { name: t(GAMES[ui.round.game].name) }))}</strong><small>${esc(t('第 {n}／{total} 題', { n: ui.round.index + 1, total: ui.round.questions.length }))}</small></p><button type="button" data-room="resume-round" class="room-primary">${esc(t('繼續玩 →'))}</button></section>` : '';
+    const resume = ui.round && !ui.round.finished && ui.round.level === lvl ? `<section class="room-resume"><span class="room-resume-icon" aria-hidden="true">${gameIcon(ui.round.game, mathGame(ui.round.game).icon, 48)}</span><p><strong>${esc(t('繼續剛剛的{name}', { name: t(mathGame(ui.round.game).name) }))}</strong><small>${esc(t('第 {n}／{total} 題', { n: ui.round.index + 1, total: ui.round.questions.length }))}</small></p><button type="button" data-room="resume-round" class="room-primary">${esc(t('繼續玩 →'))}</button></section>` : '';
     return `<section class="room-page room-home">${nav()}<div class="room-body"><header class="room-heading"><div><h1 id="math-room-title">${esc(t('數學遊戲室'))}</h1><p>${esc(t('選一個遊戲，玩完一輪蓋一個章。'))}</p></div><div class="room-heading-tools"><button type="button" class="room-age" data-room="age" data-parent-action aria-label="${esc(t('目前 {age}，請家長在設定裡換年齡', { age }))}"><strong>${esc(age)}</strong><span>${esc(t('家長換年齡 ⚙'))}</span></button><button type="button" class="room-stamp-button" data-room="stamps" aria-label="${esc(t('打開集章冊，已蓋 {n} 個章', { n: total }))}"><strong>✦ ${total}</strong><span>${esc(t('集章冊'))}</span></button></div></header>${resume}${TABLIST}${tabs}</div><section class="room-panel" id="room-panel" role="tabpanel" aria-labelledby="room-tab-${ui.category}"><p class="room-panel-note">${esc(age)} · ${esc(t('{n} 種可以玩', { n: now.length }))}</p><div class="room-cards">${now.map(g => card(g, room)).join('')}</div>${later.length ? `<details class="room-later"><summary>${esc(t('大一點再玩 · {n} 種', { n: later.length }))}</summary><div class="room-cards">${later.map(g => card(g, room)).join('')}</div></details>` : ''}<p class="room-notice" role="status">${esc(tx(ui.notice))}</p></section>${saveNote()}</div></section>`;
   }
   function playView() {
-    const round = ui.round, q = currentQuestion(round), guide = roundGuide(round), game = GAMES[q.game];
+    const round = ui.round, q = currentQuestion(round), guide = roundGuide(round), game = mathGame(q.game);
     const progress = round.questions.map((_, i) => `<li class="${i < round.index || (i === round.index && round.solved) ? 'done' : ''} ${i === round.index ? 'current' : ''}" aria-label="${esc(t(i < round.index ? '第 {n} 題，完成' : '第 {n} 題', { n: i + 1 }))}">${i < round.index || (i === round.index && round.solved) ? '✓' : i + 1}</li>`).join('');
     const last = round.index === round.questions.length - 1;
     const ready = !round.solved && ({ order: () => round.order.length === q.answer.length, luggage: () => !round.explorer.luggageAssignments.includes(null),
@@ -144,7 +153,11 @@ export function installMathRoom() {
   }
   function finishView() {
     const g = mathGame(ui.game), count = ui.last?.stamps || 0;
-    return `<section class="room-page room-finish">${bar(esc(t('完成一輪！')), { pausable: false })}<div class="room-body"><div class="room-finish-card"><span class="room-finish-stamp${gameIconPath(ui.game) ? ' has-art' : ''}" aria-hidden="true">${gameIcon(ui.game, g?.icon || '✦', 76)}</span><h1 tabindex="-1" id="room-finish-title">${esc(t('{name}完成一輪！', { name: tx(g?.name || '') }))}</h1><p>${t('集章冊多了一個章，這個遊戲已經蓋了 {n} 個。', { n: `<strong>${count}</strong>` })}</p><img class="room-finish-coach" src="${art('r6/coach-cheer.png')}" alt="${esc(t('阿路教練揮旗說做得好'))}" width="120" height="160"></div>${saveNote()}</div><footer class="room-dock"><div class="room-dock-actions"><button type="button" data-room="again">${esc(t('再玩一輪'))}</button><button type="button" data-room="home" class="room-primary">${esc(t('回遊戲室'))} →</button></div></footer></section>`;
+    const next = nextMathGame(ui.game, level());
+    const followUp = ui.direct || g.category === 'math'
+      ? `<button type="button" data-room="different" class="room-primary">${esc(t('換玩{name}', { name: tx(next.name) }))} →</button>`
+      : `<button type="button" data-room="home" class="room-primary">${esc(t('回遊戲室'))} →</button>`;
+    return `<section class="room-page room-finish">${bar(esc(t('完成一輪！')), { pausable: false })}<div class="room-body"><div class="room-finish-card"><span class="room-finish-stamp${gameIconPath(ui.game) ? ' has-art' : ''}" aria-hidden="true">${gameIcon(ui.game, g?.icon || '✦', 76)}</span><h1 tabindex="-1" id="room-finish-title">${esc(t('{name}完成一輪！', { name: tx(g?.name || '') }))}</h1><p>${t('集章冊多了一個章，這個遊戲已經蓋了 {n} 個。', { n: `<strong>${count}</strong>` })}</p><img class="room-finish-coach" src="${art('r6/coach-cheer.png')}" alt="${esc(t('阿路教練揮旗說做得好'))}" width="120" height="160"></div>${saveNote()}</div><footer class="room-dock"><div class="room-dock-actions"><button type="button" data-room="again">${esc(t('再玩一輪'))}</button>${followUp}</div></footer></section>`;
   }
   function stampsView() {
     const room = readRoom(), legacy = legacySummary(syncLegacy());
@@ -208,6 +221,7 @@ export function installMathRoom() {
     ui.round = createRound({ game, level: level(), recentQuestions: readRoom().recentQuestions });
     ui.game = game; ui.view = 'play'; ui.notice = '';
     render({ focus: '#room-question-title' });
+    if (isNumberTrip(game)) speak(spokenNumberQuestion(currentQuestion(ui.round)));
   }
   function handle(outcome) {
     const round = ui.round;
@@ -216,14 +230,14 @@ export function installMathRoom() {
       ui.last = recordRound(round.game, round.questions); ui.view = 'finish';
       render({ focus: '#room-finish-title' });
       celebrate({ text: t('蓋好一個章！'), kind: 'finish', big: true, sound: !readSettings().muted });
-      speak(zh('{name}完成一輪！', { name: GAMES[round.game].name }));
+      speak(zh('{name}完成一輪！', { name: mathGame(round.game).name }));
       return;
     }
     if (outcome.kind === 'correct') { playChime('station', { volume: .12 }); speak(outcome.message); }
     if (outcome.kind === 'wrong' || outcome.kind === 'blocked') speak(outcome.message);
     if (outcome.kind === 'changed') playChime('tap', { volume: .06 });
     render(outcome.kind === 'correct' ? { focus: '[data-room="next"]' } : outcome.kind === 'next' ? { focus: '#room-question-title' } : {});
-    if (outcome.kind === 'next') speak(roundGuide(round).title);
+    if (outcome.kind === 'next') speak(isNumberTrip(round.game) ? spokenNumberQuestion(currentQuestion(round)) : roundGuide(round).title);
   }
   function runProgram(run) {
     const round = ui.round, index = round.index;
@@ -273,14 +287,26 @@ export function installMathRoom() {
     if (ui.hidden || !dialog.open) { ui.hidden = false; if (!dialog.open) dialog.showModal(); }
     render({ focus: `[data-room-tab="${ui.category}"]` });
   }
-  function open(category = 'math') {
+  function open(category = 'math', directGame = null) {
     if (!dialog.open) ui.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     pauseNativeGames(); void stopNativeSpeech();
     if (ROOM_CATEGORIES.some(group => group.id === category)) ui.category = category;
     syncLegacy();
     cleanupExternal(); stopProgram();
     ui.view = 'home'; ui.paused = false; ui.notice = ''; ui.hidden = false;
+    const entry = mathGame(directGame);
+    ui.direct = entry?.kind === 'round' && entry.levels.includes(level());
     if (!dialog.open) dialog.showModal();
+    if (ui.direct) {
+      if (ui.round?.game === entry.id && !ui.round.finished && ui.round.level === level()) {
+        ui.game = entry.id;
+        ui.view = 'play';
+        render({ focus: '#room-question-title' });
+      } else {
+        startRound(entry.id);
+      }
+      return;
+    }
     render({ focus: `[data-room-tab="${ui.category}"]` });
   }
   function close() {
@@ -291,7 +317,7 @@ export function installMathRoom() {
   }
   function back() {
     if (ui.paused) { unpause(); return; }
-    if (ui.view === 'home') { close(); return; }
+    if (ui.direct || ui.view === 'home') { close(); return; }
     if (ui.view === 'external') cleanupExternal();
     showHome();
   }
@@ -328,9 +354,16 @@ export function installMathRoom() {
         case 'unpause': unpause(); return;
         case 'stamps': ui.view = 'stamps'; render({ focus: '[data-room="back"]' }); return;
         case 'age': document.dispatchEvent(new CustomEvent('academy:open-family-settings')); return;
-        case 'resume-round': ui.view = 'play'; render({ focus: '#room-question-title' }); return;
-        case 'again': startRound(ui.game); return;
-        case 'speak': { const q = ui.round && currentQuestion(ui.round), guide = ui.round && roundGuide(ui.round); if (q) speak(`${tx(q.prompt)} ${tx(ui.round.feedback || guide.action)}`); return; }
+        case 'resume-round': ui.game = ui.round.game; ui.view = 'play'; render({ focus: '#room-question-title' }); return;
+        case 'again': chooseGame(ui.game); return;
+        case 'different': chooseGame(nextMathGame(ui.game, level()).id); return;
+        case 'speak': {
+          if (!ui.round) return;
+          const q = currentQuestion(ui.round);
+          const prompt = isNumberTrip(q.game) ? spokenNumberQuestion(q) : q.prompt;
+          speak(`${tx(prompt)} ${tx(ui.round.feedback || roundGuide(ui.round).action)}`);
+          return;
+        }
         case 'next': play({ type: 'next' }); return;
         case 'hint': play({ type: 'hint' }); return;
       }

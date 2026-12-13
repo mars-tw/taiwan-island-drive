@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {STUDENT_KEY,readStudent,progressStorage,studentSaved,restoreStudentIfMissing} from '../../src/shared/student-save.js';
-import {readAcademy,performDispatch,academySummary,importTrainBackup,decodeTrainBackup} from '../../src/shared/academy.js';
+import {readAcademy,performDispatch,academySummary,childAcademyEntry,importTrainBackup,decodeTrainBackup} from '../../src/shared/academy.js';
 import {dispatchLesson} from '../../src/games/math/dispatch.js';
 import {completeJourney,readPassport,PASSPORT_KEY} from '../../src/shared/journeys.js';
 import {addStars,readRewards,REWARDS_KEY} from '../../src/shared/rewards.js';
@@ -9,6 +9,36 @@ import {createSafetyStorage} from '../../src/shared/safety-lesson.js';
 import {nativeLocalHref} from '../../src/shared/native.js';
 import {restoreLegacySettings,updateSettings,readSettings} from '../../src/shared/settings.js';
 function storage(entries=[]){const m=new Map(entries);globalThis.localStorage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};return m;}
+test('one child tap starts boarding, resumes exact seat counts and follows unfinished chapters', () => {
+  storage();
+  try {
+    const quick = () => performDispatch('start', 'small', { skipIntro: true });
+    const label = () => childAcademyEntry(academySummary(), readAcademy().dispatch);
+    assert.equal(label().action, '開始玩');
+    assert.deepEqual(quick().state.active, { phase: 'load', level: 'small', front: 0, rear: 0 });
+    performDispatch('add');
+    assert.equal(quick().state.active.front, 1);
+    assert.equal(label().action, '繼續玩');
+    for (let i = 1; i < 5; i++) performDispatch('add');
+    performDispatch('check');
+    performDispatch('to-rear');
+    assert.deepEqual(quick().state.active, { phase: 'split', level: 'small', front: 4, rear: 1 });
+    performDispatch('check');
+    assert.equal(quick().state.active.phase, 'subtract');
+    assert.equal(readRewards().train, 0);
+    completeJourney('train-1', 1);
+    performDispatch('answer:4');
+    assert.equal(readRewards().train, 1);
+    assert.equal(academySummary().next.id, 'car-1');
+    assert.equal(label().title, '開車送補給');
+    completeJourney('car-1', 1);
+    assert.equal(label().title, '飛上天找星星');
+    completeJourney('flight-1', 1);
+    assert.equal(label().action, '再玩一次');
+    assert.equal(quick().state.active.phase, 'load');
+    assert.equal(readRewards().train, 1);
+  } finally { delete globalThis.localStorage; }
+});
 function finish(){performDispatch('start');performDispatch('learn');const q=dispatchLesson('small',readAcademy().dispatch.completed);for(let i=0;i<q.total;i++)performDispatch('add');performDispatch('check');for(let i=0;i<q.rear;i++)performDispatch('to-rear');performDispatch('check');performDispatch(`answer:${q.front}`);return q;}
 const backup=dispatch=>JSON.stringify({format:'taiwan-train-math.backup',version:1,passport:{version:1,dispatch,completed:['historic-puzzle'],souvenirs:['old-photo'],trips:12},session:null});
 

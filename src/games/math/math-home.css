@@ -1,0 +1,229 @@
+/* The home screen shares the academy's header, artwork and passport. Only its
+   own navigation changes here, never the copy inside a lesson or dialog. */
+#academy-lobby[data-math-home] {
+  --home-gap: clamp(10px, 2dvh, 20px);
+  --home-edge: clamp(12px, 4vw, 48px);
+  --home-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) max(var(--home-edge), env(safe-area-inset-right, 0px))
+    var(--home-bottom) max(var(--home-edge), env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+}
+#academy-lobby[data-math-home] .academy-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+  padding: 0;
+  width: min(100%, 1160px);
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+#academy-lobby[data-math-home] .academy-home > :is(.welcome,.academy-mission,.vehicle-gallery),
+#academy-lobby[data-math-home] > .academy-nav > a { display: none !important; }
+#academy-lobby[data-math-home] .home-header {
+  position: static;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 68px;
+  gap: 10px;
+  visibility: visible;
+}
+#academy-lobby[data-math-home] .academy-brand { display: flex; flex: 0 1 188px; min-width: 0; height: 62px; }
+#academy-lobby[data-math-home] .brand-wordmark { width: 100%; max-width: 176px; height: 100%; object-fit: contain; }
+#academy-lobby[data-math-home] .header-tools,
+#academy-lobby[data-math-home] .language-toggle,
+#academy-lobby[data-math-home] #home-settings { position: static; height: 60px; margin: 0; }
+#academy-lobby[data-math-home] .header-tools { display: flex; flex-shrink: 0; gap: 8px; }
+#academy-lobby[data-math-home] .language-toggle { margin-left: auto; }
+#academy-lobby[data-math-home] #home-settings { width: auto; min-width: 60px; padding: 4px 12px; font-size: 14px; }
+
+#math-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+  flex: 1;
+  justify-content: center;
+  color: var(--art-ink);
+}
+.math-welcome {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 20px);
+  padding: 0 0 0 8px;
+}
+.math-welcome img { width: clamp(58px, 10vw, 112px); height: clamp(74px, 16dvh, 148px); object-fit: contain; }
+#math-home-title {
+  position: relative;
+  padding: .42em .82em;
+  margin: 0;
+  border-radius: 26px 26px 26px 4px;
+  background: #fff;
+  box-shadow: 0 4px 0 #0e568b4d;
+  font-size: clamp(22px, 3.5vw, 42px);
+  line-height: 1.22;
+  text-wrap: balance;
+}
+#math-page {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 16px;
+  min-height: 60px;
+  font-size: clamp(16px, 2vw, 21px);
+  font-weight: 900;
+  color: var(--art-ink);
+  background: #ffde65;
+  border: 2px solid #935715;
+  box-shadow: 0 4px 0 #935715;
+}
+#math-page b { font: 900 30px/1 sans-serif; }
+#math-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 22px);
+  min-height: 0;
+  height: clamp(202px, 41dvh, 376px);
+  margin-bottom: 6px;
+}
+#math-home .math-pick {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+  color: var(--art-ink);
+  background: white;
+  border: 3px solid #135882;
+  border-radius: 26px !important;
+  box-shadow: 0 6px #135882, 0 12px 16px #0d37522b;
+  padding: 0;
+  overflow: hidden;
+  min-height: 60px;
+  min-width: 60px;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 900;
+  line-height: 1.15;
+}
+#math-home .math-pick:active { transform: translateY(3px); box-shadow: 0 3px #135882; }
+.math-pick > span:last-of-type { padding: 13px 5px; align-self: center; text-wrap: balance; }
+.math-pick small {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 13px;
+  padding: 5px 9px;
+  border-radius: 16px;
+  background: #fff;
+  color: #15563e;
+}
+.math-pick-art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-bottom: 2px dashed #13588260;
+  background: #ffedaa;
+  min-height: 0;
+}
+.math-pick:nth-child(2) .math-pick-art { background: #c6ebfd; }
+.math-pick:nth-child(3) .math-pick-art { background: #c9f1df; }
+.math-pick:nth-child(4) .math-pick-art { background: #ffd9c0; }
+.math-pick-art img { position: absolute; width: 80%; height: 82%; object-fit: contain; }
+.math-pick-art img[src*="/r49/icons/"] { width: auto; max-width: 86%; border-radius: 50%; aspect-ratio: 1; }
+.math-pick-art b {
+  position: absolute;
+  bottom: 8%;
+  right: 9%;
+  min-width: 1.5em;
+  padding: 0 .2em;
+  border-radius: 1em;
+  background: #fff;
+  border: 2px solid;
+  font: 900 clamp(20px, 3vw, 38px)/1.4 system-ui, sans-serif;
+}
+.math-pick[data-quick-math="ticket-sum"] img { transform: rotate(-10deg); width: 86%; }
+.math-pick[data-quick-math="ticket-sum"] .math-pick-art::before,
+.math-pick[data-quick-math="ticket-sum"] .math-pick-art::after {
+  content: '';
+  position: absolute;
+  width: 86%;
+  height: 65%;
+  background: url('/art/r6/ticket.png') center/contain no-repeat;
+  transform: translateY(-16%) rotate(7deg);
+}
+.math-pick[data-quick-math="ticket-sum"] .math-pick-art::after {
+  content: '★  +  ★';
+  color: #125889;
+  background: none;
+  height: auto;
+  font-size: clamp(17px, 2.3vw, 28px);
+  transform: rotate(-10deg);
+}
+#academy-lobby[data-math-home] > .academy-nav {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(60px, 1fr));
+  width: min(100%, 780px);
+  gap: 10px;
+  height: auto;
+  margin: 0 auto;
+  background: none;
+  border: 0;
+  padding: 0 0 4px;
+  z-index: 2;
+}
+#academy-lobby[data-math-home] > .academy-nav button {
+  grid-area: auto;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  font-size: 18px;
+  color: var(--art-ink);
+  background: #fff;
+  border: 2px solid #135882;
+  box-shadow: 0 4px #135882;
+}
+#academy-lobby[data-math-home] > .academy-nav button span { font-size: inherit; font-weight: 800; }
+#academy-lobby[data-math-home] > .academy-nav button img { width: 42px; height: 38px; object-fit: contain; }
+#academy-lobby[data-math-home] > .academy-nav .student-card-name { display: none; }
+
+@media (max-width: 740px) and (min-height: 521px), (orientation: portrait) {
+  #math-picks { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); height: clamp(255px, 53dvh, 610px); }
+  #math-home .math-pick { border-radius: 18px !important; }
+  .math-pick > span:last-of-type { padding: 9px 5px; }
+}
+@media (max-width: 600px) {
+  #academy-lobby[data-math-home] .home-header { gap: 6px; }
+  #academy-lobby[data-math-home] #home-settings { font-size: 12px; max-width: 80px; padding: 0 5px; }
+  #academy-lobby[data-math-home] .header-tools { gap: 4px; }
+  #academy-lobby[data-math-home] > .academy-nav { gap: 6px; }
+  #academy-lobby[data-math-home] > .academy-nav button { flex-direction: column; gap: 0; font-size: 13px; }
+  #academy-lobby[data-math-home] > .academy-nav button img { height: 32px; }
+  #math-page { padding: 0 8px; gap: 4px; }
+  #math-home-title { font-size: 20px; padding: 10px; }
+  .math-welcome { padding: 0; }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  #academy-lobby[data-math-home] { --home-gap: 7px; }
+  #academy-lobby[data-math-home] .home-header { height: 62px; }
+  .math-welcome img { height: 64px; }
+  #math-picks { height: clamp(224px, 51dvh, 330px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #academy-lobby[data-math-home] { --home-gap: 7px; --home-edge: 12px; --home-bottom: max(5px, env(safe-area-inset-bottom, 0px)); }
+  #academy-lobby[data-math-home] .home-header { height: 60px; }
+  #math-home { display: grid; grid-template-columns: minmax(108px, 20%) minmax(0,1fr); gap: 10px; }
+  .math-welcome { flex-direction: column; justify-content: center; gap: 4px; padding: 0; }
+  .math-welcome img { flex: 1; min-height: 0; height: 0; width: 100%; }
+  #math-home-title { display: none; }
+  #math-page { margin: 0; padding: 0 6px; gap: 4px; font-size: 14px; }
+  #math-picks { height: auto; gap: 8px; min-height: 144px; }
+  #math-home .math-pick { border-radius: 15px !important; font-size: 16px; }
+  .math-pick > span:last-of-type { padding: 7px 3px; }
+  #academy-lobby[data-math-home] > .academy-nav button { font-size: 14px; }
+}

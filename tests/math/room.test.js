@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { NUMBER_TRIPS, isNumberTrip } from '../../src/games/math/number-trips.js';
 import { GAMES, LEVELS, seededRandom, questionSignature } from '../../src/games/math/engine.js';
 import { railLinks } from '../../src/games/math/adventure.js';
 import { MAZE_DIRECTIONS } from '../../src/games/math/explorers.js';
@@ -57,6 +58,7 @@ function tokens(q) {
 }
 function solve(round) {
   const q = currentQuestion(round), $ = (type, value) => act(round, { type, value });
+  if (isNumberTrip(q.game)) return $('answer', q.answer);
   switch (q.game) {
     case 'count': case 'compare': case 'pattern': case 'clock': return $('answer', q.answer);
     case 'order': q.answer.forEach(n => $('order', n)); return $('order-submit');
@@ -92,16 +94,18 @@ function solve(round) {
 
 test('R48 room lists the 17 photo-free games from the 1.11.0 playroom in four tabs', () => {
   assert.deepEqual(ROOM_CATEGORIES.map(c => c.name), ['數學', '觀察與記憶', '拼搭與方向', '生活與分享']);
-  assert.equal(ROUND_GAMES.length, 17);
-  assert.deepEqual([...ROUND_GAMES, ...PHOTO_GAMES].sort(), Object.keys(GAMES).sort(), 'the 20 original games are 17 here plus 3 photo games');
+  const ported = Object.values(PORTED_GAMES).flat();
+  assert.equal(ported.length, 17);
+  assert.deepEqual(ROUND_GAMES, [...ported, ...Object.keys(NUMBER_TRIPS)]);
+  assert.deepEqual([...ported, ...PHOTO_GAMES].sort(), Object.keys(GAMES).sort(), 'the 20 original games are 17 here plus 3 photo games');
   for (const id of PHOTO_GAMES) assert.equal(mathGame(id), null, `${id} waits for the licensed photo batch`);
   for (const category of ROOM_CATEGORIES) {
     const listed = mathGames({ category: category.id }).filter(g => g.kind === 'round').map(g => g.id);
-    assert.deepEqual(listed, PORTED_GAMES[category.id]);
-    for (const id of listed) { const g = mathGame(id); assert.equal(g.name, GAMES[id].name); assert.deepEqual(g.levels, GAMES[id].levels); }
+    assert.deepEqual(listed.filter(id => !isNumberTrip(id)), PORTED_GAMES[category.id]);
+    for (const id of PORTED_GAMES[category.id]) { const g = mathGame(id); assert.equal(g.name, GAMES[id].name); assert.deepEqual(g.levels, GAMES[id].levels); }
   }
   assert.deepEqual(mathGames({ category: 'math', level: 'small' }).filter(g => !g.playable).map(g => g.id), ['compare', 'boarding', 'clock']);
-  assert.equal(mathGames({ level: 'medium' }).filter(g => g.kind === 'round' && g.playable).length, 17);
+  assert.equal(mathGames({ level: 'medium' }).filter(g => g.kind === 'round' && g.playable).length, 21);
 });
 
 test('R48 register interface adds an outside game to a tab and validates its entry', () => {
@@ -120,8 +124,8 @@ test('R48 register interface adds an outside game to a tab and validates its ent
   assert.equal(mathGame('harbor-boarding-test'), null);
 });
 
-test('R48 every one of the 17 games plays a whole round at every age it is offered', () => {
-  for (const id of ROUND_GAMES) for (const level of GAMES[id].levels) for (const seed of [1, 7]) {
+test('Every registered round game plays a whole round at every age it is offered', () => {
+  for (const id of ROUND_GAMES) for (const level of mathGame(id).levels) for (const seed of [1, 7]) {
     const round = createRound({ game: id, level, rng: seededRandom(seed * 97 + id.length) });
     assert.equal(round.questions.length, LEVELS[level].stops, `${id} ${level} length`);
     for (let n = 0; n < round.questions.length; n++) {
@@ -230,17 +234,18 @@ test('R48 stamp names stay in sync with the ported 1.11.0 catalogue', () => {
   for (const t of trains) assert.equal(LEGACY_TRAIN_NAMES[t.id], t.displayCardLabel || t.cardLabel || t.name);
 });
 
-test('R48 both home math entries open the game room and the dispatch lesson is registered as its first math game', () => {
+test('R51 direct child dispatch and the full math catalogue keep separate entries', () => {
   const html = read('index.html'), ui = read('src/shared/academy-ui.js'), home = read('src/home.js');
   assert.match(html, /<button id="math-practice">數學遊戲室<\/button>/);
   assert.match(ui, /import \{installMathRoom\} from '\.\.\/games\/math\/room-ui\.js'/);
-  assert.match(ui, /start\.onclick=\(\)=>\{const s=academySummary\(\);if\(s\.next&&s\.index>0\)\{launchJourney\(journeyById\(s\.next\.id\),\{academy:true\}\);return;\}room\.open\('math'\);\};/, '列車數學課 opens the room while chapter 1 (or the finished badge) is current');
+  assert.match(ui, /if \(summary\.next && summary\.index > 0\)[\s\S]+?launchJourney\(journeyById\(summary\.next\.id\), \{ academy: true \}\)/);
+  assert.match(ui, /else if \(readSettings\(\)\.childMode\) \{\s+openDispatch\(null, true\);\s+\} else \{\s+room\.open\('math'\)/);
   assert.match(ui, /practice\.onclick=\(\)=>room\.open\('math'\)/, '數學遊戲室 button opens the room');
   assert.match(ui, /registerMathGame\(\{id:'dispatch',category:'math',name:'拆合車廂調度台'[^]*?order:5,/);
   assert.match(ui, /open:ctx=>\{ctx\.hideRoom\(\);openDispatch\(\(\)=>ctx\.exit\(\)\);\}/, 'closing the dispatch lesson returns to the room');
-  assert.match(ui, /next\.onclick=\(\)=>\{returnTo=null;close\(\);launchJourney/, 'the mainline hand-off still goes to the train chapter');
+  assert.match(ui, /next\.onclick = \(\) => \{\s+const destination = academySummary\(\)\.next;[\s\S]*?if \(destination\) launchJourney\(journeyById\(destination\.id\), \{ academy: true \}\)/, 'follow actual progress, even if the train was completed first');
   assert.equal((ui.match(/childMode\?'small':'medium'/g) || []).length, 0, 'dispatch level follows the parent age band');
-  assert.match(ui, /performDispatch\('start',roomLevel\(\)\)/);
+  assert.match(ui, /performDispatch\('start', roomLevel\(\), \{ skipIntro \}\)/);
   assert.match(html, /<select id="math-age"><option value="small">3～4 歲<\/option><option value="medium">5～6 歲<\/option><option value="large">7～8 歲<\/option><\/select>/);
   assert.match(home, /\$\('math-age'\)\.value = roomLevel\(readRoom\(\), value\);/);
   assert.match(home, /\$\('math-age'\)\.onchange = event => setAgeBand\(event\.target\.value\);/);
