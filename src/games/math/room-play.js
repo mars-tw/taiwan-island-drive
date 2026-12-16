@@ -16,7 +16,7 @@ import { zh } from './room-text.js';
 
 function questionState(q) {
   return {
-    solved: false, attempts: 0, assisted: false, feedback: '', tone: '',
+    solved: false, attempts: 0, countStep: 0, assisted: false, feedback: '', tone: '',
     order: [], cargo: 0, counted: new Set(), boardingInput: '', nativeKeyboard: false, programRunning: false,
     ...newAdventureState(q),
     explorer: ['luggage', 'maze'].includes(q.game) ? newExplorerState(q) : null,
@@ -49,6 +49,17 @@ function answer(round, value) {
     return result('correct', round);
   }
   round.attempts++;
+  if (isNumberTrip(q.game) && round.attempts >= 2) {
+    round.assisted = true;
+    const actions = {
+      'ticket-sum': '點車票，兩疊接著數。',
+      'empty-seats': '一格一格點空位。',
+      'bag-drop': '點留下來的書包。',
+      'missing-car': '看相鄰車號差多少，點一下看方向。',
+    };
+    say(round, 'retry', round.attempts === 2 ? actions[q.game] : '只剩兩個選項，試試看。');
+    return result('wrong', round);
+  }
   // 答錯只教方法：用玩法的「這樣想」提示，不出現答案。
   say(round, 'retry', zh('再想一次。{text}', { text: roundGuide(round).help }));
   return result('wrong', round);
@@ -86,6 +97,15 @@ export function act(round, action = {}) {
   if (round.solved) return result('noop', round);
   if (round.programRunning && !['program-step', 'program-done', 'program-stop'].includes(type)) return result('noop', round);
   switch (type) {
+    case 'count-step': {
+      if (!isNumberTrip(q.game) || round.attempts < 2) return result('noop',round);
+      const train = q.game === 'missing-car';
+      const max = train ? 1 : q.answer;
+      round.countStep = round.countStep >= max ? 0 : round.countStep + 1;
+      const direction = q.numbers[1] > 0 ? '往上數。' : '往下數。';
+      say(round, 'hint', train ? direction : round.countStep ? String(round.countStep) : '從頭再數。');
+      return result('counted',round);
+    }
     case 'answer':
       if (isNumberTrip(q.game)) {
         if (!q.choices.some(choice => String(choice) === String(value))) return result('noop', round);

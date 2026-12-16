@@ -1,4 +1,6 @@
 import './math-home.css';
+import { installTrip } from './island-trip.js';
+import { hasNumberRound } from './number-resume.js';
 import { quickMathGames } from './room-registry.js';
 import { roomLevel } from './room-store.js';
 import { gameIconPath, tabIconPath } from './room-icons.js';
@@ -44,6 +46,7 @@ export function installMathHome(room) {
     <div id="math-picks" aria-live="polite"></div>`;
   home.querySelector('.home-header').after(board);
   setText(board.querySelector('h1'), '一起玩數學');
+  installTrip(board.querySelector('.math-welcome'));
   const change = board.querySelector('#math-page');
   setText(change.querySelector('span'), '換一組');
   const picks = board.querySelector('#math-picks');
@@ -91,7 +94,7 @@ export function installMathHome(room) {
   function refreshResume() {
     const round = room.round;
     for (const button of picks.children) {
-      const resume = round && !round.finished && round.level === roomLevel() && round.game === button.dataset.quickMath;
+      const resume = hasNumberRound(button.dataset.quickMath, roomLevel()) || round && !round.finished && round.level === roomLevel() && round.game === button.dataset.quickMath;
       const old = button.querySelector('small');
       if (resume && !old) button.append(setText(document.createElement('small'), '繼續玩'));
       if (!resume && old) old.remove();

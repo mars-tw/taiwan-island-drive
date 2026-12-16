@@ -5,7 +5,18 @@ import { carriageNumbers } from './number-trips.js';
 const picture = path => `<img src="${appUrl('art/' + path)}" draggable="false" alt="">`;
 
 // The countable objects and the spoken description use the same operands.
-export function numberScene(q, solved) {
+export function numberScene(q, solved, round) {
+  if (round?.attempts >= 2 && !solved) {
+    const train = q.game === 'missing-car';
+    const n = round.countStep;
+    const hint = train ? (n ? ((q.numbers[1] > 0 ? '＋' : '−') + Math.abs(q.numbers[1])) : '↔')
+      : (n === q.answer ? '↺' : '+ 1');
+    return '<button type="button" class="number-help" data-room="count-step" aria-label="' + t('點一下，一起數') +
+      '"><span class="help-pieces" style="--counted:' + n + '">' + draw(q,false,n) + '</span><b>' + hint + '</b></button>';
+  }
+  return draw(q,solved,0);
+}
+function draw(q, solved, counted) {
   const [first, second, gap] = q.numbers;
   const row = (size, draw) => Array.from({ length: size }, (_, i) => draw(i)).join('');
   if (q.game === 'missing-car') {
@@ -16,18 +27,18 @@ export function numberScene(q, solved) {
     return `<div class="number-train">${picture('r4/train.png')}${cars}</div>`;
   }
   if (q.game === 'ticket-sum') {
-    const pile = n => `<div class="ticket-stack"><strong>${n}</strong><div class="number-pile" style="--columns:${Math.min(n, 5)}">${row(n, () => '<i></i>')}</div></div>`;
-    return `<div class="ticket-pair">${pile(first)}<b>＋</b>${pile(second)}</div>`;
+    const pile = (n,start=0) => `<div class="ticket-stack"><strong>${n}</strong><div class="number-pile" style="--columns:${Math.min(n, 5)}">${row(n, i => start + i < counted ? '<i class="number-counted"></i>' : '<i></i>')}</div></div>`;
+    return `<div class="ticket-pair">${pile(first)}<b>＋</b>${pile(second,first)}</div>`;
   }
   const seats = q.game === 'empty-seats';
   const items = row(first, i => {
     if (seats) {
       return i < second
         ? `<span class="number-seat taken">${picture('r5/passenger-' + (i % 6 + 1) + '-0.png')}</span>`
-        : '<span class="number-seat"></span>';
+        : i-second < counted ? '<span class="number-seat number-counted">✓</span>' : '<span class="number-seat"></span>';
     }
     const delivered = i >= first - second;
-    return `<span class="number-bag${delivered ? ' delivered' : ''}">${picture('r4/bag.png')}${delivered ? '<b>✓</b>' : ''}</span>`;
+    return `<span class="number-bag${delivered ? ' delivered' : i < counted ? ' number-counted' : ''}">${picture('r4/bag.png')}${delivered ? '<b>✓</b>' : ''}</span>`;
   });
   const caption = seats ? t('{n} 個座位，坐了 {used} 人', { n: first, used: second })
     : t('{n} 個書包，送出 {used} 個', { n: first, used: second });

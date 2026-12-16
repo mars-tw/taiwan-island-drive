@@ -8,6 +8,7 @@ import './styles/tickets.css';
 import './room.css';
 import './number-scenes.css';
 import { isNumberTrip, spokenNumberQuestion } from './number-trips.js';
+import { readNumberRound, keepNumberRound } from './number-resume.js';
 import { numberScene } from './number-scenes.js';
 import { clockLabel } from './engine.js';
 import { activityScene, patternToken, patternName } from './activities.js';
@@ -56,7 +57,7 @@ const dotCard = n => n === 0 ? '<span class="dot-card dice dice-zero" aria-hidde
 const ticketPile = n => `<div class="ticket-pile">${'<span class="tiny-ticket" aria-hidden="true">🎟</span>'.repeat(n)}</div>`;
 function scene(round) {
   const q = currentQuestion(round);
-  if (isNumberTrip(q.game)) return numberScene(q, round.solved);
+  if (isNumberTrip(q.game)) return numberScene(q, round.solved, round);
   if (q.game === 'tickets') return ticketsScene(q, round, { esc });
   if (['program', 'balance'].includes(q.game)) return workshopScene(q, round, { esc });
   if (['mosaic', 'differences'].includes(q.game)) return discoveryScene(q, round, { esc });
@@ -74,7 +75,9 @@ function scene(round) {
 function choices(round) {
   const q = currentQuestion(round);
   if (!CHOICE_GAMES.includes(q.game) && !isNumberTrip(q.game)) return '';
-  return `<div class="answers answers-${q.game}" role="group" aria-label="${esc(t('選一個答案'))}">${q.choices.map(value => {
+  const remaining = isNumberTrip(q.game) && round.attempts >= 3
+    ? q.choices.filter(n => n === q.answer || n === q.choices.find(v => v !== q.answer)) : q.choices;
+  return `<div class="answers answers-${q.game}" role="group" aria-label="${esc(t('選一個答案'))}">${remaining.map(value => {
     const words = q.game === 'clock' ? tx(clockLabel(value)) : q.game === 'compare' ? t({ left: '左邊多', right: '右邊多', equal: '一樣多' }[value]) : null;
     let label = value;
     if (words !== null) label = esc(words);
@@ -218,12 +221,15 @@ export function installMathRoom() {
   // ---- playing ----
   function startRound(game) {
     playback.stop();
-    ui.round = createRound({ game, level: level(), recentQuestions: readRoom().recentQuestions });
+    ui.round = readNumberRound(game,level()) || createRound({ game, level: level(), recentQuestions: readRoom().recentQuestions });
+    keepNumberRound(ui.round);
     ui.game = game; ui.view = 'play'; ui.notice = '';
     render({ focus: '#room-question-title' });
     if (isNumberTrip(game)) speak(spokenNumberQuestion(currentQuestion(ui.round)));
   }
   function handle(outcome) {
+    if (outcome.kind !== 'noop') keepNumberRound(ui.round);
+    if (outcome.kind === 'counted') speak(outcome.message);
     const round = ui.round;
     if (outcome.kind === 'run') { runProgram(outcome.run); return; }
     if (outcome.kind === 'finished') {
@@ -364,6 +370,7 @@ export function installMathRoom() {
           speak(`${tx(prompt)} ${tx(ui.round.feedback || roundGuide(ui.round).action)}`);
           return;
         }
+        case 'count-step': play({ type: 'count-step' }); return;
         case 'next': play({ type: 'next' }); return;
         case 'hint': play({ type: 'hint' }); return;
       }
