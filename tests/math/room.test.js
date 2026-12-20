@@ -248,15 +248,16 @@ test('R51 direct child dispatch and the full math catalogue keep separate entrie
   assert.match(ui, /performDispatch\('start', roomLevel\(\), \{ skipIntro \}\)/);
   assert.match(html, /<select id="math-age"><option value="small">3～4 歲<\/option><option value="medium">5～6 歲<\/option><option value="large">7～8 歲<\/option><\/select>/);
   assert.match(home, /\$\('math-age'\)\.value = roomLevel\(readRoom\(\), value\);/);
-  assert.match(home, /\$\('math-age'\)\.onchange = event => setAgeBand\(event\.target\.value\);/);
+  assert.match(home, /\$\('math-age'\)\.onchange = event => \{setAgeBand\(event\.target\.value\);/);
   assert.match(home, /addEventListener\('academy:open-family-settings'/);
 });
 
-test('R48 the room screen has four real tabs, a parent-gated age button, a stamp book and child-sized controls', () => {
+test('R48 the room screen has four real tabs, a direct age switch, a stamp book and child-sized controls', () => {
   const ui = read('src/games/math/room-ui.js'), css = read('src/games/math/room.css');
   assert.match(ui, /role="tablist" aria-label="遊戲分類"/);
   assert.match(ui, /ROOM_CATEGORIES\.map\(group => `<button type="button" role="tab"/);
-  assert.match(ui, /data-room="age" data-parent-action/, 'changing age goes through the existing parent gate');
+  assert.match(ui, /case 'age':[\s\S]*setAgeBand\(next\)/);
+  assert.doesNotMatch(ui, /data-parent-action|requireParentGate/);
   assert.match(ui, /recordRound\(round\.game, round\.questions\)/, 'a finished round stamps the collection');
   assert.match(ui, /syncLegacy\(\)/);
   const ctx = ui.slice(ui.indexOf('const ctx = Object.freeze({'), ui.indexOf('try { const cleanup = game.open(ctx);'));

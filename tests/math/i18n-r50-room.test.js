@@ -67,7 +67,7 @@ test('R50 L2 room: game names, descriptions, tabs, age bands, shapes and clock l
     assert.equal(tx(clockLabel(150)), '2:30');
     assert.equal(tx(clockLabel(180)), "3 o'clock");
     assert.equal(tx(agesText(['medium', 'large'])), 'Ages 5–8');
-    assert.equal(tx(zh('{name}適合 {ages}。請家長在「家長設定」換年齡再玩。', { name: '數數看', ages: '5～8 歲' })), 'Count them: Ages 5–8. Ask a grown-up to change the age in Parent Settings.');
+    assert.equal(tx(zh('{name}適合 {ages}。點「換難度」就能選年齡。', { name: '數數看', ages: '5～8 歲' })), 'Count them: Ages 5–8. Tap Difficulty to switch.');
   });
 });
 

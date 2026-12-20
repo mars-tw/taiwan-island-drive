@@ -23,8 +23,13 @@ async function reachable(page,label,selector,min=60){
 }
 async function capture(page,name,store=false){const path=`${store?screens:out+'/after'}/${name}.png`;await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path});const b=await readFile(path);shots.push({path,width:b.readUInt32BE(16),height:b.readUInt32BE(20),sha256:createHash('sha256').update(b).digest('hex'),kind:'unmodified_headless_chromium_runtime_capture',native:false});}
 async function holdBrake(page){const r=await page.locator('#safety-brake').boundingBox();await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.waitForFunction(()=>document.querySelector('#safety-detail').textContent.includes('速度 0'));await page.mouse.up();}
-async function gate(page){await page.locator('#home-settings').click();await page.locator('#parent-gate-answer').fill('0');await page.locator('#parent-gate-submit').click();assert.equal(await page.locator('#family-dialog').isVisible(),false);await page.locator('#parent-gate-cancel').click();assert.equal(await page.locator('#family-dialog').isVisible(),false);
- await page.locator('#home-settings').click();const n=(await page.locator('#parent-gate-question').innerText()).match(/\d+/g).map(Number);await page.locator('#parent-gate-answer').fill(String(n[0]+n[1]));await page.locator('#parent-gate-submit').click();assert.equal(await page.locator('#family-dialog').isVisible(),true);await page.locator('.done-button').click();}
+async function directSettings(page){
+ await page.locator('#home-settings').click();
+ await page.locator('#family-dialog[open]').waitFor();
+ assert.equal(await page.locator('#parent-gate').count(),0);
+ assert.equal(await page.locator('#math-age').isEnabled(),true);
+ await page.locator('.done-button').click();
+}
 try{
  const sizes=[['se',320,568,1],['se-landscape',568,320,1],['phone',390,844,1],['phone-landscape',844,390,1],['large',440,956,1],['laptop',1366,600,1],['short-laptop',1280,640,1],['ipad',768,1024,1],['ipad-landscape',1024,768,1],['ipad13-landscape',1376,1032,1],['iphone-store',430,932,3],['ipad13-store',1032,1376,2]];
  for(const [name,width,height,scale] of sizes.filter(size=>!process.env.REVIEW_SIZE||size[0]===process.env.REVIEW_SIZE)){
@@ -32,7 +37,7 @@ try{
   const started=Date.now(),store=name.endsWith('store');await page.goto(base);await page.locator('#safety-start').waitFor();
   await reachable(page,`${name} home`,'#safety-start,.card-action,[data-open-passport]');
   await capture(page,`${name}-01-home`,store);
-  if(store)await gate(page);
+  if(store)await directSettings(page);
   await page.locator('#safety-start').click();await reachable(page,`${name} intro`,'.safety-controls button:not([hidden])');
   await page.locator('#safety-begin').click();await page.locator('#safety-depart').click();assert.match(await page.locator('#safety-hint').innerText(),/先停穩/);
   await reachable(page,`${name} road`,'#safety-brake,#safety-depart');

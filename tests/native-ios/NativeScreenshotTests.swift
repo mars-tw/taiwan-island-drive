@@ -177,18 +177,17 @@ final class NativeScreenshotTests: XCTestCase {
         try capture("04-flight")
     }
 
-    func testParentGateDenied() throws {
-        tap("家長設定")
-        XCTAssertTrue(element("家長確認", exact: true).waitForExistence(timeout: 15))
-        try capture("parent-gate-request")
-        tap("取消", exact: true)
-        XCTAssertFalse(element("設定好了", exact: true).exists, "Cancelled gate must not open settings")
+    func testDirectSettings() throws {
+        tap("遊戲設定")
+        XCTAssertTrue(element("設定好了", exact: true).waitForExistence(timeout: 15))
         XCTAssertFalse(element("家長確認", exact: true).exists)
-        tap("家長設定")
-        XCTAssertTrue(element("家長確認", exact: true).waitForExistence(timeout: 15), "Cancelled gate must not grant access")
-        tap("取消", exact: true)
-        try JSONSerialization.data(withJSONObject: ["cancelDenied": true, "settingsStayedClosed": true,
-                                                  "secondRequestStillRequiresGate": true, "hardwareTest": false], options: .prettyPrinted)
-            .write(to: output.appendingPathComponent("parent-gate-result.json"), options: .atomic)
+        try capture("direct-settings")
+        tap("設定好了", exact: true)
+        XCTAssertFalse(element("設定好了", exact: true).exists)
+        tap("遊戲設定")
+        XCTAssertTrue(element("設定好了", exact: true).waitForExistence(timeout: 15))
+        try JSONSerialization.data(withJSONObject: ["settingsOpened": true, "settingsClosed": true,
+                                                  "reopenedDirectly": true, "hardwareTest": false], options: .prettyPrinted)
+            .write(to: output.appendingPathComponent("direct-settings-result.json"), options: .atomic)
     }
 }

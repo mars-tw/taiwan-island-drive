@@ -64,8 +64,8 @@ async function verify(browser, port, width, height) {
     await page.waitForSelector('#math-room [data-game="bag-drop"]');
     await tap('[data-room="back"]');
     await tap('#home-settings');
-    await page.waitForSelector('#parent-gate[open]');
-    await tap('#parent-gate-cancel');
+    await page.waitForSelector('#family-dialog[open]');
+    await tap('#family-dialog .close-dialog');
     await tap('.math-home-tool:has(img[src*="/car.png"])');
     await page.waitForSelector('.car-card');
     assert.match(await page.locator('.car-card').getAttribute('href'), /journey=car-1/);

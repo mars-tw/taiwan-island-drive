@@ -1,4 +1,5 @@
 import { readSettings } from '../../shared/settings.js';
+import {steerChild} from './touch-pilot.js';
 import { FlightWorld } from './world.js';
 import { FlightAudio } from './audio.js';
 import { createState,stepPhysics,snapshot } from './physics.js';
@@ -29,13 +30,13 @@ export class FlightGame {
  start(lesson=this.lesson,options={}){
   if(typeof lesson==='object'){options=lesson;lesson=options.lesson||'takeoff';}
   this.lesson=LESSONS[lesson]?lesson:'takeoff';this.plane=options.plane||this.plane;this.assist=options.assist??this.assist;this.preschool=options.preschool??this.preschool;this.map=options.map||this.map;
-  this.missionOptions={targets:options.targets};this.world.setMap(this.map);this.state=createFlightInitialState(this.lesson,this.preschool);this.guidance={rotate:false,navigate:false,land:false,pilot:createChildPilot(this.state)};this.mission=newMission(this.lesson,this.map,this.missionOptions);
+  this.childStick=null;this.missionOptions={targets:options.targets};this.world.setMap(this.map);this.state=createFlightInitialState(this.lesson,this.preschool);this.guidance={rotate:false,navigate:false,land:false,pilot:createChildPilot(this.state)};this.mission=newMission(this.lesson,this.map,this.missionOptions);
   Object.assign(this.controls,{pitch:0,roll:0,rudder:0,throttle:this.state.throttle,flaps:this.state.flaps,brake:0});this.effectiveControls={...this.controls};this.keys.clear();this.mode='playing';this.accumulator=0;this.world.setView(this.world.view);this.audio.start();return this.getState();
  }
  reset(){return this.start(this.lesson,this.missionOptions);}
- pause(){if(this.mode==='playing')this.mode='paused';this.audio.update(this.state,false);return this.getState();}
+ pause(){this.childStick=null;if(this.mode==='playing')this.mode='paused';this.audio.update(this.state,false);return this.getState();}
  resume(){if(this.mode==='paused')this.mode='playing';this.keys.clear();this.audio.start();return this.getState();}
- menu(){this.mode='menu';this.keys.clear();this.state=createState();this.guidance={rotate:false,navigate:false,land:false,pilot:createChildPilot(this.state)};this.controls.throttle=0;this.audio.update(this.state,false);}
+ menu(){this.childStick=null;this.mode='menu';this.keys.clear();this.state=createState();this.guidance={rotate:false,navigate:false,land:false,pilot:createChildPilot(this.state)};this.controls.throttle=0;this.audio.update(this.state,false);}
  setView(v){this.world.setView(v);}
  useStabilization(){const p=this.guidance.pilot;return this.assist===true||Boolean(p?.active&&(this.preschool||p.returning));}
  getMissionView(){return missionView(this.mission,this.state,this.guidance.pilot);}
@@ -57,12 +58,12 @@ export class FlightGame {
  input(dt){
   const k=this.keys,s=this.state,p=pilotOf(this);
   if((this.preschool||p.returning)&&p.active){
-   const controls=updateChildPilot(p,s,AIRCRAFT[this.plane],this.mission,dt,{terrainAhead:typeof this.terrainAhead==='function'?this.terrainAhead():0});Object.assign(this.controls,{throttle:controls.throttle,flaps:controls.flaps,brake:controls.brake});return controls;
+   const controls=updateChildPilot(p,s,AIRCRAFT[this.plane],this.mission,dt,{terrainAhead:typeof this.terrainAhead==='function'?this.terrainAhead():0});steerChild(p,s,controls,this.childStick,dt);Object.assign(this.controls,{throttle:controls.throttle,flaps:controls.flaps,brake:controls.brake});return controls;
   }
   // Preschool stays parked until its single start action; manual mode keeps all controls.
   if(this.preschool&&s.grounded&&!p.active)return {pitch:0,roll:0,rudder:0,throttle:0,flaps:1,brake:1};
   const value=(pos,neg)=>(k.has(pos)?1:0)-(k.has(neg)?1:0);let pitch=this.controls.pitch,roll=this.controls.roll,rudder=this.controls.rudder;
-  if(k.has('ArrowUp')||k.has('ArrowDown')||k.has('KeyW')||k.has('KeyS'))pitch=value('ArrowDown','ArrowUp')+value('KeyS','KeyW');
+  if(k.has('ArrowUp')||k.has('ArrowDown')||k.has('KeyW')||k.has('KeyS'))pitch=value('ArrowUp','ArrowDown')+value('KeyW','KeyS');
   if(k.has('ArrowLeft')||k.has('ArrowRight')||k.has('KeyA')||k.has('KeyD'))roll=value('ArrowRight','ArrowLeft')+value('KeyD','KeyA');
   if(k.has('KeyQ')||k.has('KeyE'))rudder=value('KeyE','KeyQ');
   if(k.has('ShiftLeft')||k.has('ShiftRight'))this.controls.throttle=Math.min(1,this.controls.throttle+dt*.35);
@@ -70,12 +71,16 @@ export class FlightGame {
   return {...this.controls,pitch,roll,rudder,brake:k.has('Space')?1:this.controls.brake};
  }
  frame(t){
+  if(document.hidden){this.last=t;requestAnimationFrame(time=>this.frame(time));return;}
   const dt=Math.min(.1,(t-this.last)/1000);this.last=t;
   if(this.mode==='playing'){this.accumulator+=dt;while(this.accumulator>=1/120){
    const c=this.input(1/120);this.effectiveControls=c;stepPhysics(this.state,c,AIRCRAFT[this.plane],1/120,{assist:this.useStabilization(),onRunway:this.world.onRunway(this.state.position)});
    const p=this.guidance.pilot;updateMission(this.mission,this.state,1/120,{progressPaused:p?.returning});this.accumulator-=1/120;
    if((this.mission.complete||this.mission.retry)&&!p?.returning){this.mode='result';break;}
   }}
-  this.audio.update(this.state,this.mode==='playing');this.world.render(this.state,this.getMissionView(),dt,this.mode==='menu',this.effectiveControls||this.controls);this.onFrame?.(this.getState());requestAnimationFrame(time=>this.frame(time));
+  this.audio.update(this.state,this.mode==='playing');if(this.mode==='playing'||this.world.cameraNeedsSnap||this.renderMode!==this.mode){
+   this.world.render(this.state,this.getMissionView(),dt,this.mode==='menu',this.effectiveControls||this.controls);
+   this.renderMode=this.mode;
+  }this.onFrame?.(this.getState());requestAnimationFrame(time=>this.frame(time));
  }
 }

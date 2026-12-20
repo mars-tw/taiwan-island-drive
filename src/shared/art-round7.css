@@ -94,7 +94,7 @@ html.art-r4.art-r5.art-r6.art-r7 body[data-game=flight] .lesson-prompt #progress
  html.art-r4.art-r5.art-r6.art-r7 .home-header{position:absolute;top:4px;right:8px;z-index:5;width:60px;height:60px}
  html.art-r4.art-r5.art-r6.art-r7 .home-header .academy-brand{display:none}
  html.art-r4.art-r5.art-r6.art-r7 .home-header .header-tools{display:block}
- html.art-r4.art-r5.art-r6.art-r7 #music-toggle{display:none!important}
+ html.art-r4.art-r5.art-r6.art-r7 #music-toggle:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center}
  html.art-r4.art-r5.art-r6.art-r7 #home-settings{min-width:60px;width:60px;padding:0 4px;font-size:11px}
  html.art-r4.art-r5.art-r6.art-r7 .academy-mission{grid-column:1;grid-row:2/4}
  html.art-r4.art-r5.art-r6.art-r7 .vehicle-gallery{grid-column:2;grid-row:2;padding-top:60px}

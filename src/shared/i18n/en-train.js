@@ -62,7 +62,7 @@ export default Object.freeze({
   '解除煞車': 'Release brake',
   '關門出發': 'Close and go',
   '3～5 歲幼兒模式 · 看顏色、聽教練': 'Ages 3–5 · Watch the colors, listen to the coach',
-  '家長／進階操作 ⌄': 'Grown-up controls ⌄',
+  '進階操作 ⌄': 'Advanced controls ⌄',
   '收起進階操作 ⌃': 'Hide controls ⌃',
   '火車停穩了，再按「解除」。': 'The train has stopped. Tap "Release brake".',
   '跟著亮起的按鈕，準備出發！': 'Follow the glowing button. Get ready!',

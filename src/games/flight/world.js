@@ -1,3 +1,4 @@
+import {mountPanel} from './cockpit-panel.js';
 import {readSettings} from '../../shared/settings.js';
 import {assetUrl} from '../../shared/paths.js';
 import * as THREE from 'three';
@@ -26,9 +27,40 @@ export class FlightWorld{
  async loadAssets(){
   const loader=new GLTFLoader();try{
    const [model,cab]=await Promise.all([loader.loadAsync(assetUrl('models/aircraft.glb')),loader.loadAsync(assetUrl('models/aircraft-cab.glb'))]);model.scene.updateMatrixWorld(true);this.modelBounds.setFromObject(model.scene,true).expandByScalar(.22);this.aircraft.add(model.scene);this.cab.add(cab.scene);
-   const ink=[];model.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;const recolor=m=>{const name=m.name;let color=/glass/i.test(name)?'#1479b8':/Rubber|charcoal|plastic|Antislip/i.test(name)?'#143b61':/red|orange/i.test(name)?'#f46b27':'#ffd344';const toon=new THREE.MeshBasicMaterial({color});toon.name=name;return toon;};n.material=Array.isArray(n.material)?n.material.map(recolor):recolor(n.material);if(!/Propeller|tyre|hinge/i.test(n.name))ink.push(n);}if(/PropellerRoot|^Propeller$/.test(n.name))this.props.push(n);if(/^(AileronLeft|AileronRight|FlapLeft|FlapRight|Elevator|Rudder)$/.test(n.name)){n.userData.rest=n.rotation.clone();this.surfaces.push(n);}});
-   for(const n of ink)n.add(new THREE.LineSegments(new THREE.EdgesGeometry(n.geometry,45),new THREE.LineBasicMaterial({color:'#143b61'})));
-   cab.scene.traverse(n=>{if(n.isMesh&&n.material?.transparent){n.material.opacity=Math.min(n.material.opacity,.06);n.material.depthWrite=false;}});this.cab.visible=false;this.loaded=true;this.cameraNeedsSnap=true;document.dispatchEvent(new CustomEvent('flight-assets',{detail:{ok:true}}));
+   // Keep the authored cabin, painted aluminium, seams and glazing.
+   model.scene.traverse(n=>{
+     if(n.isMesh){
+       n.castShadow=true;n.receiveShadow=true;
+       for(const m of [].concat(n.material)){
+         if(!m)continue;
+         if(/glass/i.test(m.name)){m.transparent=true;m.opacity=.42;m.depthWrite=false;}
+         if(m.map)m.map.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());
+       }
+     }
+     if(/^(PropellerRoot|Propeller)$/.test(n.name))this.props.push(n);
+     if(/^(AileronLeft|AileronRight|FlapLeft|FlapRight|Elevator|Rudder)$/.test(n.name)){
+       n.userData.rest=n.rotation.clone();this.surfaces.push(n);
+     }
+   });
+   this.refreshPanel=mountPanel(this.cab);
+   this.yokes=[];
+   // Distinguish the vertical tail and wing tips when tracking from behind.
+   for(const n of this.surfaces){
+     if(n.name==='Rudder'||n.name.startsWith('Aileron')){
+       n.traverse(o=>{
+         if(!o.isMesh)return;
+         const paint=m=>{const c=m.clone();c.color.set(n.name==='Rudder'?'#f76b26':'#2075b8');return c;};
+         o.material=Array.isArray(o.material)?o.material.map(paint):paint(o.material);
+       });
+     }
+   }
+   cab.scene.traverse(n=>{
+     if(/^Yoke(Left|Right)$/.test(n.name)){
+       n.userData.neutralZ=n.position.z;n.userData.neutralBank=n.rotation.z;this.yokes.push(n);
+     }
+     if(n.isMesh&&n.material?.transparent){n.material.opacity=Math.min(n.material.opacity,.06);n.material.depthWrite=false;}
+   });
+   this.cab.visible=false;this.loaded=true;this.cameraNeedsSnap=true;document.dispatchEvent(new CustomEvent('flight-assets',{detail:{ok:true}}));
   }catch(error){console.error('Aircraft assets unavailable',error);document.dispatchEvent(new CustomEvent('flight-assets',{detail:{ok:false}}));}
  }
  setMap(id){
@@ -68,15 +100,22 @@ export class FlightWorld{
     // capped in CSS pixels and facing the camera, never edge-on over the aircraft.
     const distance=this.camera.position.distanceTo(new THREE.Vector3(t.x,t.y,t.z));const unit=2*distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))/Math.max(1,this.viewport.height);
     const right=new THREE.Vector3(1,0,0).applyQuaternion(this.camera.quaternion),up=new THREE.Vector3(0,1,0).applyQuaternion(this.camera.quaternion);
-    g.position.set(t.x,t.y,t.z).addScaledVector(right,unit*(current?65:30)).addScaledVector(up,unit*(current?62:34));const projected=g.position.clone().project(this.camera);if(current){projected.x=THREE.MathUtils.clamp(projected.x,-.6,.6);projected.y=THREE.MathUtils.clamp(projected.y,.3,.65);g.position.copy(projected.unproject(this.camera));}g.quaternion.copy(this.camera.quaternion);g.scale.setScalar(unit*(current?62:16)/(g.userData.radius*2));g.userData.marker.rotation.y=0;g.userData.marker.scale.setScalar(current?2.1+.08*Math.sin(this.time*4.2):.7);g.userData.label.visible=false;for(const child of g.children)if(child!==g.userData.marker&&child!==g.userData.label)child.visible=current;g.userData.current=current;
+    g.position.set(t.x,t.y,t.z).addScaledVector(right,unit*(current?65:30)).addScaledVector(up,unit*(current?62:34));const projected=g.position.clone().project(this.camera);if(current){projected.x=THREE.MathUtils.clamp(projected.x,-.6,.6);const ceiling=THREE.MathUtils.clamp(1-210/this.viewport.height,.23,.65);projected.y=THREE.MathUtils.clamp(projected.y,.17,ceiling);g.position.copy(projected.unproject(this.camera));}g.quaternion.copy(this.camera.quaternion);g.scale.setScalar(unit*(current?62:16)/(g.userData.radius*2));g.userData.marker.rotation.y=0;g.userData.marker.scale.setScalar(current?2.1+.08*Math.sin(this.time*4.2):.7);g.userData.label.visible=false;for(const child of g.children)if(child!==g.userData.marker&&child!==g.userData.label)child.visible=current;g.userData.current=current;
    }else{g.scale.setScalar(1);g.userData.label.visible=current;g.userData.marker.scale.setScalar(1);}
   });
  }
  menuDisplayRect(){const {width,height}=this.viewport;return {left:12,top:Math.min(60,height*.25),width:Math.max(40,width-24),height:Math.max(38,height-Math.min(60,height*.25)-20)};}
- chaseDistance(){const size=this.modelBounds.getSize(new THREE.Vector3()),radius=size.length()/2,halfV=THREE.MathUtils.degToRad(this.camera.fov/2),halfH=Math.atan(Math.tan(halfV)*this.camera.aspect);return Math.max(22,radius/Math.sin(Math.min(halfV,halfH)*.77));}
+ chaseDistance(){const size=this.modelBounds.getSize(new THREE.Vector3()),radius=size.length()/2,halfV=THREE.MathUtils.degToRad(this.camera.fov/2),halfH=Math.atan(Math.tan(halfV)*this.camera.aspect);return Math.max(17,radius/Math.sin(Math.min(halfV,halfH)*.88));}
  render(s,mission,dt=0,menu=false,controls={}){
   this.resize();const bgx=Math.min(1,this.camera.aspect/1.5),bgy=Math.min(1,1.5/this.camera.aspect);this.coastBackdrop.repeat.set(bgx,bgy);this.coastBackdrop.offset.set(0,(1-bgy)/2);this.time+=Math.max(0,Math.min(dt,.1));this.lastMenu=menu;const q=aircraftQuaternion(s);this.aircraft.position.set(s.position.x,s.position.y,s.position.z);this.aircraft.quaternion.copy(q);this.cab.position.copy(this.aircraft.position);this.cab.quaternion.copy(q);
-  for(const prop of this.props)prop.rotation.z+=dt*s.rpm*.105;
+  if(!menu&&this.view==='cockpit')this.refreshPanel?.(s,this.time);
+  for(const yoke of this.yokes||[]){
+    // The pilot faces +Z, so a positive roll moves the right grip down on screen.
+    const amount=1-Math.exp(-dt*13);
+    yoke.rotation.z+=amount*(yoke.userData.neutralBank+(controls.roll||0)*.94-yoke.rotation.z);
+    yoke.position.z+=amount*(yoke.userData.neutralZ-(controls.pitch||0)*.098-yoke.position.z);
+  }
+  for(const prop of this.props)prop.rotation.z=(prop.rotation.z+dt*s.rpm*Math.PI/30)%(2*Math.PI);
   for(const n of this.surfaces){const r=n.userData.rest;if(n.name==='Rudder')n.rotation.y=r.y+(controls.rudder||0)*.3;else n.rotation.x=r.x+(n.name==='FlapLeft'||n.name==='FlapRight'?-s.flaps*Math.PI/18:n.name==='AileronRight'?-(controls.roll||0)*.27:n.name==='AileronLeft'?(controls.roll||0)*.27:(controls.pitch||0)*.3);}
   const groundShadows=this.quality!=='low'&&s.position.y<15;this.sun.castShadow=groundShadows;this.renderer.shadowMap.enabled=groundShadows;this.sun.position.set(s.position.x-310,s.position.y+750,s.position.z+280);this.sun.target.position.copy(this.aircraft.position);this.sun.target.updateMatrixWorld();
   const target=this.modelBounds.getCenter(new THREE.Vector3()).applyQuaternion(q).add(this.aircraft.position),desired=new THREE.Vector3(),distance=this.chaseDistance(),jump=this.lastAircraftPosition.distanceTo(this.aircraft.position)>100;
@@ -88,7 +127,7 @@ export class FlightWorld{
    this.camera.setViewOffset(this.viewport.width,this.viewport.height,(fitted.left+fitted.right)/2-(display.left+display.width/2),(fitted.top+fitted.bottom)/2-(display.top+display.height/2),this.viewport.width,this.viewport.height);
   }
   else if(this.view==='cockpit'){if(this.camera.view?.enabled)this.camera.clearViewOffset();desired.set(0,1.25,-.8).applyQuaternion(q).add(this.aircraft.position);const ahead=new THREE.Vector3(0,1.28,100).applyQuaternion(q).add(this.aircraft.position);this.camera.position.copy(desired);this.camera.up.set(0,1,0).applyQuaternion(q);this.camera.lookAt(ahead);this.aircraft.visible=false;this.cab.visible=true;}
-  else{if(this.camera.view?.enabled)this.camera.clearViewOffset();const heading=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-s.heading);desired.set(s.grounded?0:-distance*.55,distance*(s.grounded?.22:.13),-distance).applyQuaternion(heading).add(target);desired.y=Math.max(desired.y,this.terrainHeight(desired.x,desired.z)+4);if(this.cameraNeedsSnap||jump)this.camera.position.copy(desired);else this.camera.position.lerp(desired,1-Math.exp(-Math.max(dt,.001)*7));this.camera.up.set(0,1,0);this.camera.lookAt(target.clone().add(new THREE.Vector3(0,s.grounded?0:distance*.25,0)));this.aircraft.visible=true;this.cab.visible=false;}
+  else{if(this.camera.view?.enabled)this.camera.clearViewOffset();const heading=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-s.heading);desired.set(0,distance*(s.grounded?.24:.185),-distance).applyQuaternion(heading).add(target);desired.y=Math.max(desired.y,this.terrainHeight(desired.x,desired.z)+4);if(this.cameraNeedsSnap||jump)this.camera.position.copy(desired);else this.camera.position.lerp(desired,1-Math.exp(-Math.max(dt,.001)*7));this.camera.up.set(0,1,0);this.camera.lookAt(target.clone().add(new THREE.Vector3(0,s.grounded?0:distance*.075,0)));this.aircraft.visible=true;this.cab.visible=false;}
   this.cameraNeedsSnap=false;this.lastAircraftPosition.copy(this.aircraft.position);this.camera.updateMatrixWorld();this.aircraft.updateMatrixWorld(true);this.cab.updateMatrixWorld(true);this.updateMarkers(mission,menu);this.scenery.update(this.time,this.camera);
   const angle=Math.atan2(s.position.y,Math.max(1,210-s.position.z))*180/Math.PI;this.papi.forEach((p,i)=>p.material.color.setHex(angle<[2.5,2.8,3.2,3.5][i]?0xdd5445:0xf8eddf));this.renderer.render(this.scene,this.camera);
  }

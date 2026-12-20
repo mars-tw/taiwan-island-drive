@@ -30,17 +30,17 @@ class ScreenshotEvidenceTests(unittest.TestCase):
         self.raster(); self.path.write_bytes(self.path.read_bytes()[:-8])
         with self.assertRaises(ValueError): verifier.png_info(self.path)
     def test_passed_gate_requires_file(self):
-        with self.assertRaises(ValueError): verifier.parent_gate_evidence(self.directory,'passed')
-        self.assertEqual(verifier.parent_gate_evidence(self.directory,'failed')['status'],'failed')
+        with self.assertRaises(ValueError): verifier.direct_settings_evidence(self.directory,'passed')
+        self.assertEqual(verifier.direct_settings_evidence(self.directory,'failed')['status'],'failed')
     def test_gate_final_booleans(self):
-        folder=self.directory/'parent-gate-evidence'; folder.mkdir(); path=folder/'parent-gate-result.json'
-        valid={'cancelDenied':True,'settingsStayedClosed':True,'secondRequestStillRequiresGate':True,'hardwareTest':False}
-        for key in ['cancelDenied','settingsStayedClosed','secondRequestStillRequiresGate']:
+        folder=self.directory/'direct-settings-evidence'; folder.mkdir(); path=folder/'direct-settings-result.json'
+        valid={'settingsOpened':True,'settingsClosed':True,'reopenedDirectly':True,'hardwareTest':False}
+        for key in ['settingsOpened','settingsClosed','reopenedDirectly']:
             for wrong in [False,1,None]:
                 with self.subTest(key=key,wrong=wrong):
                     path.write_text(json.dumps({**valid,key:wrong}))
-                    with self.assertRaises(ValueError): verifier.parent_gate_evidence(self.directory,'passed')
-        path.write_text(json.dumps(valid)); result=verifier.parent_gate_evidence(self.directory,'passed')
+                    with self.assertRaises(ValueError): verifier.direct_settings_evidence(self.directory,'passed')
+        path.write_text(json.dumps(valid)); result=verifier.direct_settings_evidence(self.directory,'passed')
         self.assertTrue(result['evidenceVerified']); self.assertEqual(len(result['sha256']),64)
 
 if __name__=='__main__': unittest.main()

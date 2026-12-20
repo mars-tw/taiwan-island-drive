@@ -80,20 +80,20 @@ PY
   CONTAINER="$(xcrun simctl get_app_container "$UDID" tw.mars.islandtransport.screenshottests.xctrunner data)"
   ditto "$CONTAINER/Documents/NativeScreens" "$OUT/$FAMILY/screens"
   GATE='failed'
-  if xcodebuild -project "$PROJECT" -scheme NativeScreenshotProof -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$TASK_TMP/derived" -resultBundlePath "$OUT/$FAMILY/parent-gate.xcresult" -parallel-testing-enabled NO -only-testing:NativeScreenshotTests/NativeScreenshotTests/testParentGateDenied test-without-building >"$OUT/$FAMILY/parent-gate.log" 2>&1; then
-    if CONTAINER="$(xcrun simctl get_app_container "$UDID" tw.mars.islandtransport.screenshottests.xctrunner data)" && ditto "$CONTAINER/Documents/NativeScreens" "$OUT/$FAMILY/parent-gate-evidence"; then
-      if "$VERIFY_PYTHON" "$ROOT/scripts/verify-native-ios-screenshots.py" --check-parent-gate "$OUT/$FAMILY/parent-gate-evidence/parent-gate-result.json"; then
+  if xcodebuild -project "$PROJECT" -scheme NativeScreenshotProof -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$TASK_TMP/derived" -resultBundlePath "$OUT/$FAMILY/direct-settings.xcresult" -parallel-testing-enabled NO -only-testing:NativeScreenshotTests/NativeScreenshotTests/testDirectSettings test-without-building >"$OUT/$FAMILY/direct-settings.log" 2>&1; then
+    if CONTAINER="$(xcrun simctl get_app_container "$UDID" tw.mars.islandtransport.screenshottests.xctrunner data)" && ditto "$CONTAINER/Documents/NativeScreens" "$OUT/$FAMILY/direct-settings-evidence"; then
+      if "$VERIFY_PYTHON" "$ROOT/scripts/verify-native-ios-screenshots.py" --check-direct-settings "$OUT/$FAMILY/direct-settings-evidence/direct-settings-result.json"; then
         GATE='passed'
       else
-        printf 'Parent-gate result missing/invalid; keeping failed gate status.\n' >&2
+        printf 'Direct-settings result missing/invalid; keeping failed gate status.\n' >&2
       fi
     else
-      printf 'Parent-gate result could not be retrieved; keeping failed gate status.\n' >&2
+      printf 'Direct-settings result could not be retrieved; keeping failed gate status.\n' >&2
     fi
   fi
   python3 - "$OUT/$FAMILY/run.json" "$UDID" "$DEVICE_NAME" "$GATE" "$APP" <<'PY'
 import hashlib,json,pathlib,sys
-app=pathlib.Path(sys.argv[5]); report={'simulatorUDID':sys.argv[2],'deviceName':sys.argv[3],'captureTest':'passed','parentGateTest':sys.argv[4],'binaryExecutableSha256':hashlib.sha256((app/'App').read_bytes()).hexdigest(),'source':'native Release app with separate XCTest runner','hardwareTest':False}
+app=pathlib.Path(sys.argv[5]); report={'simulatorUDID':sys.argv[2],'deviceName':sys.argv[3],'captureTest':'passed','directSettingsTest':sys.argv[4],'binaryExecutableSha256':hashlib.sha256((app/'App').read_bytes()).hexdigest(),'source':'native Release app with separate XCTest runner','hardwareTest':False}
 pathlib.Path(sys.argv[1]).write_text(json.dumps(report,indent=2)+'\n')
 PY
   xcrun simctl shutdown "$UDID"

@@ -166,8 +166,8 @@
 #academy-lobby[data-math-home] > .academy-nav {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(60px, 1fr));
-  width: min(100%, 780px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 990px);
   gap: 10px;
   height: auto;
   margin: 0 auto;

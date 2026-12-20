@@ -67,7 +67,7 @@ export class TiltController {
       if(native){
         const permission=await this.nativeMotionBridge.request();
         if(generation!==this.generation)return false;
-        if(!permission.granted){this.pending=false;this.status=permission.status||'denied';this.notify();this.onNotice(t('方向感測尚未開啟，請由家長確認權限，或使用觸控轉向。'));return false;}
+        if(!permission.granted){this.pending=false;this.status=permission.status||'denied';this.notify();this.onNotice(t('方向感測尚未開啟，請檢查裝置權限，或使用觸控轉向。'));return false;}
         const remove=await this.nativeMotionBridge.subscribe(this.handleOrientation);
         if(generation!==this.generation){void remove();return false;}this.nativeRemove=remove;
       }else if (typeof Orientation.requestPermission === 'function') {

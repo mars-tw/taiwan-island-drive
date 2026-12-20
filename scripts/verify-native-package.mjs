@@ -33,6 +33,6 @@ const top=await readdir(build);check('no-web-worker-or-source-archive',!top.some
 for(const file of ['licenses/taiwan-train-math/LICENSE.txt','licenses/taiwan-train-math/NOTICE.txt'])check('math-attribution-'+file,(await readFile(join(build,file),'utf8'))===(await readFile(join(root,'public',file),'utf8')));
 const native=await readFile(join(root,'src/shared/native.js'),'utf8');
 check('local-only-voices',native.includes('localService===true')&&!native.includes('.openInstall('));
-const guard=await readFile(join(root,'src/shared/parent-gate.js'),'utf8');
-check('parent-gate-and-native-external-block',guard.includes('createGateSession')&&guard.includes('nativeBlocked')&&guard.includes('event.stopImmediatePropagation()'));
+const guard=await readFile(join(root,'src/shared/local-links.js'),'utf8');
+check('direct-play-and-native-external-block',guard.includes('installLocalLinks')&&!guard.includes('createGateSession')&&guard.includes('nativeBlocked')&&guard.includes('event.stopImmediatePropagation()'));
 console.log(JSON.stringify({status:'PASS',checks:checks.length,appId:config.appId,binarySigningVerifiedByThisCheck:false,submissionReady:false}));

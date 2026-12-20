@@ -35,18 +35,18 @@ function applySharedSettings(settings,force=false){
  document.body.classList.toggle('content-child-driving',game.childMode);
  if(!voiceEnabled)void stopNativeSpeech();
  $('child-mode').checked=game.childMode;$('sound').setAttribute('aria-label',t(voiceEnabled?'關閉語音教練':'開啟語音教練'));$('sound').textContent=voiceEnabled?'♪':'♩';
- if(modeChanged||force){$('child-console').hidden=!game.childMode;$('advanced-console').hidden=game.childMode;setAdvancedLabel('家長／進階操作 ⌄');}
+ if(modeChanged||force){$('child-console').hidden=!game.childMode;$('advanced-console').hidden=game.childMode;setAdvancedLabel('進階操作 ⌄');}
  world?.applyQuality(settings.quality);updateUI();
 }
 // R50: labels that only change on a tap remember their Chinese key, so a language switch can redraw them.
-let advancedLabel='家長／進階操作 ⌄';
+let advancedLabel='進階操作 ⌄';
 function setAdvancedLabel(key){advancedLabel=key;$('advanced-toggle').textContent=t(key);}
 function paintLabels(){$('sound').setAttribute('aria-label',t(voiceEnabled?'關閉語音教練':'開啟語音教練'));setAdvancedLabel(advancedLabel);if(world)$('view').textContent=t(world.view==='cab'?'外部視角 ↗':'駕駛艙 ↙');}
 // R50: the voice follows the chosen language (no fixed lang); the text is already t()'d.
 function speak(text,force=false){if(!voiceActivated||!voiceEnabled)return;if(text===lastSpoken&&!force)return;if(!force&&performance.now()-lastSpokenAt<3500)return;lastSpoken=text;lastSpokenAt=performance.now();void speakNative(text,{rate:.83,pitch:1.08});}
 const run=fn=>()=>{activateAudio();voiceActivated=true;if(!game.completed)fn();updateUI();if(game.childMode)speak(game.childHint().text,true);};
 $('child-prepare').onclick=run(()=>game.prepare());$('child-go').onclick=run(()=>game.childGo());$('child-stop').onclick=run(()=>game.gentleStop());$('child-help-stop').onclick=run(()=>game.helpStop());$('child-doors').onclick=run(()=>game.toggleDoors());$('child-emergency').onclick=run(()=>game.controls.emergency?game.releaseEmergency():game.emergency());
-$('advanced-toggle').onclick=()=>{$('advanced-console').hidden=!$('advanced-console').hidden;setAdvancedLabel($('advanced-console').hidden?'家長／進階操作 ⌄':'收起進階操作 ⌃');};
+$('advanced-toggle').onclick=()=>{$('advanced-console').hidden=!$('advanced-console').hidden;setAdvancedLabel($('advanced-console').hidden?'進階操作 ⌄':'收起進階操作 ⌃');};
 $('power').onclick=run(()=>game.togglePower());$('doors').onclick=run(()=>game.toggleDoors());document.querySelectorAll('[data-direction]').forEach(b=>b.onclick=run(()=>game.direction(Number(b.dataset.direction))));
 $('throttle').oninput=run(()=>game.throttle(Number($('throttle').value)));$('brake').oninput=run(()=>game.brake(Number($('brake').value)));
 for(const [id,field,sign] of [['throttle-up','throttle',1],['throttle-down','throttle',-1],['brake-up','brake',1],['brake-down','brake',-1]])$(id).onclick=run(()=>game[field](game.controls[field]+sign));

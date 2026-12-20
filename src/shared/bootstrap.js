@@ -1,9 +1,9 @@
 import './navigation.css';
-import './parent-gate.css';
 import './web-preview.css';
 import { APP_BASE, APP_REPOSITORY, appUrl } from './paths.js';
 import { readSettings, updateSettings,subscribeSettings,restoreLegacySettings,SETTINGS_KEY } from './settings.js';
-import { installParentGate } from './parent-gate.js';
+import { installCoach } from './coach.js';
+import { installLocalLinks } from './local-links.js';
 import { unlockCelebrationAudio,playChime } from './celebrate.js';
 import { installPassport } from './passport.js';
 import {academySummary} from './academy.js';
@@ -29,7 +29,8 @@ if (typeof document !== 'undefined') {
   if(isNativeBuild()){document.body.classList.add('is-native-app');document.querySelectorAll('a[href]').forEach(link=>{try{const url=new URL(link.href,document.baseURI);if(url.protocol===location.protocol&&url.host===location.host)link.href=nativeLocalHref(url.href,document.baseURI);}catch{}});}
   addEventListener('pointerdown',unlockCelebrationAudio,{passive:true});addEventListener('keydown',unlockCelebrationAudio);
   document.addEventListener('click',event=>{const control=event.target?.closest?.('button,summary,a');if(control&&!control.disabled&&!control.closest('.dispatch-controls'))playChime('tap',{volume:.05});});
-  installParentGate();void initNativeRuntime().then(async()=>{if(!isNativeBuild())return;await syncNativePreferences({key:STUDENT_KEY,read:readStudent,update:restoreStudentIfMissing,subscribe:subscribeStudent});await syncNativePreferences({key:SETTINGS_KEY,read:readSettings,update:restoreLegacySettings,subscribe:()=>()=>{}});await syncNativePreferences({key:LANGUAGE_KEY,read:()=>({language:getLanguage()}),update:restoreLanguageIfMissing,subscribe:fn=>onLanguageChange(language=>fn({language}))});});
+  if (mode && !webPreview) installCoach(mode);
+  installLocalLinks();void initNativeRuntime().then(async()=>{if(!isNativeBuild())return;await syncNativePreferences({key:STUDENT_KEY,read:readStudent,update:restoreStudentIfMissing,subscribe:subscribeStudent});await syncNativePreferences({key:SETTINGS_KEY,read:readSettings,update:restoreLegacySettings,subscribe:()=>()=>{}});await syncNativePreferences({key:LANGUAGE_KEY,read:()=>({language:getLanguage()}),update:restoreLanguageIfMissing,subscribe:fn=>onLanguageChange(language=>fn({language}))});});
   installPassport();
   if(mode&&new URLSearchParams(location.search).get('academy')==='1'){
     const s=academySummary(),card=document.querySelector('.academy-nav [aria-current]');

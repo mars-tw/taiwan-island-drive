@@ -1,0 +1,59 @@
+#rail-book {
+  --paper:#fff8df; --ink:#124456;
+  position:fixed; inset:0; box-sizing:border-box; margin:auto; width:min(100dvw,1280px); height:min(100dvh,1050px);
+  max-width:none;max-height:none;background:linear-gradient(155deg,#096875,#0e3c57);color:white;border:0;
+  padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  font:bold 17px/1.44 system-ui,sans-serif; overflow:hidden;
+}
+#rail-book[open]{display:flex;flex-direction:column;gap:10px}
+#rail-book::backdrop {background:#09283bdc}
+#rail-book :is(.rail-head,.rail-tabs,.rail-actions){display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+#rail-book .rail-tabs{overflow-x:auto;justify-content:flex-start;padding:1px 0 5px;scrollbar-width:thin}
+#rail-book h2 {margin:0;font-size:clamp(17px,3.3vw,30px);line-height:1.2;text-align:center;color:white;overflow-wrap:anywhere}
+#rail-book .rail-progress{white-space:nowrap;color:#ffda67}
+#rail-book button {font:inherit;box-sizing:border-box;min-height:46px;min-width:46px;padding:6px 14px;border:0;border-radius:15px;box-shadow:0 4px 0 #082b40;
+background:#dbf8f4;color:var(--ink);touch-action:manipulation;flex:none;white-space:nowrap}
+#rail-book button:active{transform:translateY(2px)}
+#rail-book button:is([aria-pressed=true],:focus-visible),#rail-book nav button {background:#ffda67}
+.rail-grid {grid-auto-rows:max-content;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(40%,228px),1fr));gap:12px;padding:0 2px 12px;align-content:start}
+#rail-book .rail-card {display:flex;position:relative;flex-direction:column;align-items:stretch;justify-content:flex-start;white-space:normal;overflow:hidden;padding:5px;background:var(--paper)}
+.rail-card strong{font-size:clamp(14px,2.6vw,18px);padding:6px 2px;overflow-wrap:anywhere}
+.rail-card small{position:absolute;top:12px;left:9px;padding:2px 9px;border-radius:10px;background:#0a4356;color:white}
+.rail-photo,.rail-missing{width:100%;min-width:0;border-radius:11px;background:#082d43;color:white;aspect-ratio:1.57;object-fit:cover}
+.rail-missing{display:grid;place-items:center}
+.rail-detail {display:grid;grid-template-columns:1.35fr 1fr;flex:1;min-height:0;gap:10px;overflow:hidden}
+.rail-detail>.rail-photo,.rail-detail>.rail-missing {width:100%;height:100%;aspect-ratio:auto;object-fit:contain;min-height:0}
+.rail-notes{overflow:auto;min-height:0;min-width:0;overscroll-behavior:contain;background:var(--paper);border-radius:18px;color:var(--ink);padding:clamp(12px,2.4vw,26px);font-size:clamp(17px,2.1vw,25px)}
+.rail-notes p {margin:.5em 0}
+.rail-notes .rail-actions{margin:0 0 14px}
+#rail-book .rail-notes button {box-shadow:0 3px #65a49b;font-size:16px;padding:4px 9px}
+.rail-caption,.rail-credits{font:500 15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;white-space:pre-line}
+.rail-credits summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+@media(orientation:portrait){.rail-detail{grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr)}}
+@media(max-width:690px),(max-height:420px){#rail-book[open]{gap:6px;font-size:14px}#rail-book button{padding:4px 10px}.rail-grid{grid-template-columns:repeat(auto-fill,minmax(min(41%,163px),1fr));gap:8px}.rail-detail{gap:7px}.rail-notes{padding:9px}.rail-notes .rail-actions{flex-wrap:wrap}}
+
+html body #rail-book[open] {background:linear-gradient(153deg,#0c6978,#113752)!important;border:0!important;color:white!important}
+html body #rail-book .rail-card {height:auto!important;max-height:none!important;min-height:0!important;align-self:start}
+html body #rail-book .rail-card>img {height:auto!important;aspect-ratio:1.57;object-fit:cover;display:block;flex:none}
+html body #rail-book h2 {color:white!important}
+html body #rail-book .rail-head,html body #rail-book .rail-actions{color:#fff}
+html body #rail-book .rail-notes button {height:auto!important}
+html body #rail-book .rail-notes button[aria-pressed="true"]{background:#ffce40}
+html body #rail-book .rail-credits {color:#184c5d}
+html body #academy-lobby #music-toggle,html body#academy-lobby #music-toggle,html body#academy-lobby #coach-listen {width:clamp(44px,6vw,56px)!important;height:clamp(44px,6vw,56px)!important;font-size:22px!important;padding:0!important;flex:none}
+html body#academy-lobby .header-tools{align-items:center!important}
+html body#academy-lobby #open-rail-book img {flex-shrink:1}
+html body#academy-lobby .academy-nav #open-rail-book:not([hidden]){background:linear-gradient(#fff9cf,#ffdf81)!important}
+html body#academy-lobby[data-math-home]>.academy-nav button{white-space:normal!important;height:auto!important;min-height:55px;line-height:1.18;min-width:0!important}
+@media(max-width:610px){
+html body#academy-lobby[data-math-home]>.academy-nav button{padding:4px 0!important;font-size:13px!important;flex-direction:column!important}
+html body#academy-lobby[data-math-home] .language-toggle {max-width:72px!important}
+html body#academy-lobby[data-math-home] #home-settings {max-width:62px!important}
+html body#academy-lobby[data-math-home] .academy-brand{min-width:0!important;flex-shrink:1!important}
+}
+
+html body#academy-lobby #fly-now:not([hidden]){background:linear-gradient(#e2fff5,#84e6d0)!important}
+html body#academy-lobby[data-math-home]>.academy-nav>button{border-radius:18px!important;box-shadow:0 4px #0c4a71!important;min-height:58px!important}
+html body#academy-lobby[data-math-home]>.academy-nav>button:active, html body#academy-lobby .math-pick:active {transform:translateY(3px);box-shadow:none!important}
+@media(max-width:760px){html body#academy-lobby[data-math-home]>.academy-nav>button{flex-direction:column!important;gap:1px!important;padding:3px!important;font-size:clamp(12px,2vw,15px)!important;line-height:1.12;min-width:0}html body#academy-lobby[data-math-home]>.academy-nav>button img{height:29px!important;width:38px!important}}
+@media(max-width:365px){html body#academy-lobby[data-math-home]>.academy-nav{gap:4px!important}html body#academy-lobby[data-math-home]>.academy-nav>button{font-size:12px!important;padding-inline:0!important;letter-spacing:-.5px}}

@@ -1,4 +1,4 @@
-// R50: the two places a family switches language — the home-page button and Parent Settings.
+// R50: the two places a family switches language — the home-page button and Game Settings.
 // Both always show 中文 and English, so a child or parent can find their way back.
 import './language.css';
 import { LANGUAGE_LABELS, DEFAULT_LANGUAGE, getLanguage, setLanguage, toggleLanguage, onLanguageChange, setText } from './i18n.js';
@@ -19,7 +19,7 @@ export function createLanguageToggle({ id = 'language-toggle' } = {}) {
   return button;
 }
 
-/** A Parent Settings row with two choices. Picking one also remembers it as the family's choice. */
+/** A Game Settings row with two choices. Picking one also remembers it as the family's choice. */
 export function createLanguageSetting() {
   const row = document.createElement('div');
   row.className = 'family-row family-language'; row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', 'family-language-label');

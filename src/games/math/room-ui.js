@@ -22,7 +22,7 @@ import { arithmeticScene } from './arithmetic-ui.js';
 import { createProgramPlayback } from './program-playback.js';
 import { ROOM_CATEGORIES, ageBand, agesText, mathGame, mathGames, nextMathGame } from './room-registry.js';
 import { createRound, act, currentQuestion, roundGuide } from './room-play.js';
-import { readRoom, roomLevel, recordRound, syncLegacy, legacySummary } from './room-store.js';
+import { readRoom, roomLevel, setAgeBand, recordRound, syncLegacy, legacySummary } from './room-store.js';
 import { gameIconPath, tabIconPath } from './room-icons.js';
 import { appUrl } from '../../shared/paths.js';
 import { SPEAKER_ICON } from '../../shared/speaker-icon.js';
@@ -140,7 +140,7 @@ export function installMathRoom() {
     const games = mathGames({ category: ui.category, level: lvl });
     const now = games.filter(g => g.playable), later = games.filter(g => !g.playable);
     const resume = ui.round && !ui.round.finished && ui.round.level === lvl ? `<section class="room-resume"><span class="room-resume-icon" aria-hidden="true">${gameIcon(ui.round.game, mathGame(ui.round.game).icon, 48)}</span><p><strong>${esc(t('繼續剛剛的{name}', { name: t(mathGame(ui.round.game).name) }))}</strong><small>${esc(t('第 {n}／{total} 題', { n: ui.round.index + 1, total: ui.round.questions.length }))}</small></p><button type="button" data-room="resume-round" class="room-primary">${esc(t('繼續玩 →'))}</button></section>` : '';
-    return `<section class="room-page room-home">${nav()}<div class="room-body"><header class="room-heading"><div><h1 id="math-room-title">${esc(t('數學遊戲室'))}</h1><p>${esc(t('選一個遊戲，玩完一輪蓋一個章。'))}</p></div><div class="room-heading-tools"><button type="button" class="room-age" data-room="age" data-parent-action aria-label="${esc(t('目前 {age}，請家長在設定裡換年齡', { age }))}"><strong>${esc(age)}</strong><span>${esc(t('家長換年齡 ⚙'))}</span></button><button type="button" class="room-stamp-button" data-room="stamps" aria-label="${esc(t('打開集章冊，已蓋 {n} 個章', { n: total }))}"><strong>✦ ${total}</strong><span>${esc(t('集章冊'))}</span></button></div></header>${resume}${TABLIST}${tabs}</div><section class="room-panel" id="room-panel" role="tabpanel" aria-labelledby="room-tab-${ui.category}"><p class="room-panel-note">${esc(age)} · ${esc(t('{n} 種可以玩', { n: now.length }))}</p><div class="room-cards">${now.map(g => card(g, room)).join('')}</div>${later.length ? `<details class="room-later"><summary>${esc(t('大一點再玩 · {n} 種', { n: later.length }))}</summary><div class="room-cards">${later.map(g => card(g, room)).join('')}</div></details>` : ''}<p class="room-notice" role="status">${esc(tx(ui.notice))}</p></section>${saveNote()}</div></section>`;
+    return `<section class="room-page room-home">${nav()}<div class="room-body"><header class="room-heading"><div><h1 id="math-room-title">${esc(t('數學遊戲室'))}</h1><p>${esc(t('選一個遊戲，玩完一輪蓋一個章。'))}</p></div><div class="room-heading-tools"><button type="button" class="room-age" data-room="age" aria-label="${esc(t('目前 {age}，點一下換難度', { age }))}"><strong>${esc(age)}</strong><span>${esc(t('換難度 ⚙'))}</span></button><button type="button" class="room-stamp-button" data-room="stamps" aria-label="${esc(t('打開集章冊，已蓋 {n} 個章', { n: total }))}"><strong>✦ ${total}</strong><span>${esc(t('集章冊'))}</span></button></div></header>${resume}${TABLIST}${tabs}</div><section class="room-panel" id="room-panel" role="tabpanel" aria-labelledby="room-tab-${ui.category}"><p class="room-panel-note">${esc(age)} · ${esc(t('{n} 種可以玩', { n: now.length }))}</p><div class="room-cards">${now.map(g => card(g, room)).join('')}</div>${later.length ? `<details class="room-later"><summary>${esc(t('大一點再玩 · {n} 種', { n: later.length }))}</summary><div class="room-cards">${later.map(g => card(g, room)).join('')}</div></details>` : ''}<p class="room-notice" role="status">${esc(tx(ui.notice))}</p></section>${saveNote()}</div></section>`;
   }
   function playView() {
     const round = ui.round, q = currentQuestion(round), guide = roundGuide(round), game = mathGame(q.game);
@@ -166,10 +166,10 @@ export function installMathRoom() {
     const room = readRoom(), legacy = legacySummary(syncLegacy());
     const games = mathGames();
     const tiles = games.map(g => { const n = stampsFor(g, room); return `<li class="${n ? 'has-stamp' : ''}"><span class="room-stamp-icon" aria-hidden="true">${gameIcon(g.id, g.icon, 48)}</span><strong>${esc(tx(g.name))}</strong><small>${esc(n ? t('✦ {n} 章', { n }) : t('還沒蓋章'))}</small></li>`; }).join('');
-    const sources = legacy.sources.map(s => t(s === 'archive' ? '家長帶入的備份' : '這個網站以前的存檔'));
+    const sources = legacy.sources.map(s => t(s === 'archive' ? '匯入的備份' : '這個網站以前的存檔'));
     const from = sources.length > 1 ? t('從{a}和{b}接回來了。', { a: sources[0], b: sources[1] }) : t('從{a}接回來了。', { a: sources[0] });
     const total = (key, n) => t(key, { n: `<strong>${n}</strong>` });
-    const old = legacy.any ? `<section class="room-legacy" aria-labelledby="room-legacy-title"><h2 id="room-legacy-title">${esc(t('小小列車長的舊集章'))}</h2><p>${esc(from)}</p><ul class="room-legacy-totals"><li>${total('{n} 趟旅程', legacy.trips)}</li><li>${total('{n} 枚列車章', legacy.trains.length)}</li><li>${total('{n} 份小禮物', legacy.souvenirs.length)}</li><li>${total('{n} 條主題旅程', legacy.journeys.length)}</li></ul>${legacy.trains.length ? `<ul class="room-legacy-trains">${legacy.trains.map(name => `<li>🚆 ${esc(tx(name))}</li>`).join('')}</ul>` : ''}${legacy.souvenirs.length ? `<p class="room-legacy-gifts">${legacy.souvenirs.map(item => `<span>${esc(item.icon)} ${esc(tx(item.name))}</span>`).join('')}</p>` : ''}${legacy.journeys.length ? `<p class="room-legacy-gifts">${legacy.journeys.map(route => `<span>${esc(route.icon)} ${esc(tx(route.name))}</span>`).join('')}</p>` : ''}</section>` : `<p class="room-legacy-empty">${esc(t('玩過小小列車長嗎？家長可以在「家長設定」帶入舊備份，舊集章會出現在這裡。'))}</p>`;
+    const old = legacy.any ? `<section class="room-legacy" aria-labelledby="room-legacy-title"><h2 id="room-legacy-title">${esc(t('小小列車長的舊集章'))}</h2><p>${esc(from)}</p><ul class="room-legacy-totals"><li>${total('{n} 趟旅程', legacy.trips)}</li><li>${total('{n} 枚列車章', legacy.trains.length)}</li><li>${total('{n} 份小禮物', legacy.souvenirs.length)}</li><li>${total('{n} 條主題旅程', legacy.journeys.length)}</li></ul>${legacy.trains.length ? `<ul class="room-legacy-trains">${legacy.trains.map(name => `<li>🚆 ${esc(tx(name))}</li>`).join('')}</ul>` : ''}${legacy.souvenirs.length ? `<p class="room-legacy-gifts">${legacy.souvenirs.map(item => `<span>${esc(item.icon)} ${esc(tx(item.name))}</span>`).join('')}</p>` : ''}${legacy.journeys.length ? `<p class="room-legacy-gifts">${legacy.journeys.map(route => `<span>${esc(route.icon)} ${esc(tx(route.name))}</span>`).join('')}</p>` : ''}</section>` : `<p class="room-legacy-empty">${esc(t('玩過小小列車長嗎？可以在「遊戲設定」帶入舊備份，舊集章會出現在這裡。'))}</p>`;
     return `<section class="room-page room-stamps">${bar(esc(t('集章冊')), { pausable: false })}<div class="room-body"><p class="room-stamps-note">${esc(t('玩完一輪，就蓋一個章。'))}</p><ul class="room-stamp-grid">${tiles}</ul>${old}</div></section>`;
   }
   function externalView() {
@@ -340,7 +340,7 @@ export function installMathRoom() {
   function chooseGame(id) {
     const game = mathGame(id); if (!game) return;
     if (!game.levels.includes(level())) {
-      ui.notice = zh('{name}適合 {ages}。請家長在「家長設定」換年齡再玩。', { name: game.name, ages: agesText(game.levels) });
+      ui.notice = zh('{name}適合 {ages}。點「換難度」就能選年齡。', { name: game.name, ages: agesText(game.levels) });
       render(); speak(ui.notice); return;
     }
     if (game.kind === 'round') startRound(id); else openExternal(game);
@@ -359,7 +359,14 @@ export function installMathRoom() {
         case 'pause': pause(); return;
         case 'unpause': unpause(); return;
         case 'stamps': ui.view = 'stamps'; render({ focus: '[data-room="back"]' }); return;
-        case 'age': document.dispatchEvent(new CustomEvent('academy:open-family-settings')); return;
+        case 'age': {
+          const ids = ['small', 'medium', 'large'];
+          const next = ids[(ids.indexOf(level()) + 1) % ids.length];
+          setAgeBand(next);
+          document.dispatchEvent(new CustomEvent('academy:level-changed'));
+          render({focus:'[data-room="age"]'});
+          return;
+        }
         case 'resume-round': ui.game = ui.round.game; ui.view = 'play'; render({ focus: '#room-question-title' }); return;
         case 'again': chooseGame(ui.game); return;
         case 'different': chooseGame(nextMathGame(ui.game, level()).id); return;

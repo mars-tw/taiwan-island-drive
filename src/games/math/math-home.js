@@ -1,4 +1,5 @@
 import './math-home.css';
+import {createAlbum} from './rail-album.js';
 import { installTrip } from './island-trip.js';
 import { hasNumberRound } from './number-resume.js';
 import { quickMathGames } from './room-registry.js';
@@ -57,7 +58,17 @@ export function installMathHome(room) {
     document.getElementById('academy-start').focus();
   });
   const homeLink = nav.querySelector('a');
-  nav.querySelector('[data-open-passport]').before(all, travel);
+  const fly=tool('開飛機','art/r6/flight.png',()=>{
+    const url=appUrl('flight/?journey=flight-1');
+    location.assign(isNativeBuild()?nativeLocalHref(url,document.baseURI):url);
+  });
+  fly.id='fly-now';
+  const showAlbum=createAlbum();
+  const trains=tool('火車圖鑑','art/r6/train.png',showAlbum);
+  trains.id='open-rail-book';
+  nav.querySelector('[data-open-passport]').before(all, trains, fly, travel);
+  document.addEventListener('academy:level-changed',()=>refresh());
+  document.addEventListener('academy:album',showAlbum);
   let showRides = false;
   let page = 0;
   let previousLevel;
@@ -106,7 +117,7 @@ export function installMathHome(room) {
     if (!child) showRides = false;
     const maths = child && !showRides;
     document.body.toggleAttribute('data-math-home', maths);
-    board.hidden = all.hidden = travel.hidden = !maths;
+    board.hidden = all.hidden = travel.hidden = trains.hidden = fly.hidden = !maths;
     if (maths && home.nextElementSibling !== nav) home.after(nav);
     if (!maths && home.previousElementSibling !== nav) home.before(nav);
     setText(homeLink.querySelector('span'), child ? '玩數學' : '回學院');

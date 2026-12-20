@@ -20,20 +20,34 @@ function readPreference() { try { return progressStorage.getItem(MUSIC_PREFERENC
 function writePreference(value) { try { progressStorage.setItem(MUSIC_PREFERENCE_KEY, value); } catch { /* ignore */ } }
 
 export class LobbyMusic {
-  constructor(button) { this.button = button; this.audio = null; this.preference = readPreference(); this.muted = readSettings().muted; this.started = false; }
+  constructor(button) { this.button = button; this.volume=LOBBY_VOLUME; this.audio = null; this.preference = readPreference(); this.muted = readSettings().muted; this.started = false; }
 
   async init() {
-    if (typeof Audio === 'undefined' || !this.button) return false;
-    const url = appUrl(LOBBY_TRACK);
-    try { const response = await fetch(url, { method: 'HEAD' }); if (!isAudioResponse(response)) return false; } catch { return false; }
-    this.audio = new Audio(url); this.audio.loop = true; this.audio.preload = 'auto'; this.audio.volume = LOBBY_VOLUME;
-    this.button.hidden = false; this.sync();
-    this.button.addEventListener('click', event => { event.stopPropagation(); this.preference = this.preference === 'off' ? 'on' : 'off'; writePreference(this.preference); this.started = true; this.apply(); });
-    const first = () => { if (this.started) return; this.started = true; this.apply(); };
-    addEventListener('pointerdown', first, { once: true, passive: true });
-    addEventListener('keydown', first, { once: true });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.audio?.pause(); else this.apply(); });
-    addEventListener('pagehide', () => this.audio?.pause());
+    if (typeof Audio === 'undefined') return false;
+    // Bundled media can be played by native WebViews that don't implement HEAD.
+    this.audio = new Audio(appUrl(LOBBY_TRACK));
+    this.audio.loop=true;
+    this.audio.preload='auto';
+    this.audio.volume=this.volume;
+    if(this.button){
+      this.button.hidden=false;
+      this.button.addEventListener('click', event=>{
+        event.stopPropagation();
+        this.preference=this.preference==='off'?'on':'off';
+        writePreference(this.preference);
+        this.started=true;
+        this.apply();
+      });
+    }
+    this.sync();
+    const start=event=>{
+      if(event.target?.closest?.('#music-toggle')||!this.audio.paused)return;
+      this.started=true;this.apply();
+    };
+    for(const type of ['pointerdown','pointerup','keydown','touchend'])addEventListener(type,start,{passive:true});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.audio.pause();else this.apply()});
+    addEventListener('pagehide',()=>this.audio.pause());
+    addEventListener('pageshow',()=>this.apply());
     return true;
   }
   setMuted(muted) { this.muted = !!muted; this.apply(); }

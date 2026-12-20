@@ -21,7 +21,12 @@ async function check(page,label,selectors){
 }
 async function capture(page,name,store=false){const path=`${store?screens:folder+'/after'}/${name}.png`;await page.waitForFunction(()=>!document.querySelector('.academy-sticker'));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.screenshot({path});const b=await readFile(path);shots.push({path,width:b.readUInt32BE(16),height:b.readUInt32BE(20),sha256:createHash('sha256').update(b).digest('hex'),native:false,kind:'unmodified_headless_runtime_capture'});}
 const save=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-async function gate(page){await page.locator('#home-settings').click();assert.equal(await page.locator('#family-dialog').isVisible(),false);await page.locator('#parent-gate-answer').fill('0');await page.locator('#parent-gate-submit').click();assert.equal(await page.locator('#family-dialog').isVisible(),false);await page.locator('#parent-gate-cancel').click();await page.locator('#home-settings').click();const [a,b]=(await page.locator('#parent-gate-question').innerText()).match(/\d+/g).map(Number);await page.locator('#parent-gate-answer').fill(String(a+b));await page.locator('#parent-gate-submit').click();await page.locator('#family-dialog').waitFor();}
+async function directSettings(page){
+ await page.locator('#home-settings').click();
+ await page.locator('#family-dialog[open]').waitFor();
+ assert.equal(await page.locator('#parent-gate').count(),0);
+ assert.equal(await page.locator('#math-age').isEnabled(),true);
+}
 async function simulateTransport(page,mode){
  await page.waitForFunction(mode=>mode==='train'?!!window.__trainSchool:mode==='car'?window.__islandDrive?.game.phase==='running':window.__flightSchool?.game.mode==='playing',mode,{timeout:60000});
  if(mode==='train'){
@@ -63,7 +68,7 @@ try{
   await check(page,`${name} flight-result`,'#journey-next');await page.locator('#journey-next').click();await page.waitForURL(base);assert.match(await page.locator('#academy-record').innerText(),/山海同行章/);
   await page.close();page=await context.newPage();watch(page);await page.goto(base);assert.match(await page.locator('#academy-record').innerText(),/4／4/);if(store)await capture(page,`${name}-08-student`,true);
   if(store){
-   await gate(page);const imported=JSON.stringify({format:'taiwan-train-math.backup',version:1,passport:{version:1,dispatch:{completed:0,active:null},completed:['historic']},session:null});
+   await directSettings(page);const imported=JSON.stringify({format:'taiwan-train-math.backup',version:1,passport:{version:1,dispatch:{completed:0,active:null},completed:['historic']},session:null});
    await page.locator('#train-backup').setInputFiles({name:'old-passport.json',mimeType:'application/json',buffer:Buffer.from(imported)});await page.waitForFunction(()=>document.getElementById('train-import-status').textContent.includes('已保留原備份'));
    assert.equal((await save(page)).sections.academy.dispatch.completed,1);assert.equal((await save(page)).sections.academy.archive,imported);await page.locator('.done-button').click();
    await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();

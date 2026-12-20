@@ -12,7 +12,7 @@ export default Object.freeze({
   '開啟音效': 'Turn sound on',
   '關閉音效': 'Turn sound off',
   '遊戲設定': 'Game settings',
-  '家長駕駛設定': 'Parent driving settings',
+  '駕駛設定': 'Driving settings',
 
   // ---- menu: intro, cars, maps
   '嘟嘟！一起去兜風': "Beep beep! Let's go for a drive",
@@ -139,7 +139,7 @@ export default Object.freeze({
   '已切回觸控轉向。': 'Back to touch steering.',
   '手機方向盤需要 HTTPS，請從正式遊戲網址開啟。': 'The phone wheel needs HTTPS. Open the game from its real web address.',
   '這個瀏覽器不支援方向感測，請繼續使用觸控轉向。': "This browser can't sense tilt. Keep using touch steering.",
-  '方向感測尚未開啟，請由家長確認權限，或使用觸控轉向。': 'Tilt sensing is off. Ask a grown-up to allow it, or use touch steering.',
+  '方向感測尚未開啟，請檢查裝置權限，或使用觸控轉向。': 'Tilt sensing is off. Ask a grown-up to allow it, or use touch steering.',
   '方向感測權限未開啟。請允許 Safari 的動作與方向存取，或使用觸控轉向。': 'Tilt is not allowed. Allow Motion & Orientation Access in Safari, or use touch steering.',
   '雙手握住手機，保持舒服的角度，正在等待方向感測。': 'Hold the phone with both hands at a comfy angle. Waiting for tilt…',
   '請親自點「手機方向盤」並允許動作與方向存取，再試一次。': 'Tap "Phone wheel" yourself, allow motion access, and try again.',

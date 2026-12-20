@@ -30,20 +30,20 @@ def png_info(path,allow_alpha=False):
     except (OSError,SyntaxError,ValueError) as error: raise ValueError('PNG pixel decode/blank check failed: '+path.name) from error
     return width,height,depth,color
 
-def check_parent_gate_result(path):
+def check_direct_settings_result(path):
     try: evidence=json.loads(path.read_text(encoding='utf8'))
-    except (OSError,ValueError) as error: raise ValueError('Missing or malformed parent-gate result') from error
-    required=['cancelDenied','settingsStayedClosed','secondRequestStillRequiresGate']
+    except (OSError,ValueError) as error: raise ValueError('Missing or malformed direct-settings result') from error
+    required=['settingsOpened','settingsClosed','reopenedDirectly']
     if not isinstance(evidence,dict) or any(evidence.get(key) is not True for key in required) or evidence.get('hardwareTest') is not False:
-        raise ValueError('Parent-gate final assertions not all proved true')
+        raise ValueError('Direct-settings final assertions not all proved true')
     return evidence
 
-def parent_gate_evidence(directory,status):
-    if status not in {'passed','failed'}: raise ValueError('Unknown parent-gate status')
-    path=directory/'parent-gate-evidence/parent-gate-result.json'
+def direct_settings_evidence(directory,status):
+    if status not in {'passed','failed'}: raise ValueError('Unknown direct-settings status')
+    path=directory/'direct-settings-evidence/direct-settings-result.json'
     if status=='failed': return {'status':'failed','evidenceVerified':False}
-    check_parent_gate_result(path)
-    return {'status':'passed','evidenceVerified':True,'file':'parent-gate-evidence/parent-gate-result.json','sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+    check_direct_settings_result(path)
+    return {'status':'passed','evidenceVerified':True,'file':'direct-settings-evidence/direct-settings-result.json','sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
 
 def main():
     out=pathlib.Path(sys.argv[1]).resolve(); root=pathlib.Path(__file__).resolve().parent.parent
@@ -64,19 +64,19 @@ def main():
             screenshots.append({**record,'family':family,'file':str(image.relative_to(out)),'originalFile':str(original.relative_to(out)),
                                 'sha256':hashlib.sha256(image.read_bytes()).hexdigest(),'originalSha256':hashlib.sha256(original.read_bytes()).hexdigest(),
                                 'alpha':False,'rasterDecoded':True,'uniformBlankRejected':True,'device':device,'binaryExecutableSha256':run['binaryExecutableSha256']})
-        gate_results[family]=parent_gate_evidence(directory,run['parentGateTest'])
+        gate_results[family]=direct_settings_evidence(directory,run['directSettingsTest'])
     if len(screenshots)!=8: raise ValueError('Expected four actual screenshots for both device families')
     report={'schemaVersion':1,'status':'native_simulator_capture_verified','generatedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'sourceCommit':commit,'nativeVersion':'1.0.0','buildNumber':'1','bundleId':'tw.mars.islandtransport',
             'xcode':os.environ['APPLE_XCODE_VERSION'],'xcodeBuild':os.environ['APPLE_XCODE_BUILD'],'sdk':os.environ['APPLE_IPHONEOS_SDK'],
             'captureAPI':'XCUIScreen.main.screenshot','automation':'XCTest UI tests, actual boot/install/launch',
-            'screenshots':screenshots,'parentGateTests':gate_results,'hardwareTest':False,'storeUploaded':False,
+            'screenshots':screenshots,'directSettingsTests':gate_results,'hardwareTest':False,'storeUploaded':False,
             'imageDecoder':'Pillow','imageDecoderVersion':pillow_version,'visualApprovalPending':True,
             'note':'Pixel decoding and blank rejection do not prove 3D model visibility or visual quality. Original simulator screens retained; requires visual review before submission.'}
     (out/'manifest.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
     print('Verified 8 genuine XCTest PNG outputs; visual review and hardware checks remain pending.')
 
 if __name__=='__main__':
-    if len(sys.argv)==3 and sys.argv[1]=='--check-parent-gate':
-        check_parent_gate_result(pathlib.Path(sys.argv[2])); print('Parent-gate final assertion evidence: PASS')
+    if len(sys.argv)==3 and sys.argv[1]=='--check-direct-settings':
+        check_direct_settings_result(pathlib.Path(sys.argv[2])); print('Direct-settings final assertion evidence: PASS')
     else: main()

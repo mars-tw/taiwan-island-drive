@@ -1,0 +1,73 @@
+body[data-game=flight] #child-panel button {
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  background:linear-gradient(#267bad,#15547c);color:white;border:2px solid #a4e5ff;
+  box-shadow:inset 0 -5px #10375277,0 3px #051e38; border-radius:22px;
+}
+body[data-game=flight] #child-panel button.steering,body[data-game=flight] #child-panel button.active{
+  color:#0d3444;background:#8cffe6;transform:translateY(2px)
+}
+body[data-game=flight] #child-panel #child-action{border-color:#fff5ba;color:#3c2a13;background:linear-gradient(#ffe687,#ffb62b);overflow:hidden;position:relative}
+body[data-game=flight] #child-icon{display:inline-block;line-height:1.05;font-size:32px;transform:translateY(var(--climb,0px)) rotate(calc(-90deg + var(--bank,0deg)));transform-origin:center;pointer-events:none}
+body[data-game=flight] #child-action-text{font-weight:900;font-size:clamp(14px,2.35vw,19px);white-space:normal;line-height:1.16}
+body[data-game=flight] #child-panel button span{pointer-events:none}
+body[data-game=flight] #child-panel button strong{pointer-events:none}
+body[data-game=flight] #stick{box-shadow:0 3px 8px #04223396;background:radial-gradient(circle at 42% 21%,#ffe78a,#ffb622 62%,#c56a17)}
+body[data-game=flight] .flight-controls {overscroll-behavior:contain}
+@media(orientation:landscape) and (max-height:430px){
+body[data-game=flight] #child-panel {min-height:0;gap:5px}
+body[data-game=flight] #child-panel button{min-height:52px;padding:5px;line-height:1.1;border-radius:15px}
+body[data-game=flight] #child-icon{font-size:25px}
+body[data-game=flight] #child-panel button strong{font-size:14px}
+}
+/* The viewport covers the device. Floating controls stay inside the safe area. */
+html body.little-pilot[data-game=flight] {
+ --left:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));
+ --top:max(7px,env(safe-area-inset-top));--bot:max(10px,env(safe-area-inset-bottom));
+}
+html body.little-pilot[data-game=flight]>.academy-nav{display:none!important}
+html body.little-pilot[data-game=flight] #app, html body.little-pilot[data-game=flight] #app #hud,
+html body.little-pilot[data-game=flight] #flight-window,html body.little-pilot[data-game=flight] #flight-stage{
+ position:fixed!important; inset:0!important; width:100vw!important;height:100dvh!important;padding:0!important;margin:0!important;background:none!important;border:0!important
+}
+html body.little-pilot #app #hud {display:block!important;pointer-events:none!important}
+html body.little-pilot #app #hud .flight-top {position:absolute!important;inset:var(--top) var(--right) auto var(--left)!important;z-index:2;display:flex;justify-content:space-between;padding:0!important;gap:6px;min-height:0!important;background:none!important;border:none!important;pointer-events:none}
+html body.little-pilot #app #hud .flight-top>div:first-child {display:none!important}
+html body.little-pilot #app #hud .top-actions{padding:0!important;display:flex;gap:5px;margin-left:auto;pointer-events:auto}
+html body.little-pilot #app #hud .top-actions button:not([hidden]) {display:grid;place-items:center;width:auto!important;min-width:47px!important;min-height:46px!important;height:46px!important;border-radius:16px!important;color:#164154!important;background:#fff9e9!important;border:2px solid #186789!important;box-shadow:0 3px #123d58;padding:2px 8px!important;font-size:14px!important}
+html body.little-pilot #app #hud .lesson-prompt {position:absolute!important;top:var(--top);left:var(--left);width:min(49vw,510px);padding:6px 11px!important;background:#113952e8!important;color:#fff!important;border:1px solid #c3faff!important;box-shadow:0 2px #173a52;border-radius:17px;min-height:45px!important;display:flex!important;gap:5px;z-index:3;box-sizing:border-box}
+html body.little-pilot #app #hud .lesson-prompt img,html body.little-pilot #app #hud .lesson-prompt:before{display:none!important}
+html body.little-pilot #app #hud .lesson-prompt p{color:white!important;font-size:clamp(13px,2vw,19px)!important;line-height:1.3!important;white-space:normal!important;display:block!important;margin:0!important;overflow:visible}
+html body.little-pilot #app #hud #progress-track{left:13px;right:13px;bottom:0}
+html body.little-pilot #app #hud #flight-controls{position:absolute!important;inset:auto var(--right) var(--bot) var(--left)!important;padding:0!important;display:flex!important;flex-direction:column!important;height:auto!important;max-height:none!important;min-height:0!important;background:none!important;border:none!important;pointer-events:none;overflow:visible!important;z-index:3}
+html body.little-pilot #app #hud #child-panel{display:flex!important;align-items:center!important;width:100%!important;max-width:none!important;justify-content:space-between;gap:10px;margin:0!important;padding:0!important}
+html body.little-pilot #app #hud #child-panel>button{margin:0!important;flex:none!important;pointer-events:auto;min-height:56px!important;height:clamp(60px,18dvh,108px)!important;min-width:64px!important;width:clamp(78px,16vw,165px)!important;border-radius:23px!important;display:flex!important;align-items:center;flex-direction:column;justify-content:center;gap:2px;padding:2px 6px!important;line-height:1.05}
+html body.little-pilot #app #hud #child-panel>button>span {font-size:clamp(23px,6dvh,36px)!important;line-height:1.1;display:block}
+html body.little-pilot #app #hud #child-panel>button>strong {font-size:clamp(13px,3.8dvh,21px)!important}
+html body.little-pilot #app #hud #child-panel #child-action{width:clamp(110px,26vw,197px)!important;color:#0b344e!important;background:linear-gradient(#ffe888,#ffb126)!important}
+html body.little-pilot #app #hud #child-panel #child-icon{background:none!important;height:auto!important;width:auto!important}
+html body.little-pilot #app #hud #flight-controls .telemetry{display:flex!important;position:fixed;left:var(--left);top:calc(var(--top) + 60px);gap:6px;align-items:flex-start;flex-direction:column;pointer-events:auto}
+html body.little-pilot #app #hud #flight-status{background:#0b344edb;color:white!important;display:inline-flex!important;max-width:35vw;padding:4px 8px;border-radius:10px;font-size:13px;line-height:1.35}
+html body.little-pilot #app #hud #instrument-toggle{display:inline-grid!important;place-items:center;font-size:13px!important}
+html body.little-pilot #app #hud #warning:not([hidden]){position:absolute;top:100%;left:0;background:#853418;color:white!important;border-radius:12px;padding:6px 9px;width:100%}
+@media(max-width:620px){html body.little-pilot #app #hud .top-actions button:not([hidden]){min-width:44px!important;font-size:12px!important;padding:2px 3px!important}}
+html body.little-pilot #app #hud #child-cue{display:none!important}
+html body.little-pilot #app #hud #instrument-panel:not([hidden]){display:block!important;position:fixed;top:calc(var(--top) + 56px);right:var(--right);max-height:40dvh;overflow:auto;pointer-events:auto}
+@media(max-width:600px){
+html body.little-pilot #app #hud .lesson-prompt {width:auto;right:var(--right);top:calc(var(--top) + 55px)}
+html body.little-pilot #app #hud .top-actions{margin:0 auto}
+html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top) + 109px)}
+}
+@media(orientation:landscape) and (max-width:610px){
+html body.little-pilot #app #hud .lesson-prompt {width:46vw;right:auto;top:var(--top)}
+html body.little-pilot #app #hud .top-actions{margin-left:auto;margin-right:0}
+html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top) + 59px)}
+}
+
+html body.little-pilot #app #hud .lesson-prompt .flying-coach {width:37px;height:37px;flex:none;border:0;background:transparent}
+html body.little-pilot #app #hud .lesson-prompt .flying-coach img{display:block!important;object-fit:contain}
+html body.little-pilot #app #hud .lesson-prompt {min-height:48px!important;padding:4px 9px!important}
+html body.little-pilot #app #hud .top-actions #pause{position:static!important;inset:auto!important}
+html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top) + 68px)}
+@media(orientation:portrait) and (max-width:600px){html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top) + 121px)}}
+html body.little-pilot #app #hud #flight-controls .telemetry #flight-status{margin:0!important}
+html body.little-pilot #app #hud #child-panel button.steering{background:#8cffe6!important;color:#0d3444!important}

@@ -2,6 +2,8 @@
 // Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
 // Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
 export default Object.freeze({
+  '按住滑動，往上爬升，左右轉彎':'Drag to steer. Slide up to climb.',
+  '滑動操控':'Drag to fly',
   // ---- page and menu (flight/index.html, main.js)
   '三維飛行練習場': '3D flight practice area',
   '交通學院・飛機課': 'Transport Academy · Plane Class',
@@ -18,10 +20,10 @@ export default Object.freeze({
   '選你的飛機': 'Pick your plane',
   '想玩什麼？': 'What do you want to play?',
   '更多飛行練習': 'More flight practice',
-  '家長設定與儀表說明': 'Parent settings and instrument guide',
+  '遊戲設定與儀表說明': 'Game settings and instrument guide',
   '操作方式': 'Controls',
   '孩子點一下・自動助飛': 'Child taps · Auto-pilot helps',
-  '家長手動・完整操控': 'Grown-up flies · Full controls',
+  '手動飛行・完整操控': 'Manual flight · Full controls',
   '台灣練習場': 'Taiwan practice area',
   '你的飛機': 'Your plane',
   '穩定輔助': 'Steady help',
@@ -122,9 +124,9 @@ export default Object.freeze({
   '收起儀表': 'Hide gauges',
   '空速、姿態、高度、航向、升降率及引擎儀表': 'Gauges for airspeed, attitude, altitude, heading, climb rate and engine',
   '操縱桿': 'Stick',
-  '推桿：機頭下降': 'Push: nose down',
-  '拉桿：機頭抬起': 'Pull: nose up',
-  '操縱桿，左右傾斜，往下拉會抬頭': 'Control stick. Tilt left or right. Pull down to lift the nose.',
+  '上推：爬升': 'Up: climb',
+  '下拉：下降': 'Down: descend',
+  '操縱桿，左右傾斜，上推爬升，下拉下降': 'Control stick. Tilt left or right. Slide up to climb, down to descend.',
   '油門': 'Gas',
   '油門百分比': 'Gas percent',
   '襟翼 0°': 'Flaps 0°',

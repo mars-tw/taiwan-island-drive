@@ -1,5 +1,5 @@
 // R50 English dictionary — owner: L1 (core and shared screens).
-// Scope: index.html, home.js, bootstrap.js (academy nav), passport.js (Student Card), parent-gate.js,
+// Scope: index.html, home.js, bootstrap.js (academy nav), passport.js (Student Card), local-links.js,
 // safety-ui.js / safety-lesson.js, academy.js / academy-ui.js, lobby-music.js, art-refresh.js (home
 // and nav parts), and the <title> / meta description of car/, train/, flight/.
 // Keys are the exact Chinese source sentences; words follow docs/i18n/GLOSSARY.md.
@@ -28,7 +28,9 @@ export default Object.freeze({
   '數學遊戲室': 'Math Playroom',
   '列車數學課': 'Train Math',
   '海岸實作課': 'Coast Practice',
-  '家長設定': 'Parent Settings',
+  '遊戲設定': 'Game settings',
+  '關閉': 'Close',
+  '聽教練說明':'Hear the coach',
 
   // ---- home page (index.html, home.js)
   '一起玩數學': "Let's play math!",
@@ -58,7 +60,7 @@ export default Object.freeze({
   '海藍雙門跑車插畫': 'Blue sports car',
   '藍色列車插畫': 'Blue train',
   '黃色教練機插畫': 'Yellow training plane',
-  '關閉家長設定': 'Close Parent Settings',
+  '關閉遊戲設定': 'Close Game Settings',
   '阿路教練的山海任務': "Coach Alu's Hill & Sea Mission",
   '第 1 章：列車數學課': 'Chapter 1: Train Math',
   '海風站要接朋友去山海教室。先裝滿、分車，再出發。': 'Friends at Sea Breeze Station need a ride. Fill the train, split it, then go!',
@@ -69,7 +71,7 @@ export default Object.freeze({
   '先練公路、月台與跑道的觀察，': 'Practice looking on roads, platforms and runways,',
   '再選一台交通工具去旅行。': 'then pick a ride for your trip.',
   '幼兒模式 · 3～5 歲': 'Little Kid Mode · ages 3–5',
-  '家長模式 · 完整操作': 'Grown-up Mode · all controls',
+  '進階模式 · 完整操作': 'Advanced Mode · all controls',
   '第一課：停、看、再出發': 'Lesson 1: Stop, Look, Go',
   '公路觀察': 'Road watch',
   '學著鬆油門、轉彎，': 'Slow down and turn,',
@@ -92,7 +94,7 @@ export default Object.freeze({
   '再玩海岸實作課': 'Coast Practice again',
   '獨立・{n}／3 課': 'On your own · {n}/3',
 
-  // ---- Parent Settings dialog
+  // ---- Game Settings dialog
   '親子一起玩': 'Play together',
   '幼兒模式': 'Little Kid Mode',
   '火車、飛機使用大按鈕與操作輔助。': 'Trains and planes use big buttons and extra help.',
@@ -145,26 +147,6 @@ export default Object.freeze({
   '列車數學課等你來': 'Train Math is waiting for you',
   '山海同行章已取得': 'Hill & Sea stamp earned',
   '{status}。各課共用星星與本機進度。': '{status}. All classes share stars and progress on this device.',
-
-  // ---- parent check (parent-gate.js)
-  '關閉家長驗證': 'Close parent check',
-  '輸入答案': 'Answer',
-  '請家長幫忙': 'Ask a grown-up',
-  '家長確認': 'Parent Check',
-  '請家長計算下面的加法': 'Grown-ups, please add these numbers.',
-  '{left} ＋ {right} ＝ ？': '{left} + {right} = ?',
-  '取消': 'Cancel',
-  '驗證並繼續': 'Check and continue',
-  '請家長使用電腦版': 'Grown-ups, please use a computer',
-  '這個 App 不會開啟外部網站或下載檔案。家長可以在電腦版處理開源專案。': 'This app does not open other websites or download files. Grown-ups can find the open-source project on a computer.',
-  '關閉': 'Close',
-  '答案不對，請家長再算一次。': 'Not quite. Please try again.',
-  '請關閉視窗，再請家長確認。': 'Please close this window and start again.',
-  '這個步驟需要家長確認。': 'A grown-up needs to approve this step.',
-  '下載開源檔案需要家長確認。': 'A grown-up needs to approve this download.',
-  '離開遊戲前，請家長確認。': 'A grown-up needs to approve leaving the game.',
-  '啟用動作感測，需要家長確認。': 'A grown-up needs to approve tilt controls.',
-  '開啟家長設定，需要家長確認。': 'A grown-up needs to approve opening Parent Settings.',
 
   // ---- Lesson 1 safety lesson (safety-ui.js, safety-lesson.js)
   '三站學習進度': 'Progress: 3 stops',
