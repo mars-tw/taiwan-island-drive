@@ -53,7 +53,18 @@ html body#academy-lobby[data-math-home] .academy-brand{min-width:0!important;fle
 }
 
 html body#academy-lobby #fly-now:not([hidden]){background:linear-gradient(#e2fff5,#84e6d0)!important}
-html body#academy-lobby[data-math-home]>.academy-nav>button{border-radius:18px!important;box-shadow:0 4px #0c4a71!important;min-height:58px!important}
+html body#academy-lobby[data-math-home]>.academy-nav>button{border-radius:18px!important;box-shadow:0 4px #0c4a71!important;min-height:60px!important}
 html body#academy-lobby[data-math-home]>.academy-nav>button:active, html body#academy-lobby .math-pick:active {transform:translateY(3px);box-shadow:none!important}
 @media(max-width:760px){html body#academy-lobby[data-math-home]>.academy-nav>button{flex-direction:column!important;gap:1px!important;padding:3px!important;font-size:clamp(12px,2vw,15px)!important;line-height:1.12;min-width:0}html body#academy-lobby[data-math-home]>.academy-nav>button img{height:29px!important;width:38px!important}}
 @media(max-width:365px){html body#academy-lobby[data-math-home]>.academy-nav{gap:4px!important}html body#academy-lobby[data-math-home]>.academy-nav>button{font-size:12px!important;padding-inline:0!important;letter-spacing:-.5px}}
+
+/* Keep five 60px child targets at the narrowest supported width. */
+@media(max-width:346px){
+  html body#academy-lobby[data-math-home]>.academy-nav{
+    gap:3px!important;
+    width:calc(100vw - 2 * max(4px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)))!important;
+    max-width:none!important;
+    align-self:center;
+    margin-inline:0!important;
+  }
+}

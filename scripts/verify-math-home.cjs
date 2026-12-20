@@ -36,7 +36,7 @@ async function verify(browser, port, width, height) {
       if (lang === 'en') await tap('#language-toggle');
       const ids = new Set();
       for (let i=0;i<3;i++) {
-        await checkTargets('[data-quick-math],#math-page,#language-toggle,#home-settings,body>.academy-nav button',10);
+        await checkTargets('[data-quick-math],#math-page,#language-toggle,#home-settings,body>.academy-nav button',12);
         const games = await page.locator('[data-quick-math]').evaluateAll(nodes => nodes.map(n=>n.dataset.quickMath));
         if (i === 0) assert.deepEqual(games,first);
         games.forEach(g=>ids.add(g));
@@ -63,6 +63,12 @@ async function verify(browser, port, width, height) {
     await tap('[data-room="different"]');
     await page.waitForSelector('#math-room [data-game="bag-drop"]');
     await tap('[data-room="back"]');
+    await tap('#open-rail-book');
+    await page.waitForSelector('#rail-book[open]');
+    assert.equal(await page.locator('.rail-card').count(),59);
+    assert.equal(await page.locator('.rail-card img').count(),58);
+    await tap('#rail-book .rail-head button');
+    assert.equal(await page.locator('#parent-gate').count(),0);
     await tap('#home-settings');
     await page.waitForSelector('#family-dialog[open]');
     await tap('#family-dialog .close-dialog');
