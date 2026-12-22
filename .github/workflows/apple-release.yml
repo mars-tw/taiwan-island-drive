@@ -12,7 +12,7 @@ on:
       runner_image:
         description: 'Official hosted macOS runner; stable Xcode and iPhoneOS SDK are verified at runtime'
         type: choice
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-15-intel]
         default: macos-26
         required: true
       marketing_version:
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   release:
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r1-fun-polish') && (inputs.runner_image == 'macos-26' || inputs.runner_image == 'macos-15')
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r1-fun-polish') && (inputs.runner_image == 'macos-26' || inputs.runner_image == 'macos-15' || inputs.runner_image == 'macos-15-intel')
     runs-on: ${{ inputs.runner_image }}
     environment: apple-release
     timeout-minutes: 45
