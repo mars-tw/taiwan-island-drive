@@ -16,7 +16,7 @@ final class NativeScreenshotTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 45), "Actual WKWebView must be present")
-        XCTAssertTrue(element("今天，想開").waitForExistence(timeout: 45), "Lobby must load")
+        XCTAssertTrue(element("車票加一加").waitForExistence(timeout: 120), "Lobby must load")
     }
 
     // Labels come from the production HTML / DOM. No JavaScript injection or altered app UI.
@@ -69,16 +69,7 @@ final class NativeScreenshotTests: XCTestCase {
         wait(for: [done], timeout: seconds + 5)
     }
 
-    func tapFlightStart() {
-        // Lesson descriptions also contain "出發". Select the actual start button by prefix.
-        let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "出發")).firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 45))
-        for _ in 0..<4 { if start.isHittable { break }; app.webViews.firstMatch.swipeUp() }
-        XCTAssertTrue(start.isHittable && start.isEnabled)
-        start.tap()
-    }
-
-    func capture(_ name: String) throws {
+    func capture(_ name: String, publish: Bool = true) throws {
         settle()
         let shot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
@@ -86,6 +77,7 @@ final class NativeScreenshotTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         try shot.pngRepresentation.write(to: output.appendingPathComponent(name + "-original.png"), options: .atomic)
+        if !publish { return }
         guard let cg = shot.image.cgImage else { XCTFail("Screenshot has no pixels"); return }
         // Exact pixel dimensions; only flatten the opaque screen to remove the alpha channel.
         let size = CGSize(width: CGFloat(cg.width), height: CGFloat(cg.height))
@@ -109,7 +101,7 @@ final class NativeScreenshotTests: XCTestCase {
 
     func home() {
         tap("回到交通學院", exact: true)
-        let arrived = element("今天，想開").waitForExistence(timeout: 30)
+        let arrived = element("車票加一加").waitForExistence(timeout: 90)
         if !arrived {
             // Diagnostic originals only: do not append to successful capture records.
             let screen = XCUIScreen.main.screenshot()
@@ -131,14 +123,17 @@ final class NativeScreenshotTests: XCTestCase {
 
     func testCaptureNavigation() throws {
         try capture("01-lobby")
+        // The catalogue is new on the home screen; open and close it before driving.
+        tap("火車圖鑑", exact: true)
+        XCTAssertTrue(element("台灣高鐵 700T").waitForExistence(timeout: 45), "Catalogue must list trains")
+        try capture("catalogue", publish: false)
+        tap("回家")
+        XCTAssertTrue(element("車票加一加").waitForExistence(timeout: 45))
+
+        // The vehicle page starts driving directly; there is no second start button.
+        tap("交通工具", exact: true)
         tap("開汽車", exact: true)
-        // Lobby has a StaticText with the same wording. Only the car's real button is valid.
-        let start = app.buttons.matching(NSPredicate(format: "label == %@", "出發上路")).firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 90), "Bundled car scene must become ready")
-        let ready = NSPredicate { _, _ in start.exists && start.isEnabled }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: start)], timeout: 90), .completed)
-        tap("出發上路", exact: true, control: start)
-        let playing = element("暫停遊戲", exact: true).waitForExistence(timeout: 30)
+        let playing = element("暫停遊戲", exact: true).waitForExistence(timeout: 120)
         if !playing {
             let screen = XCUIScreen.main.screenshot()
             let shot = XCTAttachment(screenshot: screen)
@@ -157,6 +152,7 @@ final class NativeScreenshotTests: XCTestCase {
         try capture("02-car")
         home()
 
+        tap("交通工具", exact: true)
         tap("開火車", exact: true)
         let trainControl = app.buttons.matching(NSPredicate(format: "label == %@", "暫停課程")).firstMatch
         XCTAssertTrue(trainControl.waitForExistence(timeout: 45), "Train-owned controls must be ready")
@@ -171,9 +167,7 @@ final class NativeScreenshotTests: XCTestCase {
         home()
 
         tap("開飛機", exact: true)
-        XCTAssertTrue(element("飛機已準備好", exact: true).waitForExistence(timeout: 90))
-        tapFlightStart()
-        XCTAssertTrue(element("向左轉", exact: true).waitForExistence(timeout: 30))
+        XCTAssertTrue(element("向左轉", exact: true).waitForExistence(timeout: 120))
         try capture("04-flight")
     }
 
