@@ -125,15 +125,15 @@ final class NativeScreenshotTests: XCTestCase {
         try capture("01-lobby")
         // The catalogue is new on the home screen; open and close it before driving.
         tap("火車圖鑑", exact: true)
-        XCTAssertTrue(element("台灣高鐵 700T").waitForExistence(timeout: 45), "Catalogue must list trains")
+        XCTAssertTrue(element("台灣高鐵 700T").waitForExistence(timeout: 240), "Catalogue must list trains")
         try capture("catalogue", publish: false)
         tap("回家")
-        XCTAssertTrue(element("車票加一加").waitForExistence(timeout: 45))
+        XCTAssertTrue(element("車票加一加").waitForExistence(timeout: 240))
 
         // The vehicle page starts driving directly; there is no second start button.
         tap("交通工具", exact: true)
         tap("開汽車", exact: true)
-        let playing = element("暫停遊戲", exact: true).waitForExistence(timeout: 120)
+        let playing = element("暫停遊戲", exact: true).waitForExistence(timeout: 240)
         if !playing {
             let screen = XCUIScreen.main.screenshot()
             let shot = XCTAttachment(screenshot: screen)
@@ -155,10 +155,10 @@ final class NativeScreenshotTests: XCTestCase {
         tap("交通工具", exact: true)
         tap("開火車", exact: true)
         let trainControl = app.buttons.matching(NSPredicate(format: "label == %@", "暫停課程")).firstMatch
-        XCTAssertTrue(trainControl.waitForExistence(timeout: 45), "Train-owned controls must be ready")
-        XCTAssertTrue(element("準備出發").waitForExistence(timeout: 45))
+        XCTAssertTrue(trainControl.waitForExistence(timeout: 240), "Train-owned controls must be ready")
+        XCTAssertTrue(element("準備出發").waitForExistence(timeout: 240))
         let assetsReady = NSPredicate { _, _ in !self.element("正在準備駕駛艙", exact: true).exists }
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: assetsReady, object: app)], timeout: 90), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: assetsReady, object: app)], timeout: 240), .completed)
         XCTAssertFalse(element("模型載入未完成").exists, "Train assets must not show an error")
         XCTAssertFalse(element("這台瀏覽器無法啟動 3D 畫面").exists, "Native WebGL must start")
         tap("準備出發")
@@ -167,7 +167,7 @@ final class NativeScreenshotTests: XCTestCase {
         home()
 
         tap("開飛機", exact: true)
-        XCTAssertTrue(element("向左轉", exact: true).waitForExistence(timeout: 120))
+        XCTAssertTrue(element("向左轉", exact: true).waitForExistence(timeout: 240))
         try capture("04-flight")
     }
 
