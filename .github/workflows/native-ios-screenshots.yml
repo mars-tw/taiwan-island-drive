@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r1-fun-polish'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
