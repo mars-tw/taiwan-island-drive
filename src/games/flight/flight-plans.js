@@ -18,10 +18,5 @@ export function getFlightTargets(mode,map='coast'){
 }
 export function getFlightTarget(mission){return mission.targets?.[mission.passed]||null;}
 export function getPilotTarget(mission){const target=getFlightTarget(mission);return target?{...target,y:target.flightAltitude??target.y}:null;}
-export function makeReturnRoute(s){
- const side=s.position.x<0?-1:1;
- return [{id:'home-downwind',label:'機場外圍',kind:'home',x:side*1800,y:Math.max(350,Math.min(700,s.position.y)),z:-3500,radius:380},
- {id:'home-base',label:'對準進場方向',kind:'home',x:0,y:280,z:-3500,radius:300},
- {id:'home-final',label:'回到跑道前方',kind:'home',x:0,y:165,z:-2100,radius:240},
- {id:'home-approach',label:'慢慢進場',kind:'home',x:0,y:82,z:-1050,radius:130}];
-}
+/** 返航只需要一個方向：往機場飛。接下來的進場在 catch-up.js 的 advanceReturn()。 */
+export function makeReturnRoute(s){return [{id:'home-downwind',label:'機場外圍',kind:'home',x:0,y:Math.max(160,Math.min(700,s.position.y)),z:-1050,radius:380}];}

@@ -1,23 +1,46 @@
 import * as THREE from 'three';
 import {getFlightTargets} from './flight-plans.js';
-import {assetUrl} from '../../shared/paths.js';
+import {CardBatch,ShadowBatch,StaticBatch,kitMaterial,cardMaterial,shadowMaterial,waterMaterial,stripMaterial,createSky,createBackdrop,createMood,setMood,seeded} from '../../shared/storybook/paint.js';
+import {Strips,LAYER} from '../../shared/storybook/corridor.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const smooth=(a,b,n)=>{const t=clamp((n-a)/(b-a),0,1);return t*t*(3-2*t);};
-const random=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
 const gaussian=(x,z,cx,cz,sx,sz,h)=>h*Math.exp(-((x-cx)**2/(sx*sx)+(z-cz)**2/(sz*sz)));
-const material=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
 const EXTENT=Object.freeze({xMin:-18000,xMax:18000,zMin:-18000,zMax:18000,width:36000,depth:36000,unit:'metre'});
-const PALETTES={
- coast:{sky:0x92cdee,water:0x2588ab,low:0x79ad5f,forest:0x4a8450,rock:0x8a8f86,sand:0xe0cf9a},
- valley:{sky:0x9fd2ea,water:0x3f8f9a,low:0x84b263,forest:0x447d4c,rock:0x8f9384,sand:0xd2c28e},
- island:{sky:0x8fd3ef,water:0x1c9fb5,low:0x9fb36a,forest:0x5c8f5a,rock:0x86887f,sand:0xeedcae},
- metro:{sky:0x98c8ec,water:0x3383a6,low:0x7fa968,forest:0x4a7f50,rock:0x8f948f,sand:0xd6c99c}
+// Layers of the aerial picture array.
+const AIR={forest:0,meadow:1,town:2,sea:3,lagoon:4,plots:5,rock:6};
+const LIGHT={sun:'#fff4dc',sunPower:1.05,shade:'#a9bfe6',dir:[-.36,.82,-.42],fog:'#cdeaf8',fogRange:[4200,21000],fogMax:.84};
+const PLACES={
+ coast:{main:-1,second:AIR.meadow,trees:['camphor','camphor','banyan','coconut','flame'],homes:['a_farm','a_cottage','a_timber','a_farm','a_mint'],deep:'#0e78c6',shallow:'#3fd0dc',sea:AIR.sea,turn:.1,
+  strips:[{rect:'range',from:-1.75,to:.22,radius:1000,height:170,haze:.10,mist:.14},{rect:'range',from:-1.75,to:-3.3,radius:1000,height:150,haze:.16,mist:.16},{rect:'isle',from:.34,to:.60,radius:1000,height:46,haze:.18},{rect:'lighthouse',from:1.5,to:1.7,radius:1000,height:44,haze:.16},{rect:'cape',from:2.9,to:2.1,radius:1000,height:80,haze:.3}]},
+ valley:{main:-1,second:AIR.meadow,trees:['camphor','banyan','camphor','flame','banana'],homes:['a_farm','a_farm','a_cottage','a_timber'],deep:'#2a86a8',shallow:'#7fd6cf',sea:AIR.sea,turn:.42,
+  strips:[{rect:'range',from:-1.7,to:.06,radius:1000,height:210,haze:.10,mist:.16},{rect:'range',from:1.7,to:-.02,radius:1000,height:200,haze:.10,mist:.16},{rect:'range',from:1.7,to:3.14,radius:1000,height:180,haze:.2,mist:.2},{rect:'range',from:-1.7,to:-3.14,radius:1000,height:180,haze:.2,flip:true,mist:.2}]},
+ island:{main:AIR.plots,second:AIR.meadow,trees:['coconut','bush','coconut','bush','silvergrass'],homes:['a_cottage','a_cottage','a_mint','a_farm'],deep:'#0c93c4',shallow:'#5fe6dc',sea:AIR.lagoon,turn:.64,
+  strips:[{rect:'isle',from:-.5,to:-.85,radius:1000,height:60,haze:.2},{rect:'cape',from:.45,to:1.05,radius:1000,height:70,haze:.3,flip:true},{rect:'lighthouse',from:-1.5,to:-1.75,radius:1000,height:56,haze:.15},{rect:'isle',from:1.9,to:2.3,radius:1000,height:60,haze:.24},{rect:'stack',from:-2.6,to:-2.75,radius:1000,height:44,haze:.2}]},
+ metro:{main:-1,second:AIR.town,trees:['camphor','camphor','flame','bush'],homes:['a_flatcream','a_flatbrick','a_flatmint','a_flatpink','a_flatyellow','a_office'],deep:'#1c7db8',shallow:'#5fc6d8',sea:AIR.sea,turn:.86,city:true,
+  strips:[{rect:'skyline',from:.74,to:-.98,radius:1000,height:200,haze:.10,mist:.08},{rect:'skyline',from:-.96,to:-2.5,radius:1000,height:180,haze:.14,flip:true,mist:.08},{rect:'skyline',from:2.3,to:.72,radius:1000,height:180,haze:.14,flip:true,mist:.08},{rect:'skyline',from:3.85,to:2.28,radius:1000,height:180,haze:.18,mist:.08}]}
 };
+// Same islands as terrainHeight(), before the training route is levelled: tells where the real beaches are.
+const ISLANDS=[[0,800,3800,6200,68],[-7600,8000,3500,3000,140],[8500,-7500,3500,3400,115],[8200,9000,3100,4100,120],[-11000,-8500,3000,4200,155]];
+const PALETTES={coast:{sky:0xcdeaf8},valley:{sky:0xcdeaf8},island:{sky:0xcdeaf8},metro:{sky:0xcdeaf8}};
+
+/** Land seen from the air: rice country, woods, meadow or town, rock and sand, with real grass close to the ground. */
+function aerialMaterial(mood,place){
+ return new THREE.ShaderMaterial({toneMapped:false,uniforms:{...mood,uAir:{value:null},uField:{value:null},uNear:{value:null},uMain:{value:place.main},uSecond:{value:place.second},uSecondScale:{value:place.city?1/330:1/560}},
+  vertexShader:`attribute vec4 aWeight;attribute vec2 aExtra;varying vec4 vW;varying vec2 vE;varying vec3 vP;varying vec3 vN;varying float vD;void main(){vW=aWeight;vE=aExtra;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vec4 v=viewMatrix*w;vD=length(v.xyz);gl_Position=projectionMatrix*v;}`,
+  fragmentShader:`precision highp sampler2DArray;uniform sampler2DArray uAir,uNear;uniform sampler2D uField;uniform vec3 uSun,uShade,uDir,uFog;uniform vec2 uFogRange;uniform float uFogMax,uMain,uSecond,uSecondScale;varying vec4 vW;varying vec2 vE;varying vec3 vP;varying vec3 vN;varying float vD;
+   void main(){vec2 p=vec2(-vP.x,-vP.z);vec3 field=uMain<-.5?texture2D(uField,p/480.).rgb:texture(uAir,vec3(p/420.,uMain)).rgb,second=texture(uAir,vec3(p*uSecondScale,uSecond)).rgb,wood=texture(uAir,vec3(p/250.,0.)).rgb,rock=texture(uAir,vec3(p/380.,6.)).rgb;
+    float big=texture(uAir,vec3(p.yx/2900.,0.)).g;vec3 c=field*vW.x+second*vW.y+wood*vW.z+rock*vW.w;c*=.80+big*.62;c=mix(c,vec3(.98,.86,.60)*(.86+big*.3),vE.x);
+    float near=smoothstep(520.,90.,vD)*(1.-vE.x);vec3 g=texture(uNear,vec3(p*.115,0.)).rgb*(.72+1.1*texture(uNear,vec3(p.yx*.009,0.)).g);c=mix(c,g,near*mix(.72,1.,vE.y));
+    float s=smoothstep(.15,.85,dot(normalize(vN),uDir));c*=mix(uShade,uSun,s);float f=clamp((vD-uFogRange.x)/(uFogRange.y-uFogRange.x),0.,1.);c=mix(c,uFog,f*(2.-f)*uFogMax);gl_FragColor=vec4(c,1.);
+    #include <colorspace_fragment>
+   }`});
+}
 
 export class FlightScenery {
- constructor(id='coast',quality='high'){
-  this.id=PALETTES[id]?id:'coast';this.palette=PALETTES[this.id];this.quality=quality;this.extent=EXTENT;this.root=new THREE.Group();this.root.name=`TaiwanLandscape_${this.id}`;this.papi=[];this.waveUniform={value:0};this.tourTargets=getFlightTargets('tour',this.id);this.activityLandmarks=[];
+ /** kit and library come from FlightWorld; the height rules below also serve the pilot and the missions. */
+ constructor(id='coast',quality='high',{library,kit}={}){
+  this.id=PALETTES[id]?id:'coast';this.palette=PALETTES[this.id];this.place=PLACES[this.id];this.quality=quality;this.library=library;this.kit=kit;this.extent=EXTENT;this.root=new THREE.Group();this.root.name=`TaiwanLandscape_${this.id}`;this.papi=[];this.tourTargets=getFlightTargets('tour',this.id);this.activityLandmarks=[];this.ready=[];
   this.landmarks=[
    {id:'home-airport',label:'島嶼主機場',kind:'airport',x:0,y:0,z:900,runwayLength:1800},
    {id:'valley-airport',label:this.id==='island'?'西島小機場':'縱谷小機場',kind:'airport',x:-7600,y:0,z:8000,runwayLength:1000},
@@ -25,7 +48,10 @@ export class FlightScenery {
    {id:'harbor',label:this.id==='metro'?'河口港區':'藍灣港口',kind:'harbor',x:1450,y:0,z:6000},
    {id:'observation',label:this.id==='metro'?'城市觀景塔':'山海觀景區',kind:'viewpoint',x:-1150,y:20,z:9300}
   ];
-  this.buildTerrain();this.buildSea();this.buildFields();this.buildRoads();this.buildSettlements();this.buildTrees();this.buildAirport(this.landmarks[0],true);this.buildAirport(this.landmarks[1]);this.buildAirport(this.landmarks[2]);this.buildLandmarks();this.buildActivityLandmarks();
+  this.mood=createMood();setMood(this.mood,this.place.city?{...LIGHT,fog:'#b4d3ea'}:LIGHT);this.random=seeded(this.id.length*31+7);if(!kit)return;
+  this.buildMaterials();this.buildTerrain();this.buildSea();
+  this.batch=new StaticBatch(kit);this.shade=new ShadowBatch();this.plants=new CardBatch('plants');this.boats=new CardBatch('bd_coast');this.sky=new CardBatch('clouds');this.strips=new Strips();
+  this.buildRoads();this.buildSettlements();for(const [i,a] of this.landmarks.slice(0,3).entries())this.buildAirport(a,i===0);this.buildLandmarks();this.buildActivityLandmarks();this.buildTrees();this.buildClouds();this.finishBatches();
  }
  coastX(z){let x=1800+650*Math.sin(z/3300)+350*Math.sin(z/1300);if(this.id==='coast')x-=gaussian(0,z,0,5700,1,850,1350)+gaussian(0,z,0,9000,1,1600,2600);return x;}
  riverX(z){const points=[[-18000,-900],[2500,this.tourTargets[0].x-120],[5700,this.tourTargets[1].x+130],[9000,this.tourTargets[2].x-220],[18000,-600]];for(let i=1;i<points.length;i++){if(z<=points[i][0]){const a=points[i-1],b=points[i];return a[1]+(b[1]-a[1])*smooth(a[0],b[0],z);}}return -600;}
@@ -58,89 +84,108 @@ export class FlightScenery {
   }
   return h;
  }
- terrainColor(x,z,h){
-  const p=this.palette,c=new THREE.Color();
-  const nearAirport=this.landmarks.slice(0,3).some(a=>Math.abs(x-a.x)<1200&&Math.abs(z-a.z)<a.runwayLength/2+900);
-  if(h<1.5&&nearAirport)c.setHex(p.low);
-  else if(h<1.5&&this.id!=='island'&&x<this.coastX(z)-320)c.setHex(p.low);
-  else if(h<1.5)c.setHex(p.sand).lerp(new THREE.Color(p.low),smooth(-1,10,h));
-  else if(h<420)c.setHex(p.low).lerp(new THREE.Color(p.forest),smooth(40,420,h));
-  else c.setHex(p.forest).lerp(new THREE.Color(p.rock),smooth(530,1300,h));
-  const variation=.96+.08*Math.sin(x/311)*Math.cos(z/239)+.025*Math.sin((x+z)/57);c.multiplyScalar(variation);return c;
+ buildMaterials(){
+  const bind=(name,uniform,options)=>this.ready.push(this.library.bind(name,uniform,options)),m=this.materials={};
+  m.land=aerialMaterial(this.mood,this.place);bind('aerial',m.land.uniforms.uAir,{array:true});bind('ground',m.land.uniforms.uNear,{array:true});if(this.place.main<0)bind('g_a_field',m.land.uniforms.uField,{repeat:true});
+  m.sea=waterMaterial(this.mood,{layer:this.place.sea,scale:1/(this.id==='island'?520:300),deep:this.place.deep,shallow:this.place.shallow,sky:'#c9edfb',glaze:.34});bind('aerial',m.sea.uniforms.uMap,{array:true});
+  m.river=waterMaterial(this.mood,{layer:AIR.sea,scale:1/170,deep:'#2389bd',shallow:'#58c4d6',sky:'#c9edfb',glaze:.28});m.river.polygonOffset=true;m.river.polygonOffsetFactor=-3;m.river.polygonOffsetUnits=-12;bind('aerial',m.river.uniforms.uMap,{array:true});
+  m.strip=stripMaterial(this.mood);m.strip.polygonOffset=true;m.strip.polygonOffsetFactor=-1;m.strip.polygonOffsetUnits=-4;bind('ground',m.strip.uniforms.uMap,{array:true});
+  m.kit=kitMaterial(this.mood);bind('kit',m.kit.uniforms.uMap,{});m.plants=cardMaterial(this.mood);bind('plants',m.plants.uniforms.uMap,{});m.boats=cardMaterial(this.mood);bind('bd_coast',m.boats.uniforms.uMap,{});m.clouds=cardMaterial(this.mood,{fog:.45});bind('clouds',m.clouds.uniforms.uMap,{});m.shade=shadowMaterial(this.mood,.40);
+  this.dome=createSky(this.library,this.mood,'sky_day',{turn:this.place.turn,low:this.place.city?'#b4d3ea':'#cdeaf8'});this.ready.push(this.dome.userData.ready);this.root.add(this.dome);
+  this.backdrop=createBackdrop(this.library,this.mood,this.place.city?'bd_day':'bd_coast',this.place.strips.map(s=>({...s,y:-4})));this.ready.push(this.backdrop.userData.ready);this.root.add(this.backdrop);
+ }
+ whenReady(){return Promise.all(this.ready);}
+ /** Finer land where the lessons take place, coarse far away. */
+ static lines(from,to,step,outer,edge){const v=[];for(let a=-edge;a<from;a+=outer)v.push(a);for(let a=from;a<=to;a+=step)v.push(a);for(let a=to+outer;a<=edge;a+=outer)v.push(a);if(v.at(-1)<edge)v.push(edge);return v;}
+ weights(x,z,h){
+  const airport=this.landmarks.slice(0,3).reduce((m,a)=>Math.max(m,(1-smooth(180,900,Math.abs(x-a.x)))*(1-smooth(a.runwayLength/2+250,a.runwayLength/2+900,Math.abs(z-a.z)))),0),coast=this.coastX(z),wave=.5+.28*Math.sin(x/760+1)*Math.cos(z/930)+.22*Math.sin(z/410+x/690);
+  let rock=smooth(520,1150,h),wood=smooth(26,120,h)*(1-rock),flat=1-rock-wood,second=this.place.city?(1-smooth(2600,5200,Math.abs(x-150)))*smooth(300,1500,z)*(1-smooth(9800,12500,z))*smooth(260,420,Math.abs(x)+airport*900):smooth(.52,.80,wave);
+  if(this.id==='island')second=smooth(.35,.7,wave);second=Math.max(second*(1-airport),this.place.city?0:airport);const strip=this.id==='island'?1-smooth(1,9,ISLANDS.reduce((m,[cx,cz,rx,rz,top])=>Math.max(m,(1-smooth(.58,1.12,Math.hypot((x-cx)/rx,(z-cz)/rz)))*top-9),-12)):smooth(coast-330,coast-190,x)*(1-smooth(4,14,h));
+  const sand=clamp(strip*(1-airport)+(h<-.5?1:0),0,1);return {w:[flat*(1-second),flat*second,wood,rock],e:[sand,airport]};
  }
  buildTerrain(){
-  const segments=144,geometry=new THREE.PlaneGeometry(36000,36000,segments,segments);geometry.rotateX(-Math.PI/2);const a=geometry.attributes.position,colors=new Float32Array(a.count*3);
-  for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i),h=this.terrainHeight(x,z),c=this.terrainColor(x,z,h);a.setY(i,h);colors.set([c.r,c.g,c.b],i*3);}geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeVertexNormals();
-  const terrain=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terrain.name='Smooth36kmTerrain';terrain.receiveShadow=true;this.root.add(terrain);this.terrain=terrain;
+  const low=this.quality==='low',xs=FlightScenery.lines(-2400,3900,low?150:90,low?1500:950,18000),zs=FlightScenery.lines(-3600,11400,low?190:120,low?1400:850,18000),p=[],n=[],w=[],e=[],index=[],X=xs.length;
+  for(const [i,z] of zs.entries())for(const [j,x] of xs.entries()){const h=this.terrainHeight(x,z),d=60,nx=(this.terrainHeight(x-d,z)-this.terrainHeight(x+d,z))/(2*d),nz=(this.terrainHeight(x,z-d)-this.terrainHeight(x,z+d))/(2*d),l=Math.hypot(nx*1.6,1,nz*1.6),q=this.weights(x,z,h);p.push(x,h,z);n.push(nx*1.6/l,1/l,nz*1.6/l);w.push(...q.w);e.push(...q.e);if(i<zs.length-1&&j<X-1){const a=i*X+j,b=a+X;index.push(a,b,a+1,a+1,b,b+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('aWeight',new THREE.Float32BufferAttribute(w,4));g.setAttribute('aExtra',new THREE.Float32BufferAttribute(e,2));g.setIndex(index);
+  const terrain=new THREE.Mesh(g,this.materials.land);terrain.name='Painted36kmTerrain';terrain.frustumCulled=false;this.root.add(terrain);this.terrain=terrain;
  }
  buildSea(){
-  const geometry=new THREE.PlaneGeometry(40000,40000,64,64);geometry.rotateX(-Math.PI/2);const a=geometry.attributes.position,colors=new Float32Array(a.count*3),deep=new THREE.Color(this.palette.water),shallow=new THREE.Color(0x7aa8a1);
-  for(let i=0;i<a.count;i++){const h=this.terrainHeight(a.getX(i),a.getZ(i)),c=deep.clone().lerp(shallow,1-smooth(-9,-1,h));colors.set([c.r,c.g,c.b],i*3);}geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.39,metalness:.16});mat.onBeforeCompile=shader=>{shader.uniforms.flightWaterTime=this.waveUniform;shader.vertexShader='uniform float flightWaterTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y += 0.22*sin(position.x*0.017+flightWaterTime*0.34)+0.12*cos(position.z*0.023-flightWaterTime*0.21);');};
-  const water=new THREE.Mesh(geometry,mat);water.position.y=-.68;water.name='DepthGradedSea';this.root.add(water);this.water=water;
+  const xs=FlightScenery.lines(-2400,3900,150,1500,21000),zs=FlightScenery.lines(-3600,11400,190,1500,21000),p=[],s=[],index=[],X=xs.length;
+  for(const [i,z] of zs.entries())for(const [j,x] of xs.entries()){const h=this.terrainHeight(x,z);p.push(x,-.68,z);s.push(h>0?1:Math.pow(smooth(-11,-.2,h),1.6)*.93);if(i<zs.length-1&&j<X-1){const a=i*X+j,b=a+X;index.push(a,b,a+1,a+1,b,b+1);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aShore',new THREE.Float32BufferAttribute(s,1));g.setIndex(index);const water=new THREE.Mesh(g,this.materials.sea);water.name='PaintedSea';water.frustumCulled=false;this.root.add(water);this.water=water;
  }
- batchBoxes(name,items,mat){const geometry=new THREE.BoxGeometry(1,1,1);const mesh=new THREE.InstancedMesh(geometry,mat,items.length);const object=new THREE.Object3D();items.forEach((item,i)=>{object.position.set(item.x,item.y,item.z);object.scale.set(item.w,item.h,item.d??item.w);object.rotation.set(0,item.angle||0,0);object.updateMatrix();mesh.setMatrixAt(i,object.matrix);});mesh.name=name;mesh.computeBoundingSphere();this.root.add(mesh);return mesh;}
- batchPlanes(name,items,mat){const geometry=new THREE.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);const mesh=new THREE.InstancedMesh(geometry,mat,items.length),object=new THREE.Object3D();items.forEach((item,i)=>{object.position.set(item.x,item.y,item.z);object.scale.set(item.w,1,item.d);object.rotation.set(0,item.angle||0,0);object.updateMatrix();mesh.setMatrixAt(i,object.matrix);});mesh.name=name;mesh.computeBoundingSphere();this.root.add(mesh);return mesh;}
- buildFields(){
-  const groups=[[],[],[],[]];for(let i=0;i<1300;i++){const x=-12000+random(i+19)*15000,z=-14000+random(i+919)*28000,h=this.terrainHeight(x,z);if(h<-.2||h>35||this.landmarks.slice(0,3).some(a=>Math.abs(x-a.x)<250&&Math.abs(z-a.z)<a.runwayLength/2+400))continue;groups[i%4].push({x,y:h+.18,z,w:90+random(i+151)*170,d:140+random(i+47)*260,angle:Math.floor(random(i+68)*4)*Math.PI/2});}
-  const colors=[0x7d8b62,0x90996c,0xa6a085,0x788d70];groups.forEach((g,i)=>this.batchPlanes('FarmlandParcel_'+i,g,material(colors[i])));
+ /** Paves a band along a list of points. */
+ ribbon(points,width,layer,{lift=.7,tint=[1,1,1],scale=.05,step=1}={}){
+  const list=points.filter((_,i)=>i%step===0),at=s=>{const i=clamp(s,0,list.length-1),a=Math.floor(i),b=Math.min(list.length-1,a+1),k=i-a;return list[a].map?list[a]:{x:list[a].x+(list[b].x-list[a].x)*k,z:list[a].z+(list[b].z-list[a].z)*k,y:list[a].y+(list[b].y-list[a].y)*k};},S=this.strips,base=S.p.length/3;let run=0;
+  for(let i=0;i<list.length;i++){const q=at(i),a=at(i-1),b=at(i+1),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;if(i)run+=Math.hypot(q.x-list[i-1].x,q.z-list[i-1].z);for(const side of [1,-1]){S.p.push(q.x+dz/l*side*width/2,q.y+lift,q.z-dx/l*side*width/2);S.n.push(0,1,0);S.u.push(side*width/2*scale,run*scale);S.l.push(layer);S.c.push(...tint);}if(i){const v=base+i*2;S.i.push(v-2,v-1,v,v,v-1,v+1);}}
  }
- ribbon(name,points,width,mat){const positions=[],indices=[];for(let i=0;i<points.length;i++){const p=points[i],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],d=new THREE.Vector3(next.x-prev.x,0,next.z-prev.z).normalize(),side=new THREE.Vector3(d.z,0,-d.x).multiplyScalar(width/2);for(const sign of [-1,1])positions.push(p.x+side.x*sign,p.y,p.z+side.z*sign);if(i>0){const a=i*2;indices.push(a-2,a,a-1,a-1,a,a+1);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,mat);mesh.name=name;this.root.add(mesh);return mesh;}
+ slab(x,z,w,d,y,layer,{tint=[1,1,1],scale=.05}={}){const S=this.strips,v=S.p.length/3;for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){S.p.push(x+a*w/2,y,z+b*d/2);S.n.push(0,1,0);S.u.push(-(x+a*w/2)*scale,-(z+b*d/2)*scale);S.l.push(layer);S.c.push(...tint);}S.i.push(v,v+2,v+1,v,v+3,v+2);}
+ disc(x,z,r0,r1,y,tint){const S=this.strips,v=S.p.length/3,n=40;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;for(const r of [r0,r1]){S.p.push(x+Math.cos(a)*r,y,z+Math.sin(a)*r);S.n.push(0,1,0);S.u.push(0,0);S.l.push(LAYER.plain);S.c.push(...tint);}if(i<n){const k=v+i*2;S.i.push(k,k+2,k+1,k+1,k+2,k+3);}}}
+ tree(name,x,z,height,o={}){const y=this.terrainHeight(x,z);if(y<1)return;this.plants.add(name,x,y,z,height,{flip:this.random()<.5,sway:height*.008,...o});if(Math.abs(x)<2600)this.shade.add(x-height*.10,y+.4,z+height*.06,height*.78,height*.56,{});}
+ roadX(z){return 650+250*Math.sin(z/2500);}
  buildRoads(){
-  const road=material(0x646d69),river=material(0x527e87,.35);const main=[],coastal=[],stream=[];
-  for(let z=-17500;z<=17500;z+=220){const x=650+250*Math.sin(z/2500),c=this.coastX(z)-430,r=this.riverX(z);main.push({x,y:Math.max(.15,this.terrainHeight(x,z)+.25),z});coastal.push({x:c,y:Math.max(.15,this.terrainHeight(c,z)+.25),z});stream.push({x:r,y:-.38,z});}
-  this.ribbon('ValleyRoad',main,12,road);if(this.id!=='island')this.ribbon('CoastalRoad',coastal,9,road);if(this.id==='valley'||this.id==='metro')this.ribbon('MeanderingRiver',stream,125,river);
-  const bridges=[];for(const z of [-2000,3600,8000,12000]){const x=this.riverX(z);bridges.push({x,y:3.3,z,w:190,h:.7,d:11});}if(this.id==='valley'||this.id==='metro')this.batchBoxes('RiverBridges',bridges,material(0x9ca39a));
- }
- windowMaterial(){
-  const canvas=document.createElement('canvas');canvas.width=64;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#a6b1ae';ctx.fillRect(0,0,64,128);for(let y=6;y<128;y+=15)for(let x=5;x<64;x+=14){ctx.fillStyle=(x+y)%3===0?'#627b83':'#7d9398';ctx.fillRect(x,y,9,9);}const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:texture,roughness:.64,metalness:.12});
+  const main=[],coastal=[],stream=[];for(let z=-9000;z<=14000;z+=100){const x=this.roadX(z),c=this.coastX(z)-430,r=this.riverX(z);main.push({x,y:Math.max(.2,this.terrainHeight(x,z)),z});coastal.push({x:c,y:Math.max(.2,this.terrainHeight(c,z)),z});stream.push({x:r,y:-.30,z});}
+  const wide=[1.0,1.0,1.05],line=[1,.98,.92];this.ribbon(main,22,LAYER.asphalt,{lift:.9,tint:wide});this.ribbon(main,1.4,LAYER.plain,{lift:1.15,tint:[1,.82,.3]});
+  if(this.id!=='island'){this.ribbon(coastal,20,LAYER.asphalt,{lift:.9,tint:wide});this.ribbon(coastal,1.3,LAYER.plain,{lift:1.15,tint:line});}
+  if(this.id==='valley'||this.id==='metro'){
+   this.ribbon(stream,150,LAYER.sand,{lift:.12,scale:.02,tint:[1.05,1.02,.9]});const n=stream.length,p=[],s=[],index=[];stream.forEach((q,i)=>{const a=stream[Math.max(0,i-1)],b=stream[Math.min(n-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);[-62,-40,0,40,62].forEach((o,j)=>{p.push(q.x+dz/l*o,.6,q.z-dx/l*o);s.push([.80,.5,.22,.5,.80][j]);if(i&&j<4){const k=i*5+j;index.push(k-5,k-4,k,k,k-4,k+1);}});});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aShore',new THREE.Float32BufferAttribute(s,1));g.setIndex(index.reverse());const river=new THREE.Mesh(g,this.materials.river);river.name='MeanderingRiver';river.renderOrder=1;this.root.add(river);
+   const m=new THREE.Matrix4(),e=new THREE.Euler(0,Math.PI/2,0),q=new THREE.Quaternion().setFromEuler(e);for(const z of [-2000,1450,3600,5200,8000,10300,12000]){const x=this.riverX(z);m.compose(new THREE.Vector3(x,8.4,z),q,new THREE.Vector3(2.1,1.7,3.1));this.batch.add('archbridge',m);this.slab(x+(this.roadX(z)-x)/2,z,Math.abs(this.roadX(z)-x)+80,16,1.0,LAYER.asphalt,{scale:.05});}
+  }
  }
  buildSettlements(){
-  const buildings=[],roofs=[],roads=[],windowSides=[];const urban=this.id==='metro';const count=urban?740:220;
-  for(let i=0;i<count;i++){const block=i%2;const x=(block?-3600:2800)+(Math.floor(i/18)%18-9)*95+random(i+2)*18,z=3800+Math.floor(i/324)*4700+(i%18)*102,h=this.terrainHeight(x,z);if(h<0||h>70)continue;const w=20+random(i+4)*32,d=20+random(i+5)*34,height=urban?12+Math.pow(random(i+6),2)*94:7+random(i+6)*16;buildings.push({x,y:h+height/2,z,w,h:height,d});roofs.push({x,y:h+height+.3,z,w:w+1,h:.6,d:d+1});windowSides.push({x:x-w/2-.06,y:h+height/2,z,w:.03,h:height*.92,d:d*.9});}
-  this.batchBoxes('TownBuildingFacades',buildings,this.windowMaterial());this.batchBoxes('TownRoofLines',roofs,material(0x7b817b));this.batchBoxes('GlassWindowSides',windowSides,material(0x526f7b,.33));
-  for(const x of [-4700,-3900,-3100,1850,2650,3450])roads.push({x,y:this.terrainHeight(x,6300)+.15,z:6300,w:14,h:.15,d:7000});this.batchBoxes('TownStreetGrid',roads,material(0x717773));
+  const r=this.random,place=(name,x,z,scale,yaw)=>{const y=this.terrainHeight(x,z);if(y<.6||y>60)return false;this.batch.place(name,x,y-.2,z,yaw,scale);const s=scale*11;this.shade.add(x-s*.2,y+.4,z+s*.15,s*1.25,s*1.2,{box:1,yaw});return true;},homes=this.place.homes;
+  if(this.place.city){
+   for(let z=1250;z<10400;z+=86)for(const side of [-1,1])for(let k=0;k<(this.quality==='low'?6:10);k++){const river=this.riverX(z),x=river+side*(175+k*88)+(r()-.5)*14;if(Math.abs(x)<170&&z<2100||Math.abs(x-this.roadX(z))<34||r()<.16||Math.abs(z-1450)%2150<30)continue;const name=r()<.07?'a_glass':homes[Math.floor(r()*homes.length)];place(name,x,z+(r()-.5)*10,(name==='a_glass'?1.7:1.5)+r()*.7,side>0?-Math.PI/2:Math.PI/2);}
+   for(let z=1300;z<10300;z+=62)for(const side of [-1,1])this.tree(this.place.trees[Math.floor(r()*4)],this.riverX(z)+side*(96+r()*22),z,16+r()*9);
+  }
+  for(const [i,z] of [-2600,-1300,1950,2950,3900,4900,6700,7700,8500,9900].entries()){if(this.place.city)break;const side=i%2?1:-1,cx=this.roadX(z)+side*(165+r()*90);
+   for(let k=0;k<(this.quality==='low'?8:15);k++){const row=k%5,col=Math.floor(k/5),x=cx+(row-2)*46+(r()-.5)*14,zz=z+(col-1)*56+(r()-.5)*14;if(r()<.12)continue;if(place(homes[Math.floor(r()*homes.length)],x,zz,2.3+r()*.6,Math.floor(r()*4)*Math.PI/2+(r()-.5)*.2)&&r()<.8)this.tree(this.place.trees[Math.floor(r()*3)],x+19,zz+20,14+r()*12);}
+   this.slab(cx,z,260,10,this.terrainHeight(cx,z)+1.0,LAYER.asphalt,{});for(const dz of [-27,27])this.slab(cx,z+dz,250,7,this.terrainHeight(cx,z+dz)+.95,LAYER.slab,{tint:[1.05,1,.9]});}
  }
  buildTrees(){
-  const foliage=material(this.palette.forest),trunk=material(0x756a56);for(let quadrant=0;quadrant<4;quadrant++){
-   const positions=[];for(let i=0;i<680;i++){const seed=i+quadrant*680,x=(quadrant%2?-1:1)*(1800+random(seed+10)*15000),z=(quadrant<2?-1:1)*(random(seed+201)*17500),h=this.terrainHeight(x,z);if(h<2||h>1100)continue;positions.push({x,z,y:h,height:9+random(seed+601)*11,width:5+random(seed+401)*5});}
-   if(!positions.length)continue;const center=new THREE.Vector3((quadrant%2?-1:1)*8500,0,(quadrant<2?-1:1)*8500),lod=new THREE.LOD();lod.position.copy(center);const near=new THREE.Group(),far=new THREE.Group();
-   for(const [parent,detail] of [[near,1],[far,0]]){const mesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,detail),foliage,positions.length),object=new THREE.Object3D();positions.forEach((p,i)=>{object.position.set(p.x-center.x,p.y+p.height*.62,p.z-center.z);object.scale.set(p.width,p.height*.52,p.width*.85);object.rotation.y=i*.73;object.updateMatrix();mesh.setMatrixAt(i,object.matrix);});mesh.computeBoundingSphere();parent.add(mesh);}
-   const stems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.65,1,5),trunk,positions.length),dummy=new THREE.Object3D();positions.forEach((p,i)=>{dummy.position.set(p.x-center.x,p.y+p.height*.25,p.z-center.z);dummy.scale.set(1,p.height*.5,1);dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);});near.add(stems);lod.addLevel(near,0);lod.addLevel(far,this.quality==='low'?3500:6500);lod.name='ForestCanopyLOD_'+quadrant;this.root.add(lod);
-  }
+  const r=this.random,n=this.quality==='low'?1100:2700,names=this.place.trees,airport=(x,z)=>this.landmarks.slice(0,3).some(a=>Math.abs(x-a.x)<190&&Math.abs(z-a.z)<a.runwayLength/2+330);
+  for(let i=0;i<n;i++){const wide=r()<.35,x=wide?-5200+r()*8600:-1500+r()*3200,z=-3300+r()*14200;if(airport(x,z)||Math.abs(x-this.roadX(z))<22||this.id!=='island'&&x>this.coastX(z)-170||(this.id==='valley'||this.id==='metro')&&Math.abs(x-this.riverX(z))<92||this.place.city&&Math.abs(x)<1500&&z>1200&&r()<.8)continue;const cluster=r()<.5?1:3;for(let k=0;k<cluster;k++){const X=x+(r()-.5)*46*(k?1:0),Z=z+(r()-.5)*46*(k?1:0);this.tree(names[Math.floor(r()*names.length)],X,Z,15+r()*15);}}
+  for(let z=-2800;z<11000;z+=64)for(const side of [-1,1]){const x=this.roadX(z)+side*27;if(!airport(x,z)&&r()<.8)this.tree(names[Math.floor(r()*2)],x,z,13+r()*6);}
+  // flowers and long grass that only show close to the runway
+  for(let i=0;i<(this.quality==='low'?260:760);i++){const side=r()<.5?-1:1,x=side*(29+Math.pow(r(),1.6)*60),z=-160+r()*2100;this.plants.add(['grass','grass','yellow','daisy','cosmos'][Math.floor(r()*5)],x,0,z,1.1+r()*1.1,{flip:r()<.5,sway:.08});}
  }
- runwayLabel(text,x,z,size=12){const c=document.createElement('canvas');c.width=256;c.height=256;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,256);ctx.fillStyle='#e7e6db';ctx.font='bold 175px sans-serif';ctx.textAlign='center';ctx.fillText(text,128,206);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.13,z);this.root.add(mesh);}
+ text(text,x,z,size){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#fffdf4';ctx.font='900 180px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(text,128,196);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8}));mesh.rotation.set(-Math.PI/2,0,Math.PI);mesh.position.set(x,.34,z);this.root.add(mesh);}
  buildAirport(airport,primary=false){
-  const x=airport.x,center=airport.z,length=airport.runwayLength,start=center-length/2,end=center+length/2,asphalt=material(0x474f50),white=material(0xe0e1d8),earth=material(0xa5a68a),concrete=material(0xa2aaa7);
-  const pavement=[{x,y:-.025,z:center,w:48,h:.13,d:length},{x:x-70,y:.06,z:center-290,w:18,h:.1,d:length*.48},{x:x-110,y:.06,z:start+140,w:120,h:.1,d:145},{x:x-43,y:.06,z:start+140,w:62,h:.1,d:14}];this.batchBoxes(airport.id+'_Pavement',pavement,asphalt).receiveShadow=true;
-  this.batchBoxes(airport.id+'_SafetyMargins',[{x:x-46,y:-.02,z:center,w:40,h:.04,d:length+160},{x:x+46,y:-.02,z:center,w:40,h:.04,d:length+160}],earth);
-  const marks=[{x:x-23.6,y:.08,z:center,w:.5,h:.02,d:length},{x:x+23.6,y:.08,z:center,w:.5,h:.02,d:length}];for(let z=start+70;z<end-70;z+=72)marks.push({x,y:.08,z,w:.9,h:.025,d:32});for(const threshold of [start+22,end-35])for(let offset=-18;offset<=18;offset+=6)marks.push({x:x+offset,y:.09,z:threshold,w:3.2,h:.02,d:28});for(const z of [start+290,end-290])for(const off of [-12,12])marks.push({x:x+off,y:.09,z,w:5,h:.02,d:28});this.batchBoxes(airport.id+'_WhiteMarkings',marks,white);
-  this.runwayLabel('36',x,start+80);this.runwayLabel('18',x,end-90);
-  if(primary){const texture=new THREE.TextureLoader().load(assetUrl('art/r8/coast-sign.png'));texture.colorSpace=THREE.SRGBColorSpace;const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});for(const z of [start+145,start+480,start+900])for(const side of [-1,1]){const crest=new THREE.Mesh(new THREE.PlaneGeometry(26,26),mat);crest.name='PacificAirfieldCrest';crest.rotation.x=-Math.PI/2;crest.position.set(x+side*38,.14,z);this.root.add(crest);}}
-  const terminal=[{x:x-145,y:6.1,z:start+160,w:54,h:12,d:32},{x:x-145,y:12.4,z:start+160,w:60,h:.8,d:37},{x:x-94,y:14,z:start+265,w:9,h:28,d:9}],glass=[{x:x-145,y:6,z:start+143.9,w:44,h:7,d:.15},{x:x-94,y:29,z:start+265,w:17,h:5,d:17}];this.batchBoxes(airport.id+'_Terminal',terminal,concrete);this.batchBoxes(airport.id+'_AirportGlazing',glass,material(0x4b6977,.23));
-  const geo=new THREE.SphereGeometry(.55,6,4),lights=[];for(let z=start;z<=end;z+=60)for(const side of [-27,27])lights.push({x:x+side,y:.45,z});if(primary)for(let z=-550;z<0;z+=36)lights.push({x,y:.4,z});const lm=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xf7dca0}),lights.length),dummy=new THREE.Object3D();lights.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.updateMatrix();lm.setMatrixAt(i,dummy.matrix);});this.root.add(lm);
-  if(primary){for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(1.4,.55,1.4),new THREE.MeshBasicMaterial({color:0xffffff}));p.position.set(-36-i*2,.65,210);this.root.add(p);this.papi.push(p);}this.batchBoxes('WindsockMast',[{x:53,y:5,z:190,w:.18,h:10,d:.18}],concrete);const sock=new THREE.Mesh(new THREE.CylinderGeometry(.8,.48,4.4,10),material(0xbf7856));sock.rotation.z=Math.PI/2;sock.position.set(55.2,10,190);this.root.add(sock);}
+  const {x,z:center,runwayLength:length}=airport,start=center-length/2,end=center+length/2,white=[1.02,1.01,.96],B=this.batch,put=(n,px,pz,s=1,yaw=0,box=null)=>{B.place(n,px,-.1,pz,yaw,s);if(box)this.shade.add(px-box[0]*.12,.25,pz+box[1]*.08,box[0],box[1],{box:1,yaw});};
+  this.slab(x,center,62,length+40,.06,LAYER.slab,{scale:.09,tint:[1.0,.98,.92]});this.slab(x,center,48,length,.12,LAYER.asphalt,{scale:.075,tint:[.92,.95,1.04]});
+  for(const [a,b,w,d] of [[x-70,center-290,20,length*.48],[x-110,start+140,130,150],[x-43,start+140,64,18]])this.slab(a,b,w,d,.10,LAYER.asphalt,{scale:.075,tint:[1.04,1.04,1.06]});this.slab(x-110,start+140,118,138,.14,LAYER.slab,{scale:.07,tint:[1.04,1.02,.98]});
+  for(const e of [-1,1])this.slab(x+e*23,center,1.1,length-8,.20,LAYER.plain,{tint:white});for(let z=start+70;z<end-70;z+=72)this.slab(x,z,1.5,34,.20,LAYER.plain,{tint:white});
+  for(const t of [start+22,end-35])for(let o=-18;o<=18;o+=6)this.slab(x+o,t,3.4,28,.20,LAYER.plain,{tint:white});for(const z of [start+290,end-290])for(const o of [-12,12])this.slab(x+o,z,5.4,28,.20,LAYER.plain,{tint:white});
+  this.slab(x-70,center-290,1.0,length*.46,.18,LAYER.plain,{tint:[1,.80,.22]});this.text('36',x,start+84,17);this.text('18',x,end-92,17);
+  put('hangar',x-158,start+118,1.25,Math.PI/2,[34,36]);put('hangar',x-158,start+158,1.25,Math.PI/2,[34,36]);put('ctower',x-96,start+262,1.5,0,[14,14]);put('cafe',x-140,start+226,2.2,Math.PI/2,[20,16]);
+  for(const o of [-1,1])for(let z=start+60;z<=end;z+=60)B.place('planter',x+o*29.5,.05,z,o>0?-Math.PI/2:Math.PI/2,1.5);
+  const lights=[];for(let z=start;z<=end;z+=60)for(const o of [-26,26])lights.push([x+o,.5,z]);if(primary)for(let z=-550;z<0;z+=36)lights.push([x,.5,z]);const lm=new THREE.InstancedMesh(new THREE.SphereGeometry(.42,8,6),new THREE.MeshBasicMaterial({color:'#ffe9a0',toneMapped:false}),lights.length),M=new THREE.Matrix4();lights.forEach((p,i)=>lm.setMatrixAt(i,M.makeTranslation(...p)));lm.computeBoundingSphere();lm.name='RunwayLights';this.root.add(lm);
+  if(primary){for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.9,12,8),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));p.position.set(-36-i*2.6,.9,210);this.root.add(p);this.papi.push(p);}put('windsock',36,190,1.35);for(const [n,px,pz,s] of [['balloon',150,620,2.0],['balloon',-330,1500,2.6]]){B.place(n,px,n==='balloon'?70+pz*.03:0,pz,.4,s);}for(let z=start+90;z<end;z+=300)for(const o of [-1,1])this.tree('hibiscus',x+o*44,z,5);}
  }
  buildLandmarks(){
-  const harbor=this.landmarks[3],piers=[],containers=[];for(let i=0;i<4;i++)piers.push({x:harbor.x+110+i*95,y:.5,z:harbor.z+80,w:36,h:1.1,d:320});for(let i=0;i<52;i++)containers.push({x:harbor.x-90+(i%8)*16,y:2.7+Math.floor(i/32)*2.6,z:harbor.z-85+Math.floor(i/8)*9,w:12,h:2.6,d:5});this.batchBoxes('HarborConcretePiers',piers,material(0xa6aaa1));this.batchBoxes('HarborContainerYard',containers,material(0x858d89));
-  const p=this.landmarks[4],height=this.id==='metro'?108:28,base=this.terrainHeight(p.x,p.z);this.batchBoxes('ObservationLandmark',[{x:p.x,y:base+height/2,z:p.z,w:this.id==='metro'?18:9,h:height,d:18},{x:p.x,y:base+height+4,z:p.z,w:26,h:8,d:25},{x:p.x,y:base+height+16,z:p.z,w:1.4,h:24,d:1.4}],material(0xa5ada9));this.batchBoxes('ObservationGlazing',[{x:p.x,y:base+height+4,z:p.z-12.6,w:23,h:6,d:.2}],material(0x496976,.25));p.y=base+height+20;
+  const harbor=this.landmarks[3],B=this.batch,r=this.random;for(let i=0;i<4;i++)B.place('pier',harbor.x+110+i*95,.4,harbor.z+80,0,3.4);for(let i=0;i<7;i++){const x=harbor.x-60-(i%4)*52,z=harbor.z-70+Math.floor(i/4)*60;B.place(['a_grocer','a_arcade','a_mint','a_timber'][i%4],x,Math.max(0,this.terrainHeight(x,z))-.2,z,Math.PI/2,2.4);this.shade.add(x-5,Math.max(0,this.terrainHeight(x,z))+.4,z+4,30,30,{box:1});}
+  for(let i=0;i<8;i++)this.boats.add(i%3?'boat':'sail',harbor.x+150+(i%4)*95+(r()-.5)*20,-.6,harbor.z+40+Math.floor(i/4)*150,i%3?13:26,{flip:r()<.5});
+  for(let z=-3000;z<11000;z+=620){const x=this.coastX(z)+380+r()*620;if(this.terrainHeight(x,z)<-3)this.boats.add(r()<.5?'boat':'sail',x,-.6,z,r()<.5?20:36,{flip:r()<.5});if(r()<.6)this.boats.add('stack',this.coastX(z)+240+r()*120,-2,z+200,34+r()*26,{flip:r()<.5});}
+  const p=this.landmarks[4],base=this.terrainHeight(p.x,p.z);B.place(this.place.city?'tower101':'ctower',p.x,base,p.z,.3,this.place.city?.8:2.2);p.y=base+(this.place.city?170:66);
  }
- batchCylinders(name,items,mat,vertices=10){const m=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,vertices),mat,items.length),d=new THREE.Object3D();items.forEach((p,i)=>{d.position.set(p.x,p.y,p.z);d.scale.set(p.w/2,p.h,(p.d||p.w)/2);d.rotation.set(0,p.angle||0,0);d.updateMatrix();m.setMatrixAt(i,d.matrix);});m.name=name;m.computeBoundingSphere();this.root.add(m);return m;}
  buildActivityLandmarks(){
-  const white=[],red=[],metal=[],glazing=[],piers=[],roofs=[],rocks=[],green=[],mailBodies=[];
-  for(const t of this.tourTargets){const ground=Math.max(0,this.terrainHeight(t.x,t.z));let kind='';
-   if(t.label.includes('燈塔')){kind='lighthouse';white.push({x:t.x,y:ground+17,z:t.z,w:12,h:34});metal.push({x:t.x,y:ground+36,z:t.z,w:16,h:4});glazing.push({x:t.x,y:ground+37,z:t.z,w:12,h:5});red.push({x:t.x,y:ground+41,z:t.z,w:16,h:3});piers.push({x:t.x,y:ground+.3,z:t.z,w:46,h:.6,d:46});}
-   else if(t.label.includes('港')){kind='harbor';for(let i=0;i<3;i++)piers.push({x:t.x+70+i*65,y:.5,z:t.z+70,w:23,h:1.2,d:220});piers.push({x:t.x-75,y:ground+.35,z:t.z,w:160,h:.7,d:230});for(let i=0;i<20;i++)roofs.push({x:t.x-125+(i%5)*22,y:ground+2.3,z:t.z-75+Math.floor(i/5)*23,w:18,h:4.6,d:14});for(let i=0;i<4;i++){metal.push({x:t.x+85+i*70,y:4.3,z:t.z-45,w:4,h:8.6});red.push({x:t.x+85+i*70,y:7.8,z:t.z-35,w:30,h:1.3,d:4});}}
-   else if(t.label.includes('岩')){kind='basalt-islet';for(let i=0;i<38;i++){const a=i*2.399,r=18+Math.sqrt(i)*13,height=10+random(i+13)*24;rocks.push({x:t.x+Math.cos(a)*r,y:height/2-.6,z:t.z+Math.sin(a)*r,w:20+random(i+23)*10,h:height,angle:a});}}
-   else if(t.label.includes('農')){kind='farm-village';for(let i=0;i<9;i++){piers.push({x:t.x+(i%3-1)*44,y:ground+4,z:t.z+(Math.floor(i/3)-1)*46,w:28,h:8,d:24});roofs.push({x:t.x+(i%3-1)*44,y:ground+8.4,z:t.z+(Math.floor(i/3)-1)*46,w:31,h:.9,d:27});}}
-   else if(t.label.includes('觀景')){kind='observatory';const height=this.id==='metro'?95:25;metal.push({x:t.x,y:ground+height/2,z:t.z,w:this.id==='metro'?18:8,h:height});piers.push({x:t.x,y:ground+height+3,z:t.z,w:28,h:6,d:25});glazing.push({x:t.x,y:ground+height+3,z:t.z,w:26,h:4});}
-   else{kind='river-park';piers.push({x:t.x,y:ground+.3,z:t.z,w:190,h:.6,d:25});for(let i=0;i<10;i++){green.push({x:t.x-80+i*17,y:ground+5,z:t.z+24,w:8,h:10});}roofs.push({x:t.x,y:ground+7,z:t.z+65,w:26,h:2,d:26});}
-   this.activityLandmarks.push({id:t.id,label:t.label,kind,x:t.x,y:ground,z:t.z,height:kind==='lighthouse'?44:kind==='observatory'?100:kind==='basalt-islet'?34:12});
+  const B=this.batch,r=this.random,home=(n,x,z,s,yaw=0)=>{B.place(n,x,this.terrainHeight(x,z)-.2,z,yaw,s);this.shade.add(x-s*2,this.terrainHeight(x,z)+.4,z+s*1.5,s*13,s*13,{box:1,yaw});};
+  for(const t of this.tourTargets){const ground=Math.max(0,this.terrainHeight(t.x,t.z));let kind='',height=12;
+   if(t.label.includes('燈塔')){kind='lighthouse';height=66;B.place('lighthouse',t.x,ground,t.z,0,2.6);this.disc(t.x,t.z,0,34,ground+.55,[.98,.90,.70]);this.shade.add(t.x-14,ground+.7,t.z+8,60,34,{});for(let i=0;i<14;i++){const a=i*2.4;this.tree(i%3?'hibiscus':'bush',t.x+Math.cos(a)*(40+r()*18),t.z+Math.sin(a)*(40+r()*18),6+r()*4);}home('a_cottage',t.x+58,t.z-30,2.4,.5);}
+   else if(t.label.includes('港')){kind='harbor';height=22;for(let i=0;i<3;i++)B.place('pier',t.x+70+i*65,.4,t.z+70,0,3.2);for(let i=0;i<9;i++)home(['a_grocer','a_mint','a_arcade'][i%3],t.x-130+(i%3)*44,t.z-80+Math.floor(i/3)*50,2.2,Math.PI/2);for(let i=0;i<6;i++)this.boats.add(i%2?'boat':'sail',t.x+92+i*46,.2,t.z+30+(i%3)*50,i%2?14:26,{flip:r()<.5});}
+   else if(t.label.includes('岩')){kind='basalt-islet';height=48;const m=new THREE.Matrix4();for(let i=0;i<54;i++){const a=i*2.399,d=12+Math.sqrt(i)*11,h=14+r()*34*(1-d/120);m.compose(new THREE.Vector3(t.x+Math.cos(a)*d,-1.5,t.z+Math.sin(a)*d),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a),new THREE.Vector3(9,h,9));const k=.72+r()*.3;B.add('column',m,[k,k*.96,k*.92]);}for(let i=0;i<8;i++)this.plants.add('bush',t.x+(r()-.5)*70,34,t.z+(r()-.5)*70,9,{});}
+   else if(t.label.includes('農')){kind='farm-village';height=16;for(let i=0;i<9;i++)home(i%2?'a_farm':'a_cottage',t.x+(i%3-1)*52,t.z+(Math.floor(i/3)-1)*54,2.6,Math.floor(r()*4)*Math.PI/2);for(let i=0;i<16;i++)this.tree(i%3?'camphor':'banana',t.x+(r()-.5)*210,t.z+(r()-.5)*210,14+r()*9);}
+   else if(t.label.includes('觀景')){kind='observatory';height=this.place.city?210:70;B.place(this.place.city?'tower101':'ctower',t.x,ground,t.z,.4,this.place.city?1.05:2.5);this.disc(t.x,t.z,0,this.place.city?46:26,ground+.55,[1,.95,.84]);this.shade.add(t.x-16,ground+.7,t.z+10,70,46,{});}
+   else{kind='river-park';height=22;const m=new THREE.Matrix4(),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2);if(this.id==='metro'||this.id==='valley'){m.compose(new THREE.Vector3(this.riverX(t.z),8.4,t.z),q,new THREE.Vector3(2.4,2.1,3.3));B.add('archbridge',m);}for(let i=0;i<22;i++)this.tree(this.place.trees[i%4],t.x-120+i*12+(r()-.5)*20,t.z+38+(r()-.5)*50,13+r()*10);B.place('balloon',t.x+90,52,t.z-60,.3,2.6);}
+   this.activityLandmarks.push({id:t.id,label:t.label,kind,x:t.x,y:ground,z:t.z,height});
   }
-  for(const t of getFlightTargets('mail',this.id)){const ground=Math.max(0,this.terrainHeight(t.x,t.z));piers.push({x:t.x,y:ground+.025,z:t.z,w:82,h:.05,d:82});metal.push({x:t.x,y:ground+1.4,z:t.z,w:.25,h:2.8});mailBodies.push({x:t.x,y:ground+2.8,z:t.z,w:2.2,h:1.25,d:1.45});red.push({x:t.x+1.05,y:ground+3.1,z:t.z,w:.12,h:.55,d:.25});this.activityLandmarks.push({id:t.id,label:t.label,kind:'mailbox',x:t.x,y:ground,z:t.z,height:3.5});}
-  if(white.length)this.batchCylinders('TourLighthouseWhite',white,material(0xdfdfd2),20);if(red.length)this.batchBoxes('TourSafetyRed',red,material(0xa86754));if(metal.length)this.batchCylinders('TourStructuralMetal',metal,material(0x7e8987),12);if(glazing.length)this.batchCylinders('TourLanternAndObservationGlass',glazing,material(0x577985,.22),18);if(piers.length)this.batchBoxes('TourHarborAndParks',piers,material(0xacafa3));if(roofs.length)this.batchBoxes('TourRoofAndContainers',roofs,material(0x7e8c88));if(rocks.length)this.batchCylinders('TourBasaltIslandColumns',rocks,material(0x727b78),6);if(green.length)this.batchCylinders('TourParkTrees',green,material(0x687f62),8);this.batchBoxes('PhysicalMailboxes',mailBodies,material(0x4d7c89));
+  // each letter box stands in the middle of a big painted target
+  for(const t of getFlightTargets('mail',this.id)){const ground=Math.max(0,this.terrainHeight(t.x,t.z));for(const [a,b,c] of [[34,46,[1,.98,.93]],[22,34,[.93,.30,.22]],[10,22,[1,.98,.93]],[0,10,[.93,.30,.22]]])this.disc(t.x,t.z,a,b,ground+.6,c);B.place('mailbox',t.x,ground,t.z,Math.PI,2.1);this.shade.add(t.x-6,ground+.75,t.z+4,26,18,{});this.activityLandmarks.push({id:t.id,label:t.label,kind:'mailbox',x:t.x,y:ground,z:t.z,height:31});}
  }
- update(time,camera){this.waveUniform.value=time;this.root.traverse(o=>{if(o.isLOD)o.update(camera);});}
- dispose(){const geometries=new Set(),materials=new Set(),textures=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);if(m.map)textures.add(m.map);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());this.root.clear();}
- getDebugState(){let meshes=0,instances=0,triangles=0;this.root.traverse(o=>{if(o.isMesh){meshes++;if(o.isInstancedMesh)instances+=o.count;const g=o.geometry;triangles+=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}});return {map:this.id,extent:this.extent,landmarks:this.landmarks,activityLandmarks:this.activityLandmarks,meshObjects:meshes,instances,geometryTriangles:triangles,terrainVertices:this.terrain.geometry.attributes.position.count};}
+ buildClouds(){const r=this.random,n=this.quality==='low'?16:34;for(let i=0;i<n;i++){const a=r()*Math.PI*2,d=1500+r()*6500,x=Math.sin(a)*d*.9,z=3200+Math.cos(a)*d*1.1,near=Math.abs(x)<900;this.sky.add('abcdef'[Math.floor(r()*6)],x,(near?760:430)+r()*900,z,130+r()*260,{flip:r()<.5,sink:0});}}
+ finishBatches(){const add=mesh=>{if(mesh)this.root.add(mesh);return mesh;},m=this.materials;for(const mesh of [add(this.strips.build(m.strip)),add(this.shade.build(m.shade)),add(this.batch.build(m.kit)),add(this.plants.build(m.plants)),add(this.boats.build(m.boats)),add(this.sky.build(m.clouds))])if(mesh)mesh.frustumCulled=false;this.strips=this.batch=this.shade=this.plants=this.boats=this.sky=null;}
+ update(time,camera){if(!this.materials)return;this.mood.uTime.value=time;const y=camera.position.y;this.backdrop.position.set(camera.position.x,y*(1-1/20),camera.position.z);}
+ dispose(){const geometries=new Set(),materials=new Set(Object.values(this.materials||{}));this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{m.map?.dispose();m.dispose();});this.root.clear();}
+ getDebugState(){let meshes=0,instances=0,triangles=0;this.root.traverse(o=>{if(!o.isMesh)return;meshes++;const g=o.geometry,n=o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?g.instanceCount:1;if(n>1)instances+=n;triangles+=(g.index?g.index.count:g.attributes.position.count)/3*n;});return {map:this.id,extent:this.extent,landmarks:this.landmarks,activityLandmarks:this.activityLandmarks,meshObjects:meshes,instances,geometryTriangles:triangles,terrainVertices:this.terrain?.geometry.attributes.position.count??0};}
 }

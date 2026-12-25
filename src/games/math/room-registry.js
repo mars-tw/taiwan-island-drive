@@ -47,7 +47,7 @@ const text = (value, max) => typeof value === 'string' && value.trim().length > 
  *  - levels：可玩的年齡級距，'small'（3～4 歲）、'medium'（5～6 歲）、'large'（7～8 歲）。
  *  - order：同一分類內的排序（越小越前面，預設 100；原版玩法是 10、20、30…）。
  *  - open(ctx)：小朋友點卡片時呼叫，ctx 說明見 docs/MATH_ROOM.md；可回傳清理函式。
- *  - status()：選填，回傳 { stamps?, note?, highlight? } 讓卡片顯示章數或「主線第 1 章」之類的小標。
+ *  - status()：選填，回傳 { stamps?, note?, highlight? } 讓卡片顯示章數或「山海任務第 1 章」之類的小標。
  */
 export function registerMathGame(entry) {
   if (!entry || typeof entry !== 'object') throw new TypeError('registerMathGame needs an entry object');

@@ -6,10 +6,12 @@
 import { railLinks, DIRECTIONS, SOUVENIRS, SOUVENIR_THEMES } from "./adventure.js";
 import { t, isEnglish } from "../../shared/i18n.js";
 import { tx } from "./room-text.js";
+import { appUrl } from "../../shared/paths.js";
+import { kit, SNACK_ART, FRIEND_ART } from "./room-art.js";
 const treasureIcons = {
-  star: { icon: "✦", name: "星星" },
-  leaf: { icon: "🍃", name: "葉子" },
-  shell: { icon: "🐚", name: "貝殼" },
+  star: { art: "star", name: "星星" },
+  leaf: { art: "leaf", name: "葉子" },
+  shell: { art: "shell", name: "貝殼" },
 };
 const FRIENDS = ["小熊", "小兔", "小貓熊"];
 function arrivingTrain(q) {
@@ -38,17 +40,17 @@ function arrivingTrain(q) {
     route += q.tiles[i].kind === "curve" ? ` Q${x} ${y} ${exit}` : ` L${exit}`;
   });
   const finishY = Math.floor(q.finish / q.columns) * 100 + 50;
-  const train =
-    '<rect x="-16" y="-8" width="32" height="16" rx="7" fill="#fffaf0" stroke="#27503b" stroke-width="1.5"/><path d="M-13 5 H9 Q16 5 16 0" fill="none" stroke="#e89b45" stroke-width="3"/><rect x="-7" y="-5" width="12" height="7" rx="2" fill="#396777"/><circle cx="11" cy="-3" r="1.5" fill="#fff0a7"/>';
+  const train = `<image href="${appUrl("art/r54/car-blue.webp")}" x="-29" y="-10" width="58" height="20"/>`;
   return `<svg class="track-vehicle" viewBox="0 0 ${q.columns * 100} ${q.rows * 100}" aria-hidden="true"><g class="rail-arrival-moving"><animateMotion dur="2.4s" repeatCount="1" fill="freeze" rotate="auto" path="${route}"/>${train}</g><g class="rail-arrival-still" transform="translate(${q.columns * 100 - 16} ${finishY})">${train}</g></svg>`;
 }
-export function railDrawing(kind, rotation, ghost = false) {
-  const path = kind === "straight" ? "M50 0 V100" : "M50 0 Q50 50 100 50";
-  return `<g transform="rotate(${rotation * 90} 50 50)" ${ghost ? 'class="rail-ghost"' : ""}><path d="${path}" fill="none" stroke="${ghost ? "#cc8b28" : "#536c60"}" stroke-width="20"/><path d="${path}" fill="none" stroke="${ghost ? "#ffe4a3" : "#fff9df"}" stroke-width="12"/><path d="${path}" fill="none" stroke="${ghost ? "#cc8b28" : "#89997d"}" stroke-width="4" ${ghost ? 'stroke-dasharray="5 5"' : ""}/></g>`;
+// R54：手繪軌道磚。直軌接上下、彎軌接上和右，和原本的規則一樣，再轉四分之一圈。
+export function railDrawing(kind, rotation) {
+  return `<i class="rail-piece ${kind === "curve" ? "is-curve" : ""}" style="rotate:${rotation * 90}deg" aria-hidden="true"></i>`;
 }
+const snack = (q) => kit(SNACK_ART[q.food] || "apple");
 export function adventureScene(q, trip) {
   if (q.game === "tracks")
-    return `<div class="tracks-stage"><div class="track-signs"><span>🚆 ${t("起點")} →</span><span>${t("終點小站")} 🏠</span></div><div class="rail-puzzle ${trip.solved ? "connected" : ""}" style="--columns:${q.columns}">${q.tiles
+    return `<div class="tracks-stage"><div class="track-signs"><span>${t("起點")} →</span><span>${t("終點小站")}</span></div><div class="rail-puzzle ${trip.solved ? "connected" : ""}" style="--columns:${q.columns}">${q.tiles
       .map(
         (tile, i) =>
           `<button class="rail-tile ${tile.kind === "empty" ? "scenery-tile" : ""} ${i === q.start ? "rail-start" : ""} ${i === q.finish ? "rail-finish" : ""}" data-rotate="${i}" ${tile.kind === "empty" || trip.solved ? "disabled" : ""} aria-label="${giftEsc(
@@ -63,18 +65,18 @@ export function adventureScene(q, trip) {
                     .map((d) => t(DIRECTIONS[d]))
                     .join(isEnglish() ? " and " : "和"),
                 }),
-          )}">${tile.kind === "empty" ? '<span aria-hidden="true">🌳</span>' : `<svg viewBox="0 0 100 100" aria-hidden="true">${railDrawing(tile.kind, trip.rotations[i])}</svg>`}${i === q.start ? `<i class="track-endpoint" aria-hidden="true">${t("起")}</i>` : i === q.finish ? `<i class="track-endpoint" aria-hidden="true">${t("站")}</i>` : ""}</button>`,
+          )}">${tile.kind === "empty" ? kit(`land-${(i * 5 + q.columns) % 6}`, "land-art") : railDrawing(tile.kind, trip.rotations[i])}${i === q.start && !trip.solved ? '<i class="track-endpoint track-train" aria-hidden="true"></i>' : i === q.finish ? kit("station", "track-endpoint track-station") : ""}</button>`,
       )
       .join(
         "",
-      )}${trip.solved ? arrivingTrain(q) : ""}</div>${trip.solved ? `<div class="track-arrival"><span aria-hidden="true">🚄</span><strong>${t("路接通了，列車到站！")}</strong></div>` : `<p class="track-instruction">${t("每點一下，軌道轉四分之一圈。從「起」跟著走到「站」。")}</p>`}<div class="adventure-actions"><button class="text-btn" id="tracks-reset" ${trip.solved ? "disabled" : ""}>${t("重新鋪一次")}</button><button class="primary-btn" id="tracks-submit" ${trip.solved ? "disabled" : ""}>${t("讓列車出發 →")}</button></div></div>`;
+      )}${trip.solved ? arrivingTrain(q) : ""}</div>${trip.solved ? `<div class="track-arrival">${kit("train")}<strong>${t("路接通了，列車到站！")}</strong></div>` : `<p class="track-instruction">${t("點一下就會轉。讓火車開得到小車站！")}</p>`}<div class="adventure-actions"><button class="text-btn" id="tracks-reset" ${trip.solved ? "disabled" : ""}>${t("重新鋪一次")}</button><button class="primary-btn" id="tracks-submit" ${trip.solved ? "disabled" : ""}>${t("讓列車出發 →")}</button></div></div>`;
   if (q.game === "sharing") {
     const left = q.total - trip.shares.reduce((a, b) => a + b, 0);
-    return `<div class="sharing-stage"><div class="picnic-basket"><span class="stage-label">${t("列車點心籃 · 還有 {n} 份", { n: left })}</span><div>${Array.from({ length: left }, () => `<span aria-hidden="true">${q.food}</span>`).join("") || `<strong>${t("點心都分好了，看看每位是否一樣多。")}</strong>`}</div></div><div class="picnic-friends" style="--friends:${q.friends}">${trip.shares.map((n, i) => `<div class="picnic-friend"><span class="friend-face" aria-hidden="true">${["🐻", "🐰", "🐼"][i]}</span><strong>${t("{name} · {n} 份", { name: t(FRIENDS[i]), n })}</strong><div class="picnic-plate">${Array.from({ length: n }, (_, j) => `<button data-return-snack="${i}" ${trip.solved ? "disabled" : ""} aria-label="${giftEsc(t("從{name}搬回第 {n} 份點心", { name: t(FRIENDS[i]), n: j + 1 }))}">${q.food}</button>`).join("") || `<span>${t("小盤子")}</span>`}</div><button class="secondary-btn" data-share="${i}" ${left === 0 || trip.solved ? "disabled" : ""}>${t("給{name} 1 份", { name: t(FRIENDS[i]) })}</button></div>`).join("")}</div><div class="adventure-actions"><button id="sharing-reset" class="text-btn" ${trip.solved ? "disabled" : ""}>${t("全部放回籃子")}</button><button id="sharing-submit" class="primary-btn" ${trip.solved || left > 0 ? "disabled" : ""}>${t("大家一樣多了 ✓")}</button></div></div>`;
+    return `<div class="sharing-stage"><div class="picnic-basket">${kit("basket", "basket-art")}<span class="stage-label">${t("列車點心籃 · 還有 {n} 份", { n: left })}</span><div>${Array.from({ length: left }, () => `<span aria-hidden="true">${snack(q)}</span>`).join("") || `<strong>${t("點心都分好了，看看每位是否一樣多。")}</strong>`}</div></div><div class="picnic-friends" style="--friends:${q.friends}">${trip.shares.map((n, i) => `<div class="picnic-friend"><span class="friend-face" aria-hidden="true">${kit(FRIEND_ART[i])}</span><strong>${t("{name} · {n} 份", { name: t(FRIENDS[i]), n })}</strong><div class="picnic-plate">${Array.from({ length: n }, (_, j) => `<button data-return-snack="${i}" ${trip.solved ? "disabled" : ""} aria-label="${giftEsc(t("從{name}搬回第 {n} 份點心", { name: t(FRIENDS[i]), n: j + 1 }))}">${snack(q)}</button>`).join("") || `<span>${t("小盤子")}</span>`}</div><button class="secondary-btn" data-share="${i}" ${left === 0 || trip.solved ? "disabled" : ""}>${t("給{name} 1 份", { name: t(FRIENDS[i]) })}</button></div>`).join("")}</div><div class="adventure-actions"><button id="sharing-reset" class="text-btn" ${trip.solved ? "disabled" : ""}>${t("全部放回籃子")}</button><button id="sharing-submit" class="primary-btn" ${trip.solved || left > 0 ? "disabled" : ""}>${t("大家一樣多了 ✓")}</button></div></div>`;
   }
   if (q.game === "treasure") {
     const found = trip.found.size;
-    return `<div class="treasure-stage"><div class="treasure-toolbar"><span>${t("尋找 {item}", { item: `<b>${treasureIcons[q.target].icon} ${t(treasureIcons[q.target].name)}</b>` })}</span><strong>${t("已找到 {found} / {total}", { found, total: q.answer })}</strong></div><div class="treasure-landscape ${trip.solved ? "treasure-complete" : ""}" style="--treasure-columns:${q.items.length === 9 ? 3 : 4}"><img src="assets/images/railway-world-v2.webp" alt="${giftEsc(t("想像鐵道樂園尋寶風景"))}" width="1672" height="941" loading="lazy"><div class="treasure-items">${q.items.map((kind, i) => `<button class="treasure-item kind-${kind} ${trip.found.has(i) ? "found" : ""} " data-find="${i}" ${trip.solved || trip.found.has(i) ? "disabled" : ""} aria-label="${giftEsc(t(trip.found.has(i) ? "第 {n} 個，{name}，已找到" : "第 {n} 個，{name}", { n: i + 1, name: t(treasureIcons[kind].name, { n: 1 }) }))}"><span aria-hidden="true">${treasureIcons[kind].icon}</span>${trip.found.has(i) ? '<i aria-hidden="true">✓</i>' : ""}</button>`).join("")}</div>${trip.solved ? `<div class="treasure-message"><span aria-hidden="true">✉ ✦</span><strong>${t("寶物都找到了！")}</strong></div>` : ""}</div><p class="treasure-help">${t("找到的會留下亮亮記號，慢慢找就好。")}</p></div>`;
+    return `<div class="treasure-stage"><div class="treasure-toolbar"><span>${t("尋找 {item}", { item: `<b>${kit(treasureIcons[q.target].art)} ${t(treasureIcons[q.target].name)}</b>` })}</span><strong>${t("已找到 {found} / {total}", { found, total: q.answer })}</strong></div><div class="treasure-landscape ${trip.solved ? "treasure-complete" : ""}" style="--treasure-columns:${q.items.length === 9 ? 3 : 4}"><img src="assets/images/railway-world-v2.webp" alt="${giftEsc(t("想像鐵道樂園尋寶風景"))}" width="1672" height="941" loading="lazy"><div class="treasure-items">${q.items.map((kind, i) => `<button class="treasure-item kind-${kind} ${trip.found.has(i) ? "found" : ""} " data-find="${i}" ${trip.solved || trip.found.has(i) ? "disabled" : ""} aria-label="${giftEsc(t(trip.found.has(i) ? "第 {n} 個，{name}，已找到" : "第 {n} 個，{name}", { n: i + 1, name: t(treasureIcons[kind].name, { n: 1 }) }))}"><span aria-hidden="true">${kit(treasureIcons[kind].art)}</span>${trip.found.has(i) ? '<i aria-hidden="true">✓</i>' : ""}</button>`).join("")}</div>${trip.solved ? `<div class="treasure-message">${kit("chest-open")}<strong>${t("寶物都找到了！")}</strong></div>` : ""}</div><p class="treasure-help">${t("找到的會留下亮亮記號，慢慢找就好。")}</p></div>`;
   }
   return "";
 }

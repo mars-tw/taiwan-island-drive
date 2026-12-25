@@ -1,9 +1,29 @@
 # CREDITS
 
+## 2.55.0 小修正
+
+- `public/art/r55/helper-hand.webp`（示範用的小手）、`public/art/r55/cloud.webp`（返航的雲）：本專案自己的美術，跟 3.0 共用同一套原圖。隨本 MIT 專案提供，沒有下載第三方素材。
+
+## R54 開車、開火車、開飛機的立體場景
+
+- `public/storybook/` 的貼圖和 `public/models/` 的模型全部重做。參考圖只用本專案自己的美術（R4～R8 的汽車、火車、飛機、海岸、月台、路線圖），沒有下載第三方素材。原圖在 `blender/storybook/sheets/`。
+- 汽車四款、火車、飛機先畫三視圖，再用 Python 依輪廓長出車身，Blender 5.2 焊接、烘接觸陰影、匯出。房子、車站、路燈、護欄、燈塔、機庫、101、星星、圓圈等 70 幾件道具也是自己建的，沒有下載第三方模型或貼圖。
+- 夜市招牌的字（小籠包、珍珠奶茶等）用 Noto Sans TC（SIL OFL 1.1）排在圖上，沒有散布字型檔。
+- 選車頁的 20 張車圖（`public/art/r6/coupe-*`、`rally-*`、`suv-*`、`van-*`）改用遊戲裡同一台立體車拍的，選哪台、上路就是哪台。
+- 貼圖壓成 ETC2 時借用 Godot 4.7 內附的壓縮器（MIT），遊戲裡沒有放 Godot 的程式。
+- 舊的擬真車輛模型、三張 4×4 材質板、`docs/realism/` 和舊 Blender 檔已退役刪除，要看可以查 git 紀錄。
+
+## R54 遊戲室、火車謎題、安全課的場景
+
+- `public/art/r54/`：參考圖只用本專案自己的美術（R4～R8 的車輛、阿路教練、海岸場景和 R49 圖示），沒有下載第三方素材。
+- 內容：找不同的四張車站底圖和九種物件各兩款；樹籬迷宮；鐵軌磚；行李、籃子、木箱、貨車、天平、小火車、點心、三位動物朋友、寶物、車票和代幣；五種顏色列車的側面、俯視和車廂；三張俯視站場底圖、月台、擋車器、號誌；路口、月台、跑道三張上課畫面和紅綠燈、車門；車站時鐘和指針；小島旅程的河、橋板、跑道燈、星空。
+- 後製是 `scripts/build-art-r54.py`（Python、Pillow、NumPy、SciPy）：去掉單色底、切格、縮圖、裝圖集，並把直的鐵軌沿圓弧重新取樣成彎軌。沒有用本機 AI 模型或顯卡。
+- 每個輸出檔的尺寸和雜湊在 `docs/content/r54/art/manifest.json`。隨本 MIT 專案提供。
+
 ## R49 數學遊戲室圖示（卡片、分頁、俯視列車）
 
-- 23 種玩法卡片圖示、4 個分頁圖示、轉轍器分月台的俯視兩節列車，共 28 張，全部由 Grok Build CLI 1.0.89 的 `image_gen`／`image_edit`（xAI Imagine）生成或修圖；工具沒有回報圖像模型 slug，記 null。共產 109 張候選（生成 96、修圖 13，含修正輪重畫 8 張各兩個候選），採用 28 張。
-- 專案指定的 OpenAI `gpt-image-2` 本輪有呼叫，但兩次都回「帳戶沒有額度」（HTTP 429 credit_balance_exhausted），沒有產出任何圖，也沒有用別的模型冒充。MUSE 只負責訂風格與挑圖、盲測，沒有產圖。
+- 23 種玩法卡片圖示、4 個分頁圖示、轉轍器分月台的俯視兩節列車，共 28 張，由本專案以 AI 產圖工具製作，再去背、裁切。
+- 專案指定的 OpenAI `gpt-image-2` 本輪有呼叫，但兩次都回「帳戶沒有額度」（HTTP 429 credit_balance_exhausted），沒有產出任何圖，也沒有用別的模型冒充。
 - 後製只用本機 Python 程式：底色改成各分頁平色、主體置中放大到約占圓框八成以上、外輪廓加粗、縮成 192×192 WebP；俯視列車用洋紅單色底按顏色去背、清邊、對齊原側面列車的藍。沒有用本機 AI 模型或 GPU。
 - 原圖、完整提示、每張的生成／修圖順序、雜湊與挑選理由在 `docs/content/r49/art/`（`manifest.json`、`PROMPTS.json`、`source/`）；遊戲用圖在 `public/art/r49/`。由本專案生成，隨本 MIT 專案提供；沒有第三方下載素材、字型、圖庫或新依賴。
 - 喇叭按鈕圖示是學院新寫的 SVG（`src/shared/speaker-icon.js`，MIT）。
@@ -14,7 +34,7 @@
 - 移植 17 個不碰畫面的程式檔到 `src/games/math/`（engine、adventure、explorers、workshop、discovery、tickets、journeys、activities、learning-guide、learning-content、learning-ui、arithmetic-ui、adventure-ui、program-playback、story-model，以及引擎需要的 puzzle、train-images），程式 Apache-2.0；原教育文字 CC BY 4.0。每個檔頭加上署名與改動說明，邏輯沒有改，只拿掉 `?v=1.11.0` 匯入參數、統一換行。`data/trains.json` 原樣搬入（含每張實車照片的作者與授權文字，照片檔本身這輪沒有搬）。workshop／explorers／discovery／tickets／puzzle 五個 CSS 原樣搬入。
 - 原版 14 個測試檔（93 項）搬到 `tests/math/*-ported.test.js`，只改匯入路徑；三處「圖片檔存在」改成比對 1.11.0 圖片清單（`src/games/math/data/source-assets.json`，只有檔名、大小與 SHA-256），因為照片要等 C 線授權清單。
 - 遊戲室畫面、作答流程、集章與舊進度接回是學院新程式（MIT）；計數、排車廂、比一比與手機操作列的寫法改寫自原版 `src/app.js`，版面參考原版 CSS（Apache-2.0）。
-- 美術全部沿用學院既有素材（R5 月台、R5 乘客、R5 票卡、R6 海岸、R6 阿路教練），沒有新增圖片、沒有呼叫圖像模型；找不同、天平、行李等圖形是原版程式產生的 SVG。
+- 美術全部沿用學院既有素材（R5 月台、R5 乘客、R5 票卡、R6 海岸、R6 阿路教練），沒有新增圖片、沒有呼叫圖像模型；找不同、天平、行李等圖形當時是原版程式產生的 SVG，R54 已換成原有圖。
 - 完整檔案、雜湊與改動見 `docs/r48-math-room-assets.json`；Apache 授權全文與原 NOTICE 在 `public/licenses/taiwan-train-math/`。
 
 ## 2.47.0 新內容第35輪
@@ -74,13 +94,19 @@
 - 本輪沒有複製來源照片、品牌圖、生成原畫或音檔，沒有假報 `gpt-image-2` slug。車廂／座位用 DOM/CSS 呈現，沿用主 repo 系統字型、既有交通圖與 WebAudio 三和弦。
 - 精確檔案、雜湊與變更說明見 `docs/merge-assets.json`。來源 NOTICE 提到的圖鑑／照片授權檔不屬本輪使用範圍，沒有把整個來源素材庫重新授為 MIT。
 
-本檔記錄 R1 起新增的素材來源。既有模型、貼圖與字型的授權見 `public/THIRD_PARTY_NOTICES.txt`、`docs/realism/README.md`，以及各模式在 `docs/editions/` 的製作文件。
+本檔記錄 R1 起新增的素材來源。既有模型、貼圖與字型的授權見 `public/THIRD_PARTY_NOTICES.txt`，以及各模式在 `docs/editions/` 的製作文件。
 
 ## 音樂
 
 | 檔案 | 來源 | 授權／備註 |
 |---|---|---|
-| `public/audio/lobby-theme.m4a` | 2026-10-15 由本機 AI 派工器 `music` 能力（worker `ace_step_turbo`，ComfyUI 上的 ACE-Step 1.5 turbo）生成。task id `25b5be10-465d-410c-a6d8-d7e5446c1ac1`，原始輸出 `DISPATCH_MUSIC_TURBO_25b5be10-465_00001.flac`（30 秒、48 kHz，SHA-256 `7e1d4536…d640f`）。提示詞：`cheerful bouncy instrumental for preschool kids game menu, ukulele, glockenspiel, light hand claps, soft marimba, major key, playful, 112 bpm, no vocals, seamless loop`。用 ffmpeg 裁掉尾端 3.5 秒靜音，保留 26.4 秒；開頭加 0.08 秒、結尾加 1.2 秒淡入淡出；以 loudnorm 調整到 −20 LUFS；轉成 AAC 96 kbps（SHA-256 `8a0c6d4a…6eba`）。 | 本機模型 README 標示為 MIT。生成音樂的著作權歸屬，各法域的規定還不一致。商店版若要採用，請家長／法務先確認。只在大廳播放，家長可以關閉（♪ 按鈕或家長設定的聲音開關）。 |
+| `public/audio/lobby-theme.m4a` | 2026-10-15 由本機 AI 派工器 `music` 能力（worker `ace_step_turbo`，ComfyUI 上的 ACE-Step 1.5 turbo）生成。task id `25b5be10-465d-410c-a6d8-d7e5446c1ac1`，原始輸出 `DISPATCH_MUSIC_TURBO_25b5be10-465_00001.flac`（30 秒、48 kHz，SHA-256 `7e1d4536…d640f`）。提示詞：`cheerful bouncy instrumental for preschool kids game menu, ukulele, glockenspiel, light hand claps, soft marimba, major key, playful, 112 bpm, no vocals, seamless loop`。用 ffmpeg 裁掉尾端 3.5 秒靜音，保留 26.4 秒；開頭加 0.08 秒、結尾加 1.2 秒淡入淡出；以 loudnorm 調整到 −20 LUFS；轉成 AAC 96 kbps（SHA-256 `8a0c6d4a…6eba`）；2026-12-24 再降 12.4 dB 到 −32 LUFS，讓不能調音量的 iPhone 也聽得清楚教練說話（SHA-256 `711be265…996b`）。 | 本機模型 README 標示為 MIT。生成音樂的著作權歸屬，各法域的規定還不一致。商店版若要採用，請家長／法務先確認。大廳和三種交通工具都會播放，家長可以關閉（♪ 按鈕或家長設定的聲音開關）。 |
+
+## 教練語音（83 個檔，授權待確認）
+
+| 檔案 | 來源 | 授權／備註 |
+|---|---|---|
+| `public/audio/coach/zh/*.m4a`（12）、`public/audio/coach/en/*.m4a`（12）、`public/audio/coach/rail/*.m4a`（59） | 2026-12 用 Windows 內建的語音 Microsoft Yating、Microsoft Zira Desktop 合成（見 `docs/CODEX_RESPONSE_R53_MOBILE.md`） | **不在本專案的 MIT 授權範圍內。** 微軟公開的 Windows 授權條款沒有寫到用內建語音做出來的錄音能不能散布，還沒有確認。要再散布或改作，請先自行取得許可，或換成自己錄的聲音。 |
 
 ## 程式化效果（無外部素材）
 

@@ -1,5 +1,5 @@
 /* Up to twenty pieces, grouped in rows of five for counting. */
-#math-room .room-icon-img[src$=".png"] {
+#math-room .room-icon-img:is([src$=".png"],[src*="ticket-card"]) {
   object-fit: contain;
   padding: 3px;
   background: #fff1c6;

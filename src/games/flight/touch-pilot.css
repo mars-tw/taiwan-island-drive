@@ -71,3 +71,11 @@ html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top)
 @media(orientation:portrait) and (max-width:600px){html body.little-pilot #app #hud #flight-controls .telemetry{top:calc(var(--top) + 121px)}}
 html body.little-pilot #app #hud #flight-controls .telemetry #flight-status{margin:0!important}
 html body.little-pilot #app #hud #child-panel button.steering{background:#8cffe6!important;color:#0d3444!important}
+/* 返航時從兩邊飄過來的雲：雲散開就在跑道前面。右邊是同一張雲的鏡像。 */
+#flight-cloud{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#flight-cloud::before,#flight-cloud::after{content:"";position:absolute;inset:-6% 0;background:url("/art/r55/cloud.webp") left center/cover no-repeat;transform:translateX(-112%);transition:transform .62s cubic-bezier(.4,0,.3,1)}
+#flight-cloud::after{transform:translateX(112%) scaleX(-1)}
+#flight-cloud.on::before{transform:none}
+#flight-cloud.on::after{transform:scaleX(-1)}
+/* 暫停和結算卡是深色底，標題和按鈕的字以前也是深藍色，幾乎看不到。 */
+#overlay .result-card>h2,#overlay .result-card>button:not(.primary){color:#fffdf5!important}

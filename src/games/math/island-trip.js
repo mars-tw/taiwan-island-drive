@@ -4,7 +4,7 @@ import { readStudent, updateStudentSection, studentSaved } from '../../shared/st
 import { readSettings } from '../../shared/settings.js';
 import { t, onLanguageChange } from '../../shared/i18n.js';
 import { appUrl } from '../../shared/paths.js';
-import { speakNative, stopNativeSpeech, registerNativeOverlay, registerGameLifecycle } from '../../shared/native.js';
+import { speakNative, stopNativeSpeech } from '../../shared/native.js';
 import { playChime } from '../../shared/celebrate.js';
 import { roomLevel } from './room-store.js';
 
@@ -41,7 +41,7 @@ function puzzle(s) {
   }
   if (s.stage === 2) return '<div class="flight-signal">' + picture(vehicles[2]) + dots(s.signal) + '</div><div class="island-options landing">' +
     s.lanes.map(n => option(n,t('{n} 點跑道',{n}),dots(n),n === s.signal)).join('') + '</div>';
-  return '<div class="starlight"><div>✦　★　✦</div>' + picture('r6/coach-cheer.png') +
+  return '<div class="starlight"><div class="starlight-stars">' + picture('r8/coast-star.png').repeat(3) + '</div>' + picture('r6/coach-cheer.png') +
     '<strong>' + t('星星旅行章 × {n}', {n:s.done}) + '</strong></div>';
 }
 
@@ -56,9 +56,12 @@ export function installTrip(header) {
   document.body.append(modal);
   let state, blockedUntil = 0;
   const stored = () => readStudent().sections.islandTrip;
-  const speak = () => {
+  // 手機唸不出來時，小手先指要看的地方，再一個一個指可以選的東西。
+  const demo = () => state.stage === 3 ? [] : [['look', ['.island-friends', '.river', '.flight-signal'][state.stage]],
+    ['sweep', state.stage ? '.island-options button' : '.island-friends button']];
+  const speak = asked => {
     void stopNativeSpeech();
-    if (!readSettings().muted) void speakNative(instruction(state), { rate:.83, pitch:1.08 });
+    if (!readSettings().muted) void speakNative(instruction(state), { rate:.83, pitch:1.08, help:demo, asked });
   };
   function refresh() {
     const s = stored();
@@ -97,7 +100,7 @@ export function installTrip(header) {
     if (!btn || !modal.open) return;
     const action = btn.dataset.island;
     if (action === 'home') return leave();
-    if (action === 'listen') return speak();
+    if (action === 'listen') return speak(true);
     if (performance.now() < blockedUntil && e.detail !== 0) return;
     if (action === 'again') return start(true);
     const result = choose(state, Number(btn.dataset.pick));
@@ -108,8 +111,6 @@ export function installTrip(header) {
     if (result !== 'ticket') speak();
     if (e.detail === 0) modal.querySelector('h2').focus();
   });
-  registerNativeOverlay({ isOpen: () => modal.open, close:leave });
-  registerGameLifecycle({ getState: () => ({paused:!modal.open}), pause:leave });
   onLanguageChange(() => { refresh(); if (modal.open) draw(); });
   addEventListener('studentchange', refresh);
   addEventListener('pageshow', refresh);

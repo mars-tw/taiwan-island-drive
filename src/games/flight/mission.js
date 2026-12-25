@@ -24,13 +24,14 @@ export function predictedMailImpact(s){const fall=(s.velocity.y+Math.sqrt(s.velo
 function mailDelivery(m,s){
  const target=getFlightTarget(m);if(!target||m.activeParcel)return;
  const impact=predictedMailImpact(s);const error=Math.hypot(impact.x-target.x,impact.z-target.z);
- if((m.autoDrop||m.requestDrop)&&!s.grounded&&s.position.y>=60&&s.position.y<=220&&Math.abs(s.bank)<.3&&error<target.radius*.68){
+ const steady=s.position.y>=60&&s.position.y<=220&&Math.abs(s.bank)<.3;
+ if((m.autoDrop||m.requestDrop)&&!s.grounded&&(steady||m.easyDrop)&&error<target.radius*.68){
   m.activeParcel={id:'parcel-'+(++m.dropCount),targetId:target.id,position:{...s.position},velocity:{...s.velocity},age:0};m.stage='dropping';m.message='郵件出發了！看它慢慢落到郵箱。';event(m,'mail-drop',target.label,s);
  }
 }
 export function updateMission(m,s,dt,{progressPaused=false}={}){
  dt=Number.isFinite(dt)?Math.max(0,Math.min(dt,1/30)):0;
- updateParcel(m,s,dt);if(m.complete||m.retry)return m;
+ updateParcel(m,s,dt);if(m.complete||m.retry||m.home&&m.mode!=='landing')return m;
  if(progressPaused)return m;
  if(s.hardLanding){m.retry=true;m.message='接地太重了。慢慢下降，再試一次。';return m;}
  if(m.mode!=='free'&&s.grounded&&s.everAirborne&&s.groundType!=='runway'){m.retry=true;m.message='我們降在草地了。回到起點，再試一次。';return m;}
@@ -62,11 +63,13 @@ export function updateMission(m,s,dt,{progressPaused=false}={}){
  if(s.position.y>MAP_EXTENT.maxAltitude||Math.abs(s.position.x)>MAP_EXTENT.halfSize||Math.abs(s.position.z)>MAP_EXTENT.halfSize){m.retry=true;m.message='到了地圖邊緣。回到起點，再飛一趟。';}
  return m;
 }
+/** 返航停好了：這一趟就結束，不會停在跑道上沒有下一步。 */
+export function finishAtHome(m){if(m.complete)return m;m.home=true;m.stage='home';m.message='平安回到機場了，飛機停得真好！';return m;}
 export function missionView(m,s,pilot){
  const view=structuredClone(m);let target=getFlightTarget(m);
- if(pilot?.returning){view.returning=true;view.targets=pilot.returnRoute.map((t,i)=>({...t,visited:i<pilot.returnIndex}));view.total=view.targets.length;view.passed=pilot.returnIndex;view.progress=view.total?view.passed/view.total:0;target=view.targets[view.passed]||null;view.message=pilot.stage==='landing'?'回到機場了，慢慢下降。':'我們正在回機場。再點一下，可以取消返航。';view.complete=false;}
+ if(pilot?.returning){view.returning=true;view.targets=pilot.returnRoute.map((t,i)=>({...t,visited:i<pilot.returnIndex}));view.total=view.targets.length;view.passed=pilot.returnIndex;view.progress=view.total?view.passed/view.total:0;target=view.targets[view.passed]||null;view.message=pilot.stage==='returning'?'我們正在回機場。再點一下，可以取消返航。':'回到機場了，慢慢下降。';view.complete=false;}
  else view.returning=false;
- view.stage=pilot?.active?pilot.stage:view.stage;if(pilot?.terrainClearance&&!pilot.returning)view.message='山在前面，先往上飛。';view.target=target?{...target}:null;view.targetLabel=target?.label||(pilot?.stage==='landing'?'機場跑道':m.mode==='free'?'自由探索':m.mode==='landing'?'機場跑道':m.mode==='takeoff'?'起飛跑道':'任務完成');
+ view.stage=pilot?.active?pilot.stage:view.stage;if(pilot?.terrainClearance&&!pilot.returning&&!m.complete&&!m.retry&&!m.home)view.message='山在前面，先往上飛。';view.target=target?{...target}:null;view.targetLabel=target?.label||(pilot?.stage==='landing'?'機場跑道':m.mode==='free'?'自由探索':m.mode==='landing'?'機場跑道':m.mode==='takeoff'?'起飛跑道':'任務完成');
  view.targetDistance=target?Math.hypot(s.position.x-target.x,s.position.y-(target.flightAltitude??target.y),s.position.z-target.z):0;
  return view;
 }

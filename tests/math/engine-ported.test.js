@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // R48 adjustment: the 1.11.0 image files stay in the source archive until the photo batch (C line).
 // existsSync now checks the byte-hashed 1.11.0 asset inventory instead of the working directory.
-const sourceAssets = new Set(JSON.parse(readFileSync(new URL("../../src/games/math/data/source-assets.json", import.meta.url), "utf8")).files.map(file => file.path));
+const sourceAssets = new Set(JSON.parse(readFileSync(new URL("./fixtures/source-assets.json", import.meta.url), "utf8")).files.map(file => file.path));
 const existsSync = path => sourceAssets.has(path);
 import { trainImage } from "../../src/games/math/train-images.js";
 import {

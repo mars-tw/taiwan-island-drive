@@ -1,70 +1,96 @@
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {assetUrl} from '../../shared/paths.js';
 import {readSettings} from '../../shared/settings.js';
 import {t,getLanguage} from '../../shared/i18n.js';
-const material=(color)=>new THREE.MeshToonMaterial({color});
+import {createRenderer,FrameGuard,PaintLibrary,shadowMaterial,ShadowBatch} from '../../shared/storybook/paint.js';
+import {loadKit,loadCharacter} from '../../shared/storybook/models.js';
+import {Corridor} from '../../shared/storybook/corridor.js';
+import {Cockpit} from '../../shared/storybook/cockpit.js';
+import {railScene,PLATFORM} from './landscapes.js';
+
+const UP=new THREE.Vector3(0,1,0),LAMP={red:'#ff4b3e',yellow:'#ffcf33',green:'#3fe08f'};
 export class TrainWorld {
   constructor(canvas,game){
     this.canvas=canvas;this.game=game;this.view='cab';this.scene=new THREE.Scene();
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.applyQuality(readSettings().quality);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;
-    const environment=new RoomEnvironment();const pmrem=new THREE.PMREMGenerator(this.renderer);this.environmentTarget=pmrem.fromScene(environment,.04);this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.75;environment.dispose();pmrem.dispose();
-    this.camera=new THREE.PerspectiveCamera(67,1,.07,1300);this.scene.add(new THREE.HemisphereLight(0xd6edf2,0x56624d,1.65));const sun=new THREE.DirectionalLight(0xffe0b4,2.6);sun.position.set(-80,140,100);this.scene.add(sun);
-    // Decorative distant painted sky only: track, train, stops and signals stay live 3D.
-    this.pictureSky=new THREE.TextureLoader().load(assetUrl('art/r7/coast.webp'),()=>this.resize());this.pictureSky.colorSpace=THREE.SRGBColorSpace;
-    this.trainRoot=new THREE.Group();this.cabRoot=new THREE.Group();this.scene.add(this.trainRoot,this.cabRoot);this.trainRoot.visible=false;
-    this.environment=new THREE.Group();this.scene.add(this.environment);this.assetStatus={train:'loading',cab:'loading'};this.assetsReady=false;
-    this.addLiveInstruments();this.addCoachWindow();this.loadAssets();this.rebuild();this.resize();this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas.parentElement);
+    this.renderer=createRenderer(canvas);this.applyQuality(readSettings().quality);
+    this.library=new PaintLibrary(this.renderer,this.quality==='low');this.guard=new FrameGuard(level=>this.stepDown(level));
+    this.camera=new THREE.PerspectiveCamera(62,1,.07,3200);this.scene.add(this.camera);
+    this.trainRoot=new THREE.Group();this.scene.add(this.trainRoot);this.trainRoot.visible=false;
+    this.environment=new THREE.Group();this.scene.add(this.environment);this.assetStatus={train:'loading',cab:'loading'};this.assetsReady=false;this.ready=false;this.signalMeshes=[];this.signs=[];
+    this.passengers=[0,1,2].map(i=>{const texture=new THREE.TextureLoader().load(assetUrl(`art/r5/passenger-${i+1}-0.png`));texture.colorSpace=THREE.SRGBColorSpace;return texture;});
+    this.loadAssets();this.resize();this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas.parentElement);
   }
-  loadAssets(){const loader=new GLTFLoader();for(const [kind,file,root] of [['train','train.glb',this.trainRoot],['cab','train-cab.glb',this.cabRoot]]){
-    loader.load(assetUrl(`models/${file}`),gltf=>{root.add(gltf.scene);gltf.scene.traverse(n=>{if(kind==='cab'&&n.name==='TractionLever')this.tractionLever=n;if(kind==='cab'&&n.name==='BrakeLever')this.brakeLever=n;if(n.isMesh){n.frustumCulled=false;if(n.material?.map)n.material.map.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());if(n.material?.name?.includes('glazing')){n.material.opacity=.06;n.material.depthWrite=false;}}});this.assetStatus[kind]='ready';this.assetsReady=Object.values(this.assetStatus).every(v=>v==='ready');window.dispatchEvent(new CustomEvent('train-assets',{detail:this.assetStatus}));},undefined,error=>{this.assetStatus[kind]='error';window.dispatchEvent(new CustomEvent('train-assets',{detail:this.assetStatus}));console.error(t('無法載入 {file}',{file}),error);});
-  }}
-  applyQuality(quality){if(this.quality===quality)return;this.quality=quality;this.renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.6));if(this.resizeObserver)this.resize();}
-  addCoachWindow(){const texture=new THREE.TextureLoader().load(assetUrl('art/r8/coach-safe-window.png'));texture.colorSpace=THREE.SRGBColorSpace;this.coachWindow=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.88),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));this.coachWindow.position.set(-.3,2.8,-9.85);this.coachWindow.rotation.y=Math.PI;this.coachWindow.userData.coachWindow=true;this.trainRoot.add(this.coachWindow);}
-  paintChildTrain(){this.coachWindow.visible=this.game.childMode;this.trainRoot.traverse(n=>{if(!n.isMesh||n.userData.coachWindow)return;n.userData.originalMaterial??=n.material;if(!this.game.childMode){n.material=n.userData.originalMaterial;return;}if(!n.userData.storyMaterial){const name=n.name.toLowerCase(),color=/body/.test(name)?0x108ed0:/roof|door|accent/.test(name)?0xffd344:/glazing|cockpit/.test(name)?0x143b61:/steel|underbody|rubber/.test(name)?0x234861:0x78b8da;n.userData.storyMaterial=new THREE.MeshToonMaterial({color});}n.material=n.userData.storyMaterial;});}
-  addLiveInstruments(){this.instrumentCanvas=document.createElement('canvas');this.instrumentCanvas.width=1024;this.instrumentCanvas.height=180;this.instrumentTexture=new THREE.CanvasTexture(this.instrumentCanvas);this.instrumentTexture.colorSpace=THREE.SRGBColorSpace;const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.26),new THREE.MeshBasicMaterial({map:this.instrumentTexture}));screen.rotation.y=Math.PI;screen.position.set(0,.83,.452);this.cabRoot.add(screen);this.instrumentLast=0;}
-  paintInstruments(){const s=this.game.getState(),ctx=this.instrumentCanvas.getContext('2d');ctx.fillStyle='#fff6e5';ctx.fillRect(0,0,1024,180);ctx.strokeStyle='#1479b8';ctx.lineWidth=5;ctx.strokeRect(8,8,1008,164);const labels=['速度','動力','煞車','號誌'].map(key=>t(key)),values=[Math.abs(s.speed).toFixed(0),String(s.controls.throttle),s.pressure.toFixed(0),t({red:'停',yellow:'慢',green:'行'}[s.signal])];for(let i=0;i<4;i++){const x=45+i*250;ctx.fillStyle='#143b61';ctx.font='bold 28px sans-serif';ctx.fillText(labels[i],x,45);ctx.fillStyle=i===3?{red:'#b73a29',yellow:'#875400',green:'#176844'}[s.signal]:'#143b61';ctx.font='bold 72px sans-serif';ctx.fillText(values[i],x,130);}this.instrumentTexture.needsUpdate=true;}
+  announce(){this.assetsReady=Object.values(this.assetStatus).every(v=>v==='ready');window.dispatchEvent(new CustomEvent('train-assets',{detail:this.assetStatus}));}
+  async loadAssets(){
+    try{
+      this.kit=await loadKit();this.rebuild();
+      const mood=this.landscape.mood;
+      this.character=await loadCharacter(this.library,mood,'train',{ink:1.8});this.trainRoot.add(this.character.root);this.character.setView(this.viewHeight||600);
+      const shade=new ShadowBatch();shade.add(-.35,.02,-1.2,4.0,22.6,{box:1});this.trainShade=shade.build(shadowMaterial(mood,.55));this.trainRoot.add(this.trainShade);
+      await this.landscape.whenReady();this.assetStatus.train='ready';this.announce();
+      this.cockpit=new Cockpit({library:this.library,mood,picture:'cab_train',screen:[546,776,994,930],eye:.40});this.addLiveInstruments();
+      this.tractionLever=this.cockpit.addHandle(this.kit.lever,430,902,330);this.brakeLever=this.cockpit.addHandle(this.kit.lever,1106,902,330);this.camera.add(this.cockpit.group);this.cockpit.group.visible=false;this.resize();
+      await this.cockpit.ready;this.assetStatus.cab='ready';this.announce();
+    }catch(error){for(const kind of Object.keys(this.assetStatus))if(this.assetStatus[kind]!=='ready')this.assetStatus[kind]='error';this.announce();console.error(t('無法載入 {file}',{file:'train'}),error);}
+  }
+  applyQuality(quality){if(this.quality===quality)return;const changed=!!this.quality;this.quality=quality;this.renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.6));if(this.library)this.library.low=quality==='low';if(changed&&this.kit)this.rebuild();if(this.resizeObserver)this.resize();}
+  addLiveInstruments(){this.instrumentCanvas=document.createElement('canvas');this.instrumentCanvas.width=1024;this.instrumentCanvas.height=352;this.instrumentTexture=new THREE.CanvasTexture(this.instrumentCanvas);this.instrumentTexture.colorSpace=THREE.SRGBColorSpace;this.cockpit.addScreen(this.instrumentTexture);this.instrumentLast=0;}
+  paintInstruments(){const s=this.game.getState(),ctx=this.instrumentCanvas.getContext('2d');ctx.clearRect(0,0,1024,352);const labels=['速度','動力','煞車','號誌'].map(key=>t(key)),values=[Math.abs(s.speed).toFixed(0),String(s.controls.throttle),s.pressure.toFixed(0),t({red:'停',yellow:'慢',green:'行'}[s.signal])],tone=['#0b5fb0','#e08a00','#c8402c',{red:'#c8301f',yellow:'#a86b00',green:'#12844f'}[s.signal]];ctx.textAlign='center';for(let i=0;i<4;i++){const x=132+i*253;ctx.fillStyle=['#e6f3ff','#fff3d8','#ffe9e2','#e6f8ec'][i];ctx.beginPath();ctx.roundRect(x-116,26,232,300,34);ctx.fill();ctx.fillStyle='#24416b';ctx.font='900 50px "Noto Sans TC","Microsoft JhengHei",sans-serif';ctx.fillText(labels[i],x,98,214);ctx.fillStyle=tone[i];ctx.font='900 132px "Noto Sans TC","Microsoft JhengHei",sans-serif';ctx.fillText(values[i],x,258,214);}this.instrumentTexture.needsUpdate=true;}
   point(s){const r=this.game.route;return new THREE.Vector3(Math.sin(s/200)*r.curve,Math.sin(s/140)*r.grade*140+1.0,s);}
   tangent(s){return this.point(s+1).sub(this.point(s-1)).normalize();}
   rotation(s){const t=this.tangent(s);return Math.atan2(t.x,t.z);}
-  addBox(size,pos,mat,parent=this.environment){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.copy(pos);parent.add(m);return m;}
-  makeInstances(geometry,mat,items){const mesh=new THREE.InstancedMesh(geometry,mat,items.length);const d=new THREE.Object3D();items.forEach((v,i)=>{d.position.copy(v.pos);d.rotation.set(v.rx||0,v.angle||0,0);d.scale.set(...(v.scale||[1,1,1]));d.updateMatrix();mesh.setMatrixAt(i,d.matrix);});this.environment.add(mesh);return mesh;}
   // R50: a long English station name is narrowed to fit the board (Chinese never reaches the limit).
-  drawLabel(c,text){const ctx=c.getContext('2d');ctx.fillStyle='#183e49';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f1e9cb';ctx.font='bold 44px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,80,488);}
-  label(text){const c=document.createElement('canvas');c.width=512;c.height=128;this.drawLabel(c,text);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:texture});}
+  drawLabel(c,text){const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='900 84px "Noto Sans TC","Microsoft JhengHei",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,68,488);}
+  label(text){const c=document.createElement('canvas');c.width=512;c.height=128;this.drawLabel(c,text);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2});}
   /** R50: boards keep their Chinese key and are repainted in place after a language switch. */
   signLabel(key){const material=this.label(t(key));this.signs.push({material,key});return material;}
   relabel(){this.language=getLanguage();for(const {material,key} of this.signs){this.drawLabel(material.map.image,t(key));material.map.needsUpdate=true;}}
+  /** Point beside the track, in metres. */
+  beside(s,x,y){const o=this.point(s);return o.add(new THREE.Vector3(x,0,0).applyAxisAngle(UP,this.rotation(s))).add(new THREE.Vector3(0,y,0));}
   rebuild(){
-    // Dispose only the replaced landscape; loaded GLB assets remain in memory.
-    this.environment.traverse(n=>{if(n.isMesh){n.geometry?.dispose();if(n.material?.map)n.material.map.dispose();}if(n.isSprite){n.material.map?.dispose();n.material.dispose();}});this.environment.clear();const r=this.game.route;this.scene.background=new THREE.Color(r.sky);this.scene.fog=this.game.childMode?null:new THREE.Fog(r.fog,170,780);
-    const grass=material(0x58b85b),stone=material(0x85b8cb),steel=material(0x1479b8),wood=material(0xa46b36),concrete=material(0xffefc4),trees=material(r.theme==='forest'?0x345a43:0x4d7955),leaf=material(0x608866);
-    this.addBox([2300,2,3200],new THREE.Vector3(0,-1.5,950),grass);
-    const sleepers=[],left=[],right=[],ballast=[];for(let s=-100;s<1550;s+=1.25){const p=this.point(s),angle=this.rotation(s);sleepers.push({pos:p.clone().add(new THREE.Vector3(0,-.03,0)),angle});if(s%5===0){for(const [items,offset] of [[left,-.5335],[right,.5335]]){const off=new THREE.Vector3(offset,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),angle);items.push({pos:p.clone().add(off).add(new THREE.Vector3(0,.17,2.5)),angle});}ballast.push({pos:p.clone().add(new THREE.Vector3(0,-.22,2.5)),angle});}}
-    this.makeInstances(new THREE.BoxGeometry(2.1,.17,.2),wood,sleepers);this.makeInstances(new THREE.BoxGeometry(.065,.17,5.08),steel,left);this.makeInstances(new THREE.BoxGeometry(.065,.17,5.08),steel,right);this.makeInstances(new THREE.BoxGeometry(3.4,.42,5.12),stone,ballast);
-    const shrubs=[],trunks=[],buildings=[];for(let s=-90;s<1550;s+=18){for(let side of [-1,1]){const p=this.point(s);const offset=10+Math.abs(Math.sin(s*2))*36;p.x+=side*offset;const height=5+Math.abs(Math.sin(s))*7;if(r.theme==='city'){buildings.push({pos:p.clone().add(new THREE.Vector3(0,height/2-1,0)),scale:[6+Math.abs(Math.sin(s))*8,height,7]});}else{trunks.push({pos:p.clone().add(new THREE.Vector3(0,1,0)),scale:[.4,3,.4]});shrubs.push({pos:p.clone().add(new THREE.Vector3(0,height/2+1,0)),scale:[3,height*.75,3]});}}}
-    if(!this.game.childMode){this.makeInstances(new THREE.CylinderGeometry(.5,.65,1,5),material(0x64533e),trunks);this.makeInstances(new THREE.ConeGeometry(1,1,7),trees,shrubs);}
-    if(buildings.length){this.makeInstances(new THREE.BoxGeometry(1,1,1),material(0xa4b4b7),buildings);const windows=[];buildings.forEach(v=>{for(let y=1;y<v.scale[1]-1;y+=2.8)windows.push({pos:v.pos.clone().add(new THREE.Vector3(-v.scale[0]/2-.01,y-v.scale[1]/2,0)),scale:[.04,.9,v.scale[2]*.8]});});this.makeInstances(new THREE.BoxGeometry(1,1,1),material(0x456672,.3),windows);}
-    if(r.theme==='coast'){const sea=new THREE.Mesh(new THREE.PlaneGeometry(700,3000),new THREE.MeshStandardMaterial({color:0x32b9dc,roughness:.75,metalness:0}));sea.rotation.x=-Math.PI/2;sea.position.set(-400,-.45,900);this.environment.add(sea);const waves=[];for(let z=-100;z<1400;z+=24)waves.push({pos:new THREE.Vector3(-80-Math.abs(Math.sin(z))*16,-.35,z),scale:[70,.05,.65],angle:Math.sin(z)*.08});this.makeInstances(new THREE.BoxGeometry(1,1,1),material(0xa3d5d4,.3),waves);}
-    if(!this.game.childMode){const mountains=[];for(let z=-100;z<1700;z+=100)for(let side of r.theme==='coast'?[1]:[-1,1])mountains.push({pos:new THREE.Vector3(side*(100+Math.abs(Math.sin(z))*100),20,z),scale:[90,95+Math.abs(Math.sin(z))*80,100]});this.makeInstances(new THREE.ConeGeometry(1,1,7),material(0x7b9a90),mountains);}
-    if(this.game.childMode){const loader=new THREE.TextureLoader();for(const stop of [0,...this.game.lesson.stops]){for(let i=0;i<3;i++){const texture=loader.load(assetUrl(`art/r5/passenger-${i+1}-0.png`));texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true}));sprite.position.copy(this.point(stop-8-i*3)).add(new THREE.Vector3(4,1.45,0));sprite.scale.set(1.1,1.8,1);this.environment.add(sprite);}const texture=loader.load(assetUrl('art/r8/coast-sign.png'));texture.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true}));sign.position.copy(this.point(stop)).add(new THREE.Vector3(6,3,0));sign.scale.set(2,2,1);this.environment.add(sign);}}
-    this.signalMeshes=[];this.signs=[];this.language=getLanguage();
-    this.game.lesson.signals.forEach((signal,i)=>{const p=this.point(signal.at),g=new THREE.Group();g.position.copy(p).add(new THREE.Vector3(3.1,0,0));g.rotation.y=this.rotation(signal.at);this.environment.add(g);this.addBox([.18,4.5,.18],new THREE.Vector3(0,2.1,0),steel,g);this.addBox([.68,1.9,.36],new THREE.Vector3(0,4.1,0),material(0x172c32),g);const lamps=[];for(let j=0;j<3;j++){const light=new THREE.Mesh(new THREE.CircleGeometry(.17,16),new THREE.MeshBasicMaterial({color:0x293c3c}));light.rotation.y=Math.PI;light.position.set(0,4.7-j*.58,-.19);g.add(light);lamps.push(light);}this.signalMeshes.push({signal,lamps});});
-    for(let [i,s] of [0,...this.game.lesson.stops].entries()){const p=this.point(s),g=new THREE.Group();g.position.copy(p);g.rotation.y=this.rotation(s);this.environment.add(g);this.addBox([4,1.2,76],new THREE.Vector3(4.5,.23,-14),concrete,g);this.addBox([.12,.04,76],new THREE.Vector3(2.55,.86,-14),material(0xe4c571),g);this.addBox([4.1,.24,42],new THREE.Vector3(4.5,4.8,-10),material(0x547f81),g);for(let z of [-28,8])this.addBox([.18,4,.18],new THREE.Vector3(4.6,2.7,z),steel,g);const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),this.signLabel(i===0?'起點站':this.game.route.stationNames[i-1]+'站'));sign.rotation.y=Math.PI;sign.position.set(4.5,3.7,8.2);g.add(sign);const stopSign=new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),this.signLabel('停'));stopSign.rotation.y=Math.PI;stopSign.position.set(1.95,1.55,8);g.add(stopSign);this.addBox([.9,.04,.25],new THREE.Vector3(1.5,.2,8),material(0xffd377),g);}
-    // Catenary posts create a readable vanishing point; decorative only.
-    const poles=[],cross=[];for(let s=0;s<1450;s+=35){const p=this.point(s);p.x-=3.3;poles.push({pos:p.clone().add(new THREE.Vector3(0,3.2,0))});cross.push({pos:p.clone().add(new THREE.Vector3(2.2,6.3,0)),angle:this.rotation(s)});}this.makeInstances(new THREE.BoxGeometry(.14,6.7,.14),steel,poles);this.makeInstances(new THREE.BoxGeometry(4.5,.09,.12),steel,cross);
-    this.routeId=this.game.routeId;this.lessonId=this.game.lessonId;this.childMode=this.game.childMode;
+    this.environment.traverse(n=>{if(n.isSprite)n.material.dispose();else if(n.isMesh&&n.userData.own){n.geometry.dispose();n.material.map?.dispose();n.material.dispose();}});this.environment.clear();
+    const old=this.landscape,at=s=>{const p=this.point(s);return {x:p.x,y:p.y,h:this.rotation(s)};},stops=[0,...this.game.lesson.stops];
+    this.library.begin();for(const name of ['train','cab_train','kit'])if(this.library.entries.has(name))this.library.entries.get(name).used=true;
+    this.landscape=new Corridor({library:this.library,kit:this.kit,quality:this.quality,at,start:-120,end:1560,view:this.quality==='low'?560:780,spec:railScene(this.game.route.theme,{at,stops})});this.scene.add(this.landscape.root);
+    if(this.guard.level>1)this.landscape.shorten();const mood=this.landscape.mood;for(const m of [this.character?.material,this.trainShade?.material,this.cockpit?.kit])if(m)for(const k of Object.keys(mood))if(m.uniforms[k])m.uniforms[k]=mood[k];
+    old?.dispose();this.library.release();
+    this.signalMeshes=[];this.signs=[];this.language=getLanguage();const place=(mesh,position,s)=>{mesh.position.copy(position);mesh.rotation.y=this.rotation(s)+Math.PI;mesh.userData.own=true;this.environment.add(mesh);return mesh;};
+    const props=this.landscape.materials.kit,prop=(name,s,x,y,yaw=0,scale=1)=>{const mesh=new THREE.Mesh(this.kit[name],props);mesh.position.copy(this.beside(s,x,y));mesh.rotation.y=this.rotation(s)+yaw;mesh.scale.setScalar(scale);this.environment.add(mesh);return mesh;};
+    for(const signal of this.game.lesson.signals){
+      prop('signal',signal.at,2.75,-.55);const lamps=[];
+      for(let j=0;j<3;j++){const lamp=new THREE.Group(),glow=new THREE.Mesh(new THREE.CircleGeometry(.52,24),new THREE.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),glass=new THREE.Mesh(new THREE.CircleGeometry(.2,24),new THREE.MeshBasicMaterial({color:'#24324a',toneMapped:false}));glow.position.z=.03;glass.position.z=.01;for(const m of [glow,glass]){m.userData.own=true;lamp.add(m);}lamp.position.copy(this.beside(signal.at,2.75,-.55+4.98-j*.62)).add(new THREE.Vector3(0,0,-.42).applyAxisAngle(UP,this.rotation(signal.at)));lamp.rotation.y=this.rotation(signal.at)+Math.PI;this.environment.add(lamp);lamps.push({material:glass.material,glow});}
+      this.signalMeshes.push({signal,lamps});
+    }
+    for(const [i,s] of stops.entries()){
+      const top=PLATFORM.top;prop('nameboard',s+6.2,5.4,top,Math.PI,1.05);const board=place(new THREE.Mesh(new THREE.PlaneGeometry(2.35,.58),this.signLabel(i===0?'起點站':this.game.route.stationNames[i-1]+'站')),this.beside(s+6.2,5.4,top+1.52),s+6.2);board.translateZ(.10);
+      prop('nameboard',s-34,5.4,top,Math.PI,1.05);const second=place(new THREE.Mesh(board.geometry.clone(),board.material),this.beside(s-34,5.4,top+1.52),s-34);second.translateZ(.10);second.userData.own=false;
+      prop('redsign',s+8,2.75,top,Math.PI,.86);const stop=place(new THREE.Mesh(new THREE.PlaneGeometry(1.75,.44),this.signLabel('停')),this.beside(s+8,2.75,top+1.06),s+8);stop.translateZ(.08);
+      for(let k=0;k<3;k++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.passengers[k],transparent:true,alphaTest:.25,toneMapped:false}));sprite.position.copy(this.beside(s-8-k*3.2,4.0,top+.86));sprite.scale.set(1.12,1.72,1);this.environment.add(sprite);}
+    }
+    this.routeId=this.game.routeId;this.lessonId=this.game.lessonId;this.ready=false;const current=this.landscape;current.whenReady().then(()=>{if(this.landscape===current)this.ready=true;}).catch(()=>{});
   }
-  resize(){const rect=this.canvas.parentElement.getBoundingClientRect();if(rect.width<1||rect.height<1)return;this.renderer.setSize(rect.width,rect.height,false);this.camera.aspect=rect.width/rect.height;this.camera.updateProjectionMatrix();if(this.pictureSky?.image){const ratio=this.pictureSky.image.width/this.pictureSky.image.height,aspect=this.camera.aspect;this.pictureSky.repeat.set(Math.min(1,aspect/ratio),Math.min(1,ratio/aspect));this.pictureSky.offset.set((1-this.pictureSky.repeat.x)/2,(1-this.pictureSky.repeat.y)/2);this.pictureSky.updateMatrix();}}
-  render(){if(this.routeId!==this.game.routeId||this.lessonId!==this.game.lessonId||this.childMode!==this.game.childMode)this.rebuild();if(this.language!==getLanguage())this.relabel();if(this.paintedChild!==this.game.childMode||this.paintedAssets!==this.assetStatus.train){this.paintChildTrain();this.paintedChild=this.game.childMode;this.paintedAssets=this.assetStatus.train;}const p=this.point(this.game.physics.s),yaw=this.rotation(this.game.physics.s);this.trainRoot.position.copy(p);this.trainRoot.rotation.y=yaw;
-    const driver=new THREE.Vector3(0,2.3,8).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(p);this.cabRoot.position.copy(driver);this.cabRoot.rotation.y=yaw;
-    const cab=this.view==='cab'&&!this.game.childMode;this.cabRoot.visible=cab;this.trainRoot.visible=!cab;
-    this.scene.background=this.game.childMode?this.pictureSky:new THREE.Color(this.game.route.sky);
-    if(this.tractionLever)this.tractionLever.rotation.x=this.game.controls.throttle*.08;if(this.brakeLever)this.brakeLever.rotation.x=this.game.controls.brake*.055;
-    if(performance.now()-this.instrumentLast>120){this.paintInstruments();this.instrumentLast=performance.now();}
-    const location=(cab?new THREE.Vector3(0,1.35,-1):new THREE.Vector3(-9,7,-30)).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(cab?driver:p);
-    this.camera.position.copy(location);const target=(cab?new THREE.Vector3(0,1.3,100):new THREE.Vector3(0,2,0)).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(cab?driver:p);this.camera.lookAt(target);
-    this.signalMeshes.forEach(({signal,lamps})=>{const aspect=this.game.signalAspect(signal);['red','yellow','green'].forEach((v,i)=>lamps[i].material.color.setHex(v===aspect?{red:0xff5454,yellow:0xffdb59,green:0x63ebba}[v]:0x243435));});this.renderer.render(this.scene,this.camera);
+  resize(){const rect=this.canvas.parentElement.getBoundingClientRect();if(rect.width<1||rect.height<1)return;this.viewHeight=rect.height*this.renderer.getPixelRatio();this.renderer.setSize(rect.width,rect.height,false);this.camera.aspect=rect.width/rect.height;this.camera.updateProjectionMatrix();this.character?.setView(rect.height);}
+  render(){
+    if(!this.landscape)return;if(this.routeId!==this.game.routeId||this.lessonId!==this.game.lessonId)this.rebuild();if(this.language!==getLanguage())this.relabel();
+    const s=this.game.physics.s,p=this.point(s),yaw=this.rotation(s),slope=this.tangent(s).y,now=performance.now();this.trainRoot.position.copy(p);this.trainRoot.rotation.set(-Math.asin(slope),yaw,0,'YXZ');
+    // a gentle rattle while rolling
+    const v=Math.min(1,Math.abs(this.game.physics.v)/9);if(this.character)this.character.root.position.set(Math.sin(now*.011)*.008*v,Math.abs(Math.sin(now*.009))*.018*v,0);
+    const cab=this.view==='cab'&&!this.game.childMode&&!!this.cockpit;this.trainRoot.visible=!cab&&!!this.character;if(this.cockpit)this.cockpit.group.visible=cab;
+    if(cab){
+      this.setLens(62);if(this.tractionLever)this.tractionLever.rotation.x=.5-this.game.controls.throttle*.16;if(this.brakeLever)this.brakeLever.rotation.x=.55-this.game.controls.brake*.13;
+      if(now-this.instrumentLast>120){this.paintInstruments();this.instrumentLast=now;}
+      const tilt=this.cockpit.fit(this.camera),eye=new THREE.Vector3(0,3.05,8.6).applyAxisAngle(UP,yaw).add(p),ahead=new THREE.Vector3(0,3.05+slope*60-Math.tan(tilt)*60,68.6).applyAxisAngle(UP,yaw).add(p);this.camera.position.copy(eye);this.camera.lookAt(ahead);
+    }else{
+      // Behind and above, so the sea side, the track ahead and the whole train are all in the picture.
+      const wide=Math.min(1,Math.max(0,(this.camera.aspect-.8)/1.2));this.setLens(58-wide*12);
+      const eye=new THREE.Vector3(-4.6-wide*1.6,6.9-wide*.7,-23.5+wide*1.5),look=new THREE.Vector3(-1.2-wide*2.6,1.9+wide*.5,16);
+      this.camera.position.copy(eye.applyAxisAngle(UP,yaw).add(p));this.camera.lookAt(look.applyAxisAngle(UP,yaw).add(p));
+    }
+    this.camera.updateMatrixWorld();this.landscape.update(s,now*.001,this.camera);
+    for(const {signal,lamps} of this.signalMeshes){const aspect=this.game.signalAspect(signal);['red','yellow','green'].forEach((name,i)=>{const on=name===aspect;lamps[i].material.color.set(on?LAMP[name]:'#22304a');lamps[i].glow.visible=on;if(on)lamps[i].glow.material.color.set(LAMP[name]);});}
+    this.renderer.render(this.scene,this.camera);if(!this.game.paused)this.guard.tick(now);
   }
+  stepDown(level){this.renderer.setPixelRatio(1);if(level>1)this.landscape?.shorten();this.resize();}
+  setLens(fov){if(Math.abs(this.camera.fov-fov)>.01){this.camera.fov=fov;this.camera.updateProjectionMatrix();}}
+  paintBytes(){return this.library.bytes();}
 }

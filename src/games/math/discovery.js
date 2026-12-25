@@ -29,10 +29,10 @@ const MOSAIC_TEMPLATES = [
   { id: "mountain", name: "小山峰", grids: ["030/131/111", "0030/0310/1311/1111", "00300/03130/13111/11111/22222"] },
 ];
 export const DIFFERENCE_THEMES = [
-  { id: "city", name: "城市車站", sky: "#e4eef0", ground: "#dfd8c6", distant: "#c1d3cf" },
-  { id: "forest", name: "森林小站", sky: "#edf2db", ground: "#d9e6c2", distant: "#afc6a0" },
-  { id: "seaside", name: "海邊月台", sky: "#e3f1f4", ground: "#d2e8e8", distant: "#9ecad5" },
-  { id: "mountain", name: "山谷車站", sky: "#edf0f8", ground: "#dddccc", distant: "#bdc9c4" },
+  { id: "city", name: "城市車站" },
+  { id: "forest", name: "森林小站" },
+  { id: "seaside", name: "海邊月台" },
+  { id: "mountain", name: "山谷車站" },
 ];
 const OBJECT_KINDS = ["roof", "flag", "tree", "engine", "carriage", "caboose", "bench", "signal", "flower"];
 const OBJECT_COLORS = ["orange", "orange", "green", "blue", "blue", "blue", "orange", "green", "orange"];
@@ -80,7 +80,7 @@ export function createDifferencesQuestion({ level, rng = Math.random }) {
     game: "differences", level, columns: 3, rows: 3, sceneTheme: theme.id,
     itemsLeft, itemsRight, differences, answer: differences.length,
     prompt: zh("比較兩幅{name}圖，找出 {n} 處不同。", { name: theme.name, n: differences.length }),
-    hint: "看看形狀、方向和數量，找到不同就點右圖。一次比較一區就好。",
+    hint: "看看形狀和數量，找到不一樣的就點第二張圖。一次比一個地方就好。",
   };
 }
 export function newDiscoveryState(q) {
@@ -121,62 +121,14 @@ const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 function paintMetadata(id) {
   return MOSAIC_PALETTE.find((color) => color.id === id) || { id: "empty", name: "空白", symbol: "", color: "#fffdf5" };
 }
-function sceneBackdrop(theme, index) {
-  const row = Math.floor(index / 3);
-  if (row === 0) {
-    const distant = theme.id === "city"
-      ? '<path d="M0 80V58h20V43h18v37h13V54h26v26h13V48h30v32Z"/>'
-      : theme.id === "forest" ? '<path d="m0 80 20-29 21 29 21-38 24 38 18-24 16 24Z"/>'
-        : theme.id === "mountain" ? '<path d="m0 80 34-31 25 21 28-35 33 45Z"/>'
-          : '<path d="M0 77q15-9 30 0t30 0 30 0 30 0v13H0Z"/>';
-    return `<rect width="120" height="90" fill="${theme.sky}"/><g fill="${theme.distant}">${distant}</g>`;
-  }
-  const base = `<rect width="120" height="90" fill="${row === 1 ? theme.sky : theme.ground}"/>`;
-  return row === 1 ? `${base}<path d="M0 72h120v18H0Z" fill="${theme.ground}"/><path d="M0 76h120m-120 8h120" stroke="#718477" stroke-width="3"/>`
-    : `${base}<path d="M0 81h120" stroke="#b8bd9b" stroke-width="3"/>`;
-}
+// R54：兩張圖都是同一張手繪車站底圖，上面放九個小物件。每種物件有兩款，差在形狀、數量或裝的東西，
+// 不靠顏色深淺，縮到手機大小也看得出來。圖在 art/r54/diff-*.webp。
 function objectDrawing(item = {}) {
-  const variant = item.variant === 1, accent = paintMetadata(item.accent).color;
-  let art;
-  switch (item.kind) {
-    case "roof":
-      art = `<rect x="27" y="43" width="66" height="40" rx="3" fill="#fff5d8"/><path d="${variant ? "M21 45V30h78v15Z" : "m19 44 41-28 41 28Z"}" fill="${accent}"/><rect x="53" y="57" width="14" height="26" fill="#5e898a"/><rect x="35" y="53" width="11" height="12" fill="#a1cad4"/><rect x="74" y="53" width="11" height="12" fill="#a1cad4"/>`;
-      break;
-    case "flag":
-      art = `<path d="M37 16v66M22 82h31" stroke-width="4"/><path d="${variant ? "m40 18 43 19-43 19Z" : "M40 18h43v37H40Z"}" fill="${accent}"/>`;
-      break;
-    case "tree":
-      art = `<path d="M60 53v31" stroke="#826743" stroke-width="9"/>${variant ? `<circle cx="60" cy="37" r="27" fill="${accent}"/>` : `<path d="m60 11 27 34H77l15 18H28l15-18H33Z" fill="${accent}"/>`}`;
-      break;
-    case "engine":
-      art = `<g${variant ? ' transform="translate(120 0) scale(-1 1)"' : ""}><path d="M12 57 28 31h35V20h39v50H12Z" fill="${accent}"/><rect x="69" y="28" width="23" height="20" rx="3" fill="#fff5d8"/><path d="M23 43h26v13H15Z" fill="#fff5d8"/><path d="M13 58h88v11H13Z" fill="#e1b86f"/><circle cx="33" cy="70" r="9" fill="#395d57"/><circle cx="84" cy="70" r="9" fill="#395d57"/></g>`;
-      break;
-    case "carriage": {
-      const windows = variant ? [20, 50, 80] : [29, 69];
-      art = `<rect x="6" y="29" width="108" height="39" rx="4" fill="${accent}"/><path d="M5 27h110" stroke-width="5"/><path d="M6 57h108" stroke="#e1b86f" stroke-width="5"/>${windows.map((x) => `<rect x="${x}" y="35" width="20" height="17" rx="2" fill="#fff5d8"/>`).join("")}<circle cx="27" cy="70" r="8" fill="#395d57"/><circle cx="93" cy="70" r="8" fill="#395d57"/>`;
-      break;
-    }
-    case "caboose":
-      art = `<path d="M7 29h81l18 18v21H7Z" fill="${accent}"/><path d="M7 26h${variant ? "56v-9h26v9h18" : "91"}" stroke-width="5"/><rect x="19" y="36" width="22" height="17" rx="2" fill="#fff5d8"/><rect x="53" y="36" width="22" height="17" rx="2" fill="#fff5d8"/><path d="M7 59h98" stroke="#e1b86f" stroke-width="5"/><circle cx="26" cy="70" r="8" fill="#395d57"/><circle cx="89" cy="70" r="8" fill="#395d57"/>`;
-      break;
-    case "bench":
-      art = `<path d="M31 61v19m58-19v19" stroke-width="5"/><rect x="23" y="51" width="74" height="13" rx="3" fill="${accent}"/>${variant ? `<rect x="28" y="27" width="64" height="15" rx="3" fill="${accent}"/><path d="M34 41v12m52-12v12"/>` : ""}`;
-      break;
-    case "signal":
-      art = `<path d="M60 64v20M47 84h26" stroke-width="5"/><rect x="43" y="15" width="34" height="51" rx="9" fill="#486e62"/>${variant ? `<circle cx="60" cy="29" r="8" fill="${accent}"/><circle cx="60" cy="51" r="8" fill="${accent}"/>` : `<circle cx="60" cy="40" r="12" fill="${accent}"/>`}`;
-      break;
-    case "flower":
-      art = `<path d="M60 46v35m0-11L43 57m17 6 17-12" stroke="#71926d" stroke-width="4"/><g fill="${accent}">${variant ? '<circle cx="60" cy="24" r="12"/><circle cx="60" cy="52" r="12"/><circle cx="46" cy="38" r="12"/><circle cx="74" cy="38" r="12"/>' : '<circle cx="60" cy="23" r="13"/><circle cx="46" cy="46" r="13"/><circle cx="74" cy="46" r="13"/>'}</g><circle cx="60" cy="38" r="10" fill="#fff5d8"/>`;
-      break;
-    default: art = '<rect x="32" y="22" width="56" height="54" rx="9" fill="#fff5d8"/>';
-  }
-  return `<g fill="none" stroke="#365e53" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${art}</g>`;
-}
-function sceneCell(item, index, theme) {
-  return `${sceneBackdrop(theme, index)}${objectDrawing(item)}`;
+  const at = Math.max(0, OBJECT_KINDS.indexOf(item.kind));
+  return `<i class="difference-object" style="--dx:${at * 12.5}%;--dy:${item.variant === 1 ? 100 : 0}%" aria-hidden="true"></i>`;
 }
 function referenceScene(q, theme) {
-  return `<svg class="difference-reference-art" viewBox="0 0 360 270" aria-hidden="true" focusable="false">${q.itemsLeft.slice(0, 9).map((item, index) => `<g transform="translate(${(index % 3) * 120} ${Math.floor(index / 3) * 90})">${sceneCell(item, index, theme)}</g>`).join("")}</svg>`;
+  return `<div class="difference-scene theme-${theme.id}">${q.itemsLeft.slice(0, 9).map(item => `<span class="difference-spot">${objectDrawing(item)}</span>`).join("")}</div>`;
 }
 export function discoveryScene(q, trip = {}, { esc = escapeHTML } = {}) {
   const state = trip.discovery || newDiscoveryState(q), solved = Boolean(trip.solved);
@@ -191,7 +143,7 @@ export function discoveryScene(q, trip = {}, { esc = escapeHTML } = {}) {
     const theme = DIFFERENCE_THEMES.find((item) => item.id === q.sceneTheme) || DIFFERENCE_THEMES[0];
     const found = state.differencesFound instanceof Set ? state.differencesFound : new Set();
     const goal = DIFFERENCE_COUNTS[q.level] || 3;
-    return `<div class="discovery-stage differences-stage"><div class="differences-progress" role="status" aria-live="polite">${t("已找到 {open}{found}／{goal}{close} 處", { open: "<strong>", found: found.size, goal, close: "</strong>" })}</div><div class="difference-compare"><figure class="difference-reference"><div class="difference-reference-picture" role="img" aria-label="${esc(t("左圖，作為比較參考"))}">${referenceScene(q, theme)}</div><figcaption><strong>${t("左圖 · 看看原樣")}</strong><span>${t("比一比形狀，再點右圖。")}</span></figcaption></figure><div class="difference-right"><strong class="difference-right-label">${t("右圖 · 點不同的地方")}</strong><div class="difference-grid" role="group" aria-label="${esc(t("右圖，分成九個區域"))}">${q.itemsRight.slice(0, 9).map((item, index) => `<button type="button" class="difference-cell ${found.has(index) ? "difference-found" : ""}" data-difference-cell="${index}" aria-label="${esc(t(found.has(index) ? "右圖第 {n} 區，已找到" : "右圖第 {n} 區", { n: index + 1 }))}" ${solved || found.has(index) ? "disabled" : ""}><svg viewBox="0 0 120 90" aria-hidden="true" focusable="false">${sceneCell(item, index, theme)}</svg>${found.has(index) ? '<span class="difference-check" aria-hidden="true">✓</span>' : ""}</button>`).join("")}</div></div></div><p class="discovery-help">${esc(tx(q.hint))}</p></div>`;
+    return `<div class="discovery-stage differences-stage"><div class="differences-progress" role="status" aria-live="polite">${t("已找到 {open}{found}／{goal}{close} 處", { open: "<strong>", found: found.size, goal, close: "</strong>" })}</div><div class="difference-compare"><figure class="difference-reference"><div class="difference-frame" role="img" aria-label="${esc(t("第一張圖，用來比一比"))}">${referenceScene(q, theme)}</div><figcaption aria-hidden="true">1</figcaption></figure><div class="difference-right"><div class="difference-frame"><div class="difference-scene difference-grid theme-${theme.id}" role="group" aria-label="${esc(t("第二張圖，分成九個區域"))}">${q.itemsRight.slice(0, 9).map((item, index) => `<button type="button" class="difference-cell ${found.has(index) ? "difference-found" : ""}" data-difference-cell="${index}" aria-label="${esc(t(found.has(index) ? "第二張圖第 {n} 區，已找到" : "第二張圖第 {n} 區", { n: index + 1 }))}" ${solved || found.has(index) ? "disabled" : ""}>${objectDrawing(item)}${found.has(index) ? '<span class="difference-check" aria-hidden="true">✓</span>' : ""}</button>`).join("")}</div></div><strong class="difference-right-label" aria-hidden="true">2</strong></div></div><p class="discovery-help">${esc(tx(q.hint))}</p></div>`;
   }
   return "";
 }

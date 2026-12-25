@@ -15,6 +15,8 @@ import { celebrate } from '../../shared/celebrate.js';
 import { addStars, recordBest, starRating } from '../../shared/rewards.js';
 import { requestedJourney } from '../../shared/journeys.js';
 import { journeyResult } from '../../shared/passport.js';
+import { coach as playCoach, stopCoach } from '../../shared/coach.js';
+import { isNativeBuild, speakNative, stopNativeSpeech } from '../../shared/native.js';
 import { appUrl } from '../../shared/paths.js';
 import {roadSpeedDisplay} from '../../shared/child-display.js';
 import { t, setText, setAttr, bindLocalized, onLanguageChange } from '../../shared/i18n.js';
@@ -130,6 +132,15 @@ function queueChange(fn) {
 const minimap = $('#minimap').getContext('2d');
 const finishFlag=new Image();finishFlag.src=appUrl('art/r7/finish-flag.png');
 let coachRewardUntil=0;
+// 幼兒模式開車時，阿路把「前面往左彎」唸出來，不識字的孩子也知道要往哪邊轉。同一句隔一段時間才會再唸。
+let said = '', sayAfter = 0, wasRunning = false;
+function say(key) {
+  if (!key) { said = ''; return; }
+  const now = performance.now();
+  if (muted || !readSettings().childMode || key === said || now < sayAfter) return;
+  said = key; sayAfter = now + 4500;
+  void speakNative(t(key), { rate: .9, chime: false });
+}
 let routePoints = [];
 let routeMap;
 function drawMinimap(progress) {
@@ -157,7 +168,7 @@ function updateHUD(state) {
   updateInput();
   $('#speed').textContent = String(Math.round(state.speed || 0)).padStart(3, '0');
   const steps=$('.speed-steps');if(steps){const {bars,label}=roadSpeedDisplay(state.speed);steps.setAttribute('aria-valuenow',bars);steps.setAttribute('aria-valuetext',t('{label}，速度 {n} 格',{label,n:bars}));steps.querySelector('span').textContent=label;steps.querySelectorAll('i').forEach((e,i)=>e.classList.toggle('lit',i<bars));}
-  const coach=$('.drive-coach');if(coach){const bend=roadHeading((state.distance||0)+55,mapId)-roadHeading(state.distance||0,mapId);const pose=performance.now()<coachRewardUntil?'reward':Math.abs(bend)>.018?'turn':'straight';const left=pose==='turn'&&bend>0;if(coach.dataset.pose!==pose){coach.dataset.pose=pose;coach.querySelector('img').src=appUrl(`art/r8/coach-safe-window.png`);}game.setCoachPose(pose,left);coach.classList.toggle('turn-left',left);coach.querySelector('span').textContent=t(pose==='reward'?'星星收好了！':pose==='turn'?(left?'前面往左彎':'前面往右彎'):'沿著海岸慢慢開');coach.querySelector('img').alt=t(pose==='reward'?'副駕阿路舉起剛找到的星星':pose==='turn'?(left?'副駕阿路舉左彎牌指路':'副駕阿路舉右彎牌指路'):'副駕阿路繫好安全帶舉直行牌');}
+  const coach=$('.drive-coach');if(coach){const bend=roadHeading((state.distance||0)+55,mapId)-roadHeading(state.distance||0,mapId);const pose=performance.now()<coachRewardUntil?'reward':Math.abs(bend)>.018?'turn':'straight';const left=pose==='turn'&&bend>0;if(coach.dataset.pose!==pose){coach.dataset.pose=pose;coach.querySelector('img').src=appUrl(`art/r8/coach-safe-window.png`);}game.setCoachPose(pose,left);coach.classList.toggle('turn-left',left);if(state.phase==='running')say(state.offRoad?'回到路面，繼續前進':pose==='turn'?(left?'前面往左彎':'前面往右彎'):'');else if(wasRunning){void stopNativeSpeech();stopCoach();}wasRunning=state.phase==='running';coach.querySelector('span').textContent=t(pose==='reward'?'星星收好了！':pose==='turn'?(left?'前面往左彎':'前面往右彎'):mapId==='taipei'?'夜市人多，慢慢開':mapId==='alishan'?'沿著山路慢慢開':'沿著海岸慢慢開');coach.querySelector('img').alt=t(pose==='reward'?'副駕阿路舉起剛找到的星星':pose==='turn'?(left?'副駕阿路舉左彎牌指路':'副駕阿路舉右彎牌指路'):'副駕阿路繫好安全帶舉直行牌');}
   if(coach)coach.querySelector('img').alt=t('阿路教練坐在閉合車窗內，繫好安全帶；{cue}',{cue:coach.querySelector('span').textContent});
   $('#gear').textContent = state.speed < 1 ? 'N' : Math.min(6, 1 + Math.floor(state.speed / 34));
   $('#boost-bar').style.width = `${Math.max(0, state.boost ?? 1) * 100}%`;
@@ -232,7 +243,7 @@ function syncDrivingText() {
   $('#drive-guide').textContent = journey ? t('{name}：{tip}', { name: t(journey.name), tip: t(journey.tip) }) : t('按住右下油門前進；左下按鈕轉向。也可點「自動油門」。');
 }
 
-function start() { if (!ready || busy) return; if(readSettings().childMode)mode='cruise'; releaseInput(); showDriving(); game.start(mode, {distance:journey?.distance}); }
+function start() { if (!ready || busy) return; if(readSettings().childMode)mode='cruise'; releaseInput(); showDriving(); game.start(mode, {distance:journey?.distance}); said=''; sayAfter=performance.now()+7000; if(isNativeBuild())playCoach('car'); }
 function returnToMenu() {
   releaseInput(); journey=null; game.returnToMenu();
   document.body.classList.remove('driving');

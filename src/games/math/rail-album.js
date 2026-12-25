@@ -3,7 +3,7 @@ import {coach,stopCoach} from '../../shared/coach.js';
 import data from './data/trains.json';
 import { appUrl } from '../../shared/paths.js';
 import { getLanguage } from '../../shared/i18n.js';
-import { registerNativeOverlay, speakNative, stopNativeSpeech } from '../../shared/native.js';
+import { speakNative, stopNativeSpeech } from '../../shared/native.js';
 import { readSettings } from '../../shared/settings.js';
 import { progressStorage } from '../../shared/student-save.js';
 import { playChime } from '../../shared/celebrate.js';
@@ -18,13 +18,13 @@ function button(label,click) {
 }
 function realPhoto(t) {
   const photo=t.referencePhoto;
-  if(photo?.status!=='verified')return el('div','rail-missing',text('實車照待確認','Photo pending'));
+  if(photo?.status!=='verified')return el('div','rail-missing',text('還沒有照片','No photo yet'));
   const img=el('img','rail-photo');img.src=appUrl('art/trains/'+photo.path.split('/').pop());
-  img.alt=photo.description;img.loading='lazy';img.decoding='async';
+  img.alt=text(title(t)+'的照片','Photo: '+title(t));img.loading='lazy';img.decoding='async';
   img.onerror=()=>img.replaceWith(el('span','rail-missing',text('照片未載入','No photo')));
   return img;
 }
-const title=t=>t.displayCardLabel||t.cardLabel||t.name;
+const title=t=>t.title||t.displayCardLabel||t.cardLabel||t.name;
 function load(){
   try{const d=JSON.parse(progressStorage.getItem(key)||'{}');return {stars:new Set((Array.isArray(d.stars)?d.stars:[]).filter(k=>byId.has(k))),seen:new Set((Array.isArray(d.seen)?d.seen:[]).filter(k=>byId.has(k)))};}catch{return {stars:new Set(),seen:new Set()};}
 }
@@ -34,7 +34,6 @@ export function createAlbum() {
   const save=()=>{try{progressStorage.setItem(key,JSON.stringify({seen:[...shelf.seen],stars:[...shelf.stars]}));}catch{/* session keeps working */}};
   const stop=()=>{stopCoach();void stopNativeSpeech()};
   const dismiss=()=>current?grid():dlg.close();
-  registerNativeOverlay({isOpen:()=>dlg.open,close:dismiss});
   dlg.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
   dlg.addEventListener('close',()=>{stop();returnTo?.focus({preventScroll:true});});
   function header(label){
@@ -69,7 +68,7 @@ export function createAlbum() {
     stop();current=t.id;shelf.seen.add(t.id);save();
     const back=header(title(t)),pane=el('div','rail-detail'),paper=el('article','rail-notes');
     const index=chapter.indexOf(t),photo=t.referencePhoto;
-    const intro=t.displayIntro||t.intro,fact=t.displayFact||t.fact,note=t.displayNote||t.note;
+    const intro=t.displayIntro||t.intro,fact=t.displayFact||t.fact,note=t.displayNote;
     const listen=button(text('▶ 聽介紹','▶ Listen in Chinese'),()=>{
       if(readSettings().muted)return;
       coach('rail/'+t.id,true,()=>{
@@ -88,9 +87,8 @@ export function createAlbum() {
     paper.append(controls,el('b','',t.operator+' · '+(t.displayModel||t.model)),el('p','',intro),el('p','',fact));
     if(note)paper.append(el('p','',note));
     if(photo?.status==='verified'){
-      paper.append(el('p','rail-caption',photo.description));
       const credit=el('details','rail-credits');
-      credit.append(el('summary','',text('照片與資料來源','Credits')),el('p','',[photo.fileTitle,photo.author,photo.licenseName,photo.licenseUrl,photo.sourceUrl,photo.modifications,...(t.sources||[])].filter(Boolean).join('\n')));
+      credit.append(el('summary','',text('照片與資料來源','Credits')),el('p','',[photo.description,photo.fileTitle,photo.author,photo.licenseName,photo.licenseUrl,photo.sourceUrl,photo.modifications,...(t.sources||[])].filter(Boolean).join('\n')));
       paper.append(credit);
     }
     pane.append(realPhoto(t),paper);

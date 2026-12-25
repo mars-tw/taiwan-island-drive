@@ -19,14 +19,6 @@ import {
   pickSouvenir,
   SOUVENIRS,
 } from "../../src/games/math/adventure.js";
-import {
-  STORY_DURATION,
-  newStoryState,
-  storyProgress,
-  storyChapter,
-  advanceStory,
-  goToChapter,
-} from "../../src/games/math/story-model.js";
 const { trains } = JSON.parse(
   readFileSync(new URL("../../src/games/math/data/trains.json", import.meta.url), "utf8"),
 );
@@ -159,27 +151,6 @@ test("treasure has exactly the requested targets and distinct distractors", () =
       );
       assert.equal(isCorrect(q, found.size), true);
     }
-});
-test("story advances gently, pauses, ends once and supports manual reading", () => {
-  let state = newStoryState();
-  assert.equal(storyChapter(state), 0);
-  state = advanceStory(state, 12000);
-  assert.equal(storyChapter(state), 1);
-  const paused = { ...state, playing: false };
-  assert.equal(advanceStory(paused, 60000), paused);
-  assert.equal(advanceStory(state, -1), state);
-  assert.equal(advanceStory(state, NaN), state);
-  state = advanceStory(state, 60000);
-  assert.equal(state.elapsed, STORY_DURATION);
-  assert.equal(state.playing, false);
-  assert.equal(storyProgress(state), 1);
-  assert.equal(storyChapter(state), 3);
-  for (let i = 0; i < 4; i++) {
-    const chapter = goToChapter(state, i);
-    assert.equal(storyChapter(chapter), i);
-    assert.equal(chapter.playing, false);
-  }
-  assert.equal(goToChapter(state, 4), state);
 });
 test("old passports migrate safely; souvenirs are valid and avoid duplicates until complete", () => {
   const progress = readProgress({

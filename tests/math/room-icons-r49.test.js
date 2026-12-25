@@ -97,14 +97,16 @@ test('R49 card and hint text is one step bigger, and the R48 landscape two-row g
 });
 
 test('R49 the switch-platform trains are drawn from above in both orientations', () => {
-  const shell = read('src/games/puzzles/rail-shell.js'), art = read('src/games/puzzles/rail-art.js'), ui = read('src/games/puzzles/switch-platform-ui.js');
-  assert.match(shell, /trainTop: 'art\/r49\/train-top\.webp'/);
-  const info = webpInfo(publicFile('art/r49/train-top.webp'));
-  assert.ok(info.alpha, 'train-top.webp keeps its transparent background');
-  assert.ok(info.bytes <= 40 * 1024, `train-top.webp is ${info.bytes} bytes`);
+  // R54：每種顏色有自己的俯視列車（art/r54/top-*.webp），不再把同一張圖用濾鏡轉色。
+  const art = read('src/games/puzzles/rail-art.js'), ui = read('src/games/puzzles/switch-platform-ui.js');
   const [, h, w] = art.match(/TRAIN_TOP_RATIO = (\d+) \/ (\d+);/).map(Number);
-  assert.deepEqual([w, h], [info.w, info.h], 'ratio constant matches the file');
-  assert.match(art, /if \(view === 'top'\)/);
+  for (const color of ['blue', 'green', 'purple', 'red', 'orange']) {
+    const info = webpInfo(publicFile(`art/r54/top-${color}.webp`));
+    assert.ok(info.alpha, `top-${color}.webp keeps its transparent background`);
+    assert.ok(info.bytes <= 40 * 1024, `top-${color}.webp is ${info.bytes} bytes`);
+    assert.ok(Math.abs(info.h / info.w - h / w) < 0.02, `${color}: ratio constant matches the file`);
+  }
+  assert.match(art, /top \? 'top' : 'side'/);
   assert.match(ui, /const VIEW = 'top';/);
   assert.equal((ui.match(/drawTrain\(svg, \{[^}]*view: VIEW \}\)/g) || []).length, 2, 'parked and waiting trains both use the top view');
 });

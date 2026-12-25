@@ -27,9 +27,6 @@ const recipe = [
   { path: wordmark, generatedSource: 'exec-d7fa7524-ea6f-4354-bb65-3653b8f83433.png', method: 'unchanged_generated_original' },
   { path: 'store/assets/app-store-icon-v2-1024.png', source: logo, size: 1024, method: 'technical_resize_lanczos3_rgb' },
   { path: 'store/assets/google-play-icon-v2-512.png', source: logo, size: 512, method: 'technical_resize_lanczos3_rgb' },
-  { path: 'public/branding/icon-v2-192.png', source: logo, size: 192, method: 'technical_resize_lanczos3_rgb' },
-  { path: 'public/branding/icon-v2-512.png', source: logo, size: 512, method: 'technical_resize_lanczos3_rgb' },
-  { path: 'public/branding/wordmark-v2.png', source: wordmark, method: 'unchanged_copy_alpha_preserved' }
 ];
 const assets = [];
 for (const record of recipe) {

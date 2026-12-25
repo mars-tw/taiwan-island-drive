@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n.js';
 
 export const NUMBER_TRIPS = Object.freeze({
   'ticket-sum': {
-    name: '車票加一加', icon: '＋', art: 'art/r6/ticket.png',
+    name: '車票加一加', icon: '＋', art: 'art/r54/ticket-card.webp',
     description: '把兩疊車票合起來數。', prompt: '兩邊一共有幾張票？',
     action: '把兩邊的票一起數。', help: '先數左邊，再接著數右邊。',
     hint: '從左邊的張數開始，右邊每張多數一下。',

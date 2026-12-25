@@ -6,6 +6,7 @@
 // display time with t()/tx(). Chinese output is unchanged.
 import { t } from "../../shared/i18n.js";
 import { tx } from "./room-text.js";
+import { kit, arrow, hedges } from "./room-art.js";
 
 const COLORS = [
   { id: "red", name: "紅色", paint: "#c84f45" },
@@ -178,15 +179,14 @@ export function moveMaze(q, state, direction) {
   };
 }
 
-function luggageSymbol(colorId, shapeId) {
-  const paint = COLORS.find((color) => color.id === colorId)?.paint || "#526c61";
-  const drawing = {
-    circle: '<circle cx="30" cy="30" r="19"/>',
-    square: '<rect x="12" y="12" width="36" height="36" rx="4"/>',
-    triangle: '<path d="M30 9 51 48H9Z"/>',
-    diamond: '<path d="M30 6 53 30 30 54 7 30Z"/>',
-  }[shapeId] || '<rect x="9" y="14" width="42" height="34" rx="7"/><path d="M22 14V9h16v5" fill="none"/>';
-  return `<svg class="luggage-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="${paint}" stroke="#304d43" stroke-width="2">${drawing}</g></svg>`;
+// R54：每種顏色是一款不同的行李，正面白圈裡貼著形狀；籃子也照顏色畫，只看形狀的題目用原色藤籃。
+const COLOR_IDS = COLORS.map((color) => color.id), SHAPE_IDS = SHAPES.map((shape) => shape.id);
+// 每款行李正面白圈的中心（佔圖格的百分比），形狀要剛好貼在圈裡。
+const PATCH = { red: [45.3, 56.2], blue: [45.8, 58.6], green: [46.4, 58.9], yellow: [42.7, 62.2], purple: [45.1, 60.2], orange: [46.1, 61.5] };
+function luggageSymbol(colorId, shapeId, bin = false) {
+  const color = COLOR_IDS.includes(colorId) ? colorId : null, shape = SHAPE_IDS.includes(shapeId) ? shapeId : null;
+  const [x, y] = PATCH[color || "blue"];
+  return `<span class="luggage-symbol ${bin ? "is-bin" : ""}"${bin ? "" : ` style="--px:${x}%;--py:${y}%"`}>${kit(bin ? `bin-${color || "plain"}` : `bag-${color || "blue"}`)}${shape ? kit(`ink-${shape}`, "luggage-shape") : ""}</span>`;
 }
 function luggageItem(q, state, index, solved, esc) {
   const item = q.items[index], selected = state.luggageSelected === index;
@@ -199,10 +199,10 @@ export function explorerScene(q, trip, { esc }) {
   const state = trip.explorer, solved = Boolean(trip.solved);
   if (q.game === "luggage") {
     const waiting = q.items.flatMap((_, index) => state.luggageAssignments[index] === null ? [index] : []);
-    return `<div class="explorer-stage luggage-stage"><p class="explorer-instruction">${t("先點一件行李，再點籃子。籃子裡的行李也能點一下搬回來。")}</p><div class="luggage-rack" role="group" aria-label="${esc(t("等待分類的行李"))}">${waiting.map((index) => luggageItem(q, state, index, solved, esc)).join("") || `<p class="luggage-empty">${t("行李都放好了，再確認一次。")}</p>`}</div><p class="luggage-selection" role="status">${state.luggageSelected === null ? t("選一件行李，看看籃子的標示。") : t("拿好了{color}{shape}行李，想放在哪個籃子？", { color: esc(tx(q.items[state.luggageSelected].colorName)), shape: esc(tx(q.items[state.luggageSelected].shapeName)) })}</p><div class="luggage-bins">${q.bins.map((bin) => `<div class="luggage-bin"><button class="luggage-bin-label" data-luggage-bin="${esc(bin.id)}" ${solved || state.luggageSelected === null ? "disabled" : ""} aria-label="${esc(t("放入{label}籃子", { label: tx(bin.label) }))}">${luggageSymbol(bin.color, bin.shape)}<strong>${esc(tx(bin.label))}</strong><span>${t(state.luggageSelected === null ? "先選行李" : "放進這裡 ↓")}</span></button><div class="luggage-bin-items" role="group" aria-label="${esc(t("{label}籃子中的行李", { label: tx(bin.label) }))}">${q.items.flatMap((_, index) => state.luggageAssignments[index] === bin.id ? [luggageItem(q, state, index, solved, esc)] : []).join("") || `<span class="luggage-empty">${t("還沒放行李")}</span>`}</div></div>`).join("")}</div><div class="explorer-actions"><button id="luggage-reset" class="text-btn" ${solved ? "disabled" : ""}>${t("全部搬回來")}</button><button id="luggage-submit" class="primary-btn" ${solved || waiting.length ? "disabled" : ""}>${t("分好了，看看結果 ✓")}</button></div></div>`;
+    return `<div class="explorer-stage luggage-stage"><p class="explorer-instruction">${t("先點一件行李，再點籃子。籃子裡的行李也能點一下搬回來。")}</p><div class="luggage-rack" role="group" aria-label="${esc(t("等待分類的行李"))}">${waiting.map((index) => luggageItem(q, state, index, solved, esc)).join("") || `<p class="luggage-empty">${t("行李都放好了，再確認一次。")}</p>`}</div><p class="luggage-selection" role="status">${state.luggageSelected === null ? t("選一件行李，看看籃子的標示。") : t("拿好了{color}{shape}行李，想放在哪個籃子？", { color: esc(tx(q.items[state.luggageSelected].colorName)), shape: esc(tx(q.items[state.luggageSelected].shapeName)) })}</p><div class="luggage-bins">${q.bins.map((bin) => `<div class="luggage-bin"><button class="luggage-bin-label" data-luggage-bin="${esc(bin.id)}" ${solved || state.luggageSelected === null ? "disabled" : ""} aria-label="${esc(t("放入{label}籃子", { label: tx(bin.label) }))}">${luggageSymbol(bin.color, bin.shape, true)}<strong>${esc(tx(bin.label))}</strong><span>${t(state.luggageSelected === null ? "先選行李" : "放進這裡 ↓")}</span></button><div class="luggage-bin-items" role="group" aria-label="${esc(t("{label}籃子中的行李", { label: tx(bin.label) }))}">${q.items.flatMap((_, index) => state.luggageAssignments[index] === bin.id ? [luggageItem(q, state, index, solved, esc)] : []).join("") || `<span class="luggage-empty">${t("還沒放行李")}</span>`}</div></div>`).join("")}</div><div class="explorer-actions"><button id="luggage-reset" class="text-btn" ${solved ? "disabled" : ""}>${t("全部搬回來")}</button><button id="luggage-submit" class="primary-btn" ${solved || waiting.length ? "disabled" : ""}>${t("分好了，看看結果 ✓")}</button></div></div>`;
   }
   if (q.game === "maze") {
-    return `<div class="explorer-stage maze-stage"><p class="explorer-instruction">${t("按方向鈕，或用鍵盤方向鍵，帶列車走到「站」。")}</p><div id="maze-board" class="maze-board" role="grid" tabindex="0" aria-label="${esc(t("車站迷宮，目前列車在第 {row} 排、第 {col} 格", { row: Math.floor(state.mazePosition / q.columns) + 1, col: state.mazePosition % q.columns + 1 }))}" style="--maze-columns:${q.columns}">${q.walls.map((walls, index) => `<div class="maze-cell ${Object.entries(MAZE_DIRECTIONS).filter(([, direction]) => walls & direction.bit).map(([name]) => `wall-${name}`).join(" ")} ${index === state.mazePosition ? "maze-current" : ""}" role="gridcell" aria-label="${esc(t(mazeCellLabel(index === state.mazePosition, index === q.finish), { row: Math.floor(index / q.columns) + 1, col: index % q.columns + 1 }))}">${index === state.mazePosition ? '<span class="maze-train" aria-hidden="true">🚆</span>' : ""}${index === q.finish ? `<span class="maze-station" aria-hidden="true">${t("站")}</span>` : ""}${index === q.start && index !== state.mazePosition ? `<span class="maze-start" aria-hidden="true">${t("起")}</span>` : ""}</div>`).join("")}</div><p class="maze-status" role="status">${t(solved ? "列車到站了！" : "遇到牆就換個方向，也可以走回原來的地方。")}</p><div class="maze-controls" role="group" aria-label="${esc(t("列車移動方向"))}">${Object.entries(MAZE_DIRECTIONS).map(([name, direction]) => `<button class="maze-direction move-${name}" data-maze-direction="${name}" aria-label="${esc(t("往{dir}走一格", { dir: tx(direction.name) }))}" ${solved ? "disabled" : ""}>${direction.symbol}</button>`).join("")}</div><div class="explorer-actions"><button id="maze-reset" class="text-btn" ${solved ? "disabled" : ""}>${t("回到起點")}</button></div></div>`;
+    return `<div class="explorer-stage maze-stage"><p class="explorer-instruction">${t("按方向鈕，或用鍵盤方向鍵，帶火車走到小車站。")}</p><div id="maze-board" class="maze-board" role="grid" tabindex="0" aria-label="${esc(t("車站迷宮，目前列車在第 {row} 排、第 {col} 格", { row: Math.floor(state.mazePosition / q.columns) + 1, col: state.mazePosition % q.columns + 1 }))}" style="--maze-columns:${q.columns}">${q.walls.map((walls, index) => `<div class="maze-cell ${Object.entries(MAZE_DIRECTIONS).filter(([, direction]) => walls & direction.bit).map(([name]) => `wall-${name}`).join(" ")} ${index === state.mazePosition ? "maze-current" : ""}" role="gridcell" aria-label="${esc(t(mazeCellLabel(index === state.mazePosition, index === q.finish), { row: Math.floor(index / q.columns) + 1, col: index % q.columns + 1 }))}">${hedges(walls, index, q.columns, q.rows)}${index === q.finish ? kit("station", "maze-station") : ""}${index === state.mazePosition ? kit("train", "maze-train") : ""}${index === q.start && index !== state.mazePosition ? kit("go", "maze-start") : ""}</div>`).join("")}</div><p class="maze-status" role="status">${t(solved ? "列車到站了！" : "遇到牆就換個方向，也可以走回原來的地方。")}</p><div class="maze-controls" role="group" aria-label="${esc(t("列車移動方向"))}">${Object.entries(MAZE_DIRECTIONS).map(([name, direction]) => `<button class="maze-direction move-${name}" data-maze-direction="${name}" aria-label="${esc(t("往{dir}走一格", { dir: tx(direction.name) }))}" ${solved ? "disabled" : ""}>${arrow(name)}</button>`).join("")}</div><div class="explorer-actions"><button id="maze-reset" class="text-btn" ${solved ? "disabled" : ""}>${t("回到起點")}</button></div></div>`;
   }
   return "";
 }

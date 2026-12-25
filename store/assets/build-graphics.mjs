@@ -47,7 +47,7 @@ for (const dark of [false,true]) {
 }
 const models=[['car','汽車','#d7e6df'],['train','火車','#e8dfc9'],['flight','飛機','#dbe9ee']];
 const previews=await Promise.all(models.map(async([id,label,color],i)=>{
-  const image=await fs.readFile(path.join(ROOT,'public/previews',id+'.png'));
+  const image=await fs.readFile(path.join(ROOT,'store/assets/previews',id+'.png'));
   const x=22+i*337;
   return `<g><rect x="${x}" y="178" width="308" height="292" rx="18" fill="${color}"/><clipPath id="clip${i}"><rect x="${x+8}" y="186" width="292" height="226" rx="12"/></clipPath><image x="${x+8}" y="186" width="292" height="226" preserveAspectRatio="xMidYMid slice" clip-path="url(#clip${i})" href="data:image/png;base64,${image.toString('base64')}"/><text x="${x+154}" y="450" text-anchor="middle" font-family="Microsoft JhengHei,Noto Sans TC,sans-serif" font-size="28" font-weight="700" fill="#173b43">${label}</text></g>`;
 }));

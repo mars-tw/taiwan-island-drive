@@ -1,9 +1,9 @@
 // R48 B line puzzle 1 screen: tap a switch to turn the lit route, then send the train.
-import { openRailGame, createBoard, colorFilters, svgEl, htmlEl, moveAlong, wait } from './rail-shell.js';
+import { openRailGame, createBoard, svgEl, htmlEl, moveAlong, wait } from './rail-shell.js';
 import { drawTrack, drawPlate, drawTrain, segmentsToPath } from './rail-art.js';
-import { RAIL_COLORS } from './common.js';
 import { t } from '../../shared/i18n.js';
 import { zh, tx } from '../math/room-text.js';
+import { kit } from '../math/room-art.js';
 import {
   SWITCH_GAME, SWITCH_LAYOUTS, TRACK_END_U, TRAIN_STOP_U, TRAIN_WAIT_U, LEG_U, switchLevels, createSwitchRound, routeFor, toggleSwitch,
   departTrain, switchHint, currentTrain, isSwitchRoundDone, legSegments, routeSegments, trainLabel, platformLabel,
@@ -42,17 +42,13 @@ function mount(ctx) {
     map = portrait ? (u, v) => [v, u] : (u, v) => [u, v];
     board.setView(portrait ? H : W, portrait ? W : H);
     const svg = board.svg; svg.replaceChildren(); board.hits.replaceChildren();
-    colorFilters(svg, Object.values(RAIL_COLORS));
-    svgEl('rect', { x: 0, y: 0, width: portrait ? H : W, height: portrait ? W : H, rx: 28, class: 'rp-grass' }, svg);
+    const { painter } = board; painter.begin(portrait ? H : W, portrait ? W : H, 'coast');
     const route = routeFor(round.layout, round.switches);
     const lit = new Set(route.nodes.slice(1).map((n, i) => `${route.nodes[i]}>${n}`));
     // Platforms first (under the rails), then rails, so trains sit on top.
     for (const p of Object.values(layout.platforms)) {
-      const [ax, ay] = map(700, p.v - 34), [bx, by] = map(TRACK_END_U, p.v - 34), [cx, cy] = map(TRACK_END_U, p.v - 58), [dx, dy] = map(700, p.v - 58);
-      svgEl('polygon', { points: `${ax},${ay} ${bx},${by} ${cx},${cy} ${dx},${dy}`, class: 'rp-platform' }, svg);
-      svgEl('line', { x1: ax, y1: ay, x2: bx, y2: by, class: 'rp-platform-edge' }, svg);
-      const [sx, sy] = map(TRACK_END_U + 6, p.v);
-      svgEl('rect', { x: sx - (portrait ? 26 : 5), y: sy - (portrait ? 5 : 26), width: portrait ? 52 : 10, height: portrait ? 10 : 52, rx: 4, class: 'rp-buffer' }, svg);
+      painter.platform(map(690, p.v - 27), map(TRACK_END_U, p.v - 27), 50, map(0, -1));
+      painter.sprite('buffer', ...map(TRACK_END_U + 6, p.v), 62, 24, portrait ? 0 : -90);
     }
     for (const [from, to] of edges()) {
       const d = segmentsToPath([{ type: 'M', to: from === 'entry' ? layout.entry : [layout.switches[from].u, layout.switches[from].v] }, ...legSegments(round.layout, from, to)], map);
@@ -91,7 +87,7 @@ function mount(ctx) {
         ariaLabel: zh(round.switches[id] ? (portrait ? '道岔 {n}：現在往右，點一下換方向' : '道岔 {n}：現在往下，點一下換方向') : (portrait ? '道岔 {n}：現在往左，點一下換方向' : '道岔 {n}：現在往上，點一下換方向'), { n: id.slice(1) }),
         onClick: () => flip(id),
       });
-      b.innerHTML = `<svg viewBox="-32 -32 64 64" aria-hidden="true"><g transform="rotate(${angle.toFixed(0)})"><path d="M-18 0H14" /><path d="M4 -12L18 0L4 12" /></g></svg>`;
+      b.innerHTML = `<span style="rotate:${(angle + 90).toFixed(0)}deg">${kit('arrow')}</span>`;
       b.dataset.switch = id;
       board.place(b, x, y);
     }

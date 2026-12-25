@@ -41,13 +41,13 @@ export const newSeed = () => (Math.floor(Math.random() * 0xffffffff) >>> 0) || 1
 /** Station names come straight from the train mode routes, so the games share one map. */
 export const stationNames = route => [...(ROUTES[route] || ROUTES.coast).stationNames];
 
-/** Train and carriage colours are hue turns of the academy's own train art (sRGB). */
+/** Train and carriage colours. Each colour has its own painted trains in public/art/r54 (see rail-shell.js). */
 export const RAIL_COLORS = Object.freeze({
-  blue: { id: 'blue', name: '藍色', hex: '#1f6fd1', hue: 0 },
-  green: { id: 'green', name: '綠色', hex: '#1f9a3a', hue: -95 },
-  purple: { id: 'purple', name: '紫色', hex: '#8e3fd6', hue: 60 },
-  red: { id: 'red', name: '紅色', hex: '#d93a2b', hue: 140 },
-  orange: { id: 'orange', name: '橘色', hex: '#f07a1a', hue: 0, art: 'orange' },
+  blue: { id: 'blue', name: '藍色', hex: '#1f6fd1' },
+  green: { id: 'green', name: '綠色', hex: '#1f9a3a' },
+  purple: { id: 'purple', name: '紫色', hex: '#8e3fd6' },
+  red: { id: 'red', name: '紅色', hex: '#d93a2b' },
+  orange: { id: 'orange', name: '橘色', hex: '#f07a1a' },
 });
 export const RAIL_SHAPES = Object.freeze({
   circle: { id: 'circle', name: '圓形' },

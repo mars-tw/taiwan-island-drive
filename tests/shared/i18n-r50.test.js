@@ -39,11 +39,11 @@ const FULLY_TRANSLATED = [
   'src/shared/phrase-wrap.js',
   'src/games/math/activities.js', 'src/games/math/adventure-ui.js', 'src/games/math/adventure.js', 'src/games/math/arithmetic-ui.js',
   'src/games/math/boarding-count-ui.js', 'src/games/math/boarding-count.js', 'src/games/math/discovery.js', 'src/games/math/dispatch.js',
-  'src/games/math/engine.js', 'src/games/math/explorers.js', 'src/games/math/journeys.js', 'src/games/math/learning-content.js',
+  'src/games/math/engine.js', 'src/games/math/explorers.js', 'src/games/math/journeys.js', 
   'src/games/math/learning-guide.js', 'src/games/math/learning-ui.js', 'src/games/math/legacy-trains.js', 'src/games/math/platform-timetable-ui.js',
   'src/games/math/platform-timetable.js', 'src/games/math/program-playback.js', 'src/games/math/puzzle.js', 'src/games/math/room-icons.js',
   'src/games/math/room-play.js', 'src/games/math/room-registry.js', 'src/games/math/room-store.js', 'src/games/math/room-text.js',
-  'src/games/math/room-ui.js', 'src/games/math/story-model.js', 'src/games/math/tickets.js', 'src/games/math/train-images.js', 'src/games/math/workshop.js',
+  'src/games/math/room-ui.js', 'src/games/math/tickets.js', 'src/games/math/train-images.js', 'src/games/math/workshop.js',
   'src/games/puzzles/catalog.js', 'src/games/puzzles/common.js', 'src/games/puzzles/index.js', 'src/games/puzzles/math-room.js',
   'src/games/puzzles/progress.js', 'src/games/puzzles/rail-art.js', 'src/games/puzzles/rail-shell.js',
   'src/games/puzzles/shunting-yard-ui.js', 'src/games/puzzles/shunting-yard.js',
@@ -63,7 +63,7 @@ const FULLY_TRANSLATED = [
   'src/shared/content-r28.js', 'src/shared/content-r28-scene.js', 'src/shared/content-r29.js', 'src/shared/content-r29-scene.js',
   'src/shared/content-r30.js', 'src/shared/content-r30-scene.js', 'src/shared/content-r31.js', 'src/shared/content-r31-scene.js',
   'src/shared/content-r32.js', 'src/shared/content-r32-scene.js', 'src/shared/content-r33.js', 'src/shared/content-r33-scene.js',
-  'src/shared/content-r35.js', 'src/shared/content-r37-scene.js', 'src/shared/content-r37-ui.js', 'src/shared/content-r39-ui.js',
+  'src/shared/content-r35.js', 'src/shared/content-r39-ui.js',
   'src/shared/content-r40-ui.js', 'src/shared/content-r41-scene.js', 'src/shared/content-r41-ui.js', 'src/shared/content-r42-scene.js',
   'src/shared/content-r42-ui.js', 'src/shared/content-r43-scene.js', 'src/shared/content-r43-ui.js',
 ];
@@ -192,18 +192,19 @@ test('R50 the glossary labels are used word for word by every dictionary', () =>
   for (const [, zh, en] of rows) if (hasTranslation(zh)) assert.equal(english(() => t(zh)), en, `glossary: ${zh}`);
 });
 
-test('R50 Chinese mode returns every key unchanged and fills {placeholders} exactly like the old templates', () => {
+test('R50 Chinese mode returns every key unchanged and fills {placeholders} exactly like the old templates (R54: except the plain-words list)', () => {
   assert.equal(getLanguage(), 'zh-Hant');
   for (const key of translationKeys('en')) {
-    assert.equal(t(key), key);
-    assert.equal(translateText(key), key);
+    // R54：少數寫給工程師看的句子，中文畫面改成 zh-plain.js 的白話；其他一字不差。
+    assert.equal(t(key), i18n.plainChinese(key));
+    assert.equal(translateText(key), i18n.plainChinese(key));
   }
   // 舊程式組字串的寫法 → 新的 t()，中文輸出必須一字不差。
   const s = { index: 1, next: { name: '海風站接朋友' }, passengers: 4 }, total = 12, coastal = 2, n = 3;
   const golden = [
     [t('第 {n} 章：{name}', { n: s.index + 1, name: s.next.name }), `第 ${s.index + 1} 章：${s.next.name}`],
     [t('繼續：{name}', { name: s.next.name }), `繼續：${s.next.name}`],
-    [[t('主線學生證 {done}／4 章 · 獨立海岸 {coastal}／3 課', { done: 1, coastal }), t('數學調度章'), t('已保留小小列車長紀錄')].join(' · '), `主線學生證 1／4 章 · 獨立海岸 ${coastal}／3 課 · 數學調度章 · 已保留小小列車長紀錄`],
+    [[t('山海任務 {done}／4 · 海岸課 {coastal}／3', { done: 1, coastal }), t('數學調度章'), t('已保留小小列車長紀錄')].join(' · '), `山海任務 1／4 · 海岸課 ${coastal}／3 · 數學調度章 · 已保留小小列車長紀錄`],
     [t('{n}／{total} 位朋友上車', { n, total }), `${n}／${total} 位朋友上車`],
     [t('已完成 {n} 班調度；本次尚未儲存。', { n }), `已完成 ${n} 班調度；本次尚未儲存。`],
     [t('收集到 {n} 顆星星', { n: total }), `收集到 ${total} 顆星星`],
@@ -213,11 +214,10 @@ test('R50 Chinese mode returns every key unchanged and fills {placeholders} exac
     [t('下一章：{name}', { name: '公路送補給' }), '下一章：公路送補給'],
     [[t('{done}／12 關 · {stars}／36 顆評等星', { done: 4, stars: 9 }), i18n.joinList(['汽車', '火車'].map(mode => t('{mode}章', { mode: t(mode) })))].join(' · '), '4／12 關 · 9／36 顆評等星 · 汽車章、火車章'],
     [t('先完成第 {n} 關', { n: 2 }), '先完成第 2 關'],
-    [t('{status}。各課共用星星與本機進度。', { status: [t('山海同行 {n}／4 章', { n: 2 }), t('數學調度章已取得'), t('山海同行章已取得')].join(' · ') }), '山海同行 2／4 章 · 數學調度章已取得 · 山海同行章已取得。各課共用星星與本機進度。'],
+    [t('{status}。每一課拿到的星星都會存在這裡。', { status: [t('山海同行 {n}／4 章', { n: 2 }), t('數學調度章已取得'), t('山海同行章已取得')].join(' · ') }), '山海同行 2／4 章 · 數學調度章已取得 · 山海同行章已取得。每一課拿到的星星都會存在這裡。'],
     [t('{left} ＋ {right} ＝ ？', { left: 51, right: 77 }), 51 + ' ＋ ' + 77 + ' ＝ ？'],
     [t('接著觀察：第 {n} 站', { n: 2 }), '接著觀察：第 2 站'],
     [t('第 {n} 站／共 3 站', { n: 3 }), '第 3 站／共 3 站'],
-    [t('移動速度 {speed} · {state}', { speed: 12, state: t('車門關閉') }), '移動速度 12 · 車門關閉'],
     [t('小小學員 · {n} 星', { n: '7' }), '小小學員 · 7 星'],
     // L3a: Car Class (src/games/car/main.js)
     [t('選擇{name}', { name: t('花蓮・東海岸') }), `選擇${'花蓮・東海岸'}`],
@@ -257,7 +257,7 @@ test('R50 Chinese mode returns every key unchanged and fills {placeholders} exac
     ['藍' + '圓形', `${'藍'}${'圓形'}`],
     ['對岸' + (true ? ' ✓' : ''), `對岸${true ? ' ✓' : ''}`],
     // L3a: Coast Practice screen (content-r1-ui.js)
-    [t('獨立・{n}／3 課', { n: 2 }), `獨立・${2}／3 課`],
+    [t('過關 {n}／3 課', { n: 2 }), `過關 ${2}／3 課`],
     [t('第 {n} 站・{name}', { n: 2, name: tx('燈塔彎') }), `第 ${2} 站・` + '燈塔彎'],
     [t('{title}・第 {n}／3 站', { title: t('路口停看等'), n: 2 }), `${'路口停看等'}・第 ${2}／3 站`],
     [t('進行中・第 {n} 站', { n: 2 }), `進行中・第 ${2} 站`],
@@ -434,7 +434,7 @@ test('R50 speech language follows the chosen language and never reads Chinese wi
   assert.equal(selectLocalVoice([voice('zh-CN'), voice('zh-TW')], 'zh-TW').index, 1);
 });
 
-const nativeHost = () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' }, document: { body: { dataset: {} }, querySelectorAll: () => [], addEventListener() {} }, location: { assign() {} }, speechSynthesis: { cancel() {} } });
+const nativeHost = () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' }, document: { body: { dataset: {} }, querySelectorAll: () => [], addEventListener() {} }, location: { assign() {} }, speechSynthesis: { cancel() {} } });
 test('R50 native speech uses an English voice in English and stays quiet without one', async () => {
   let spoken = null;
   const voices = list => async () => ({ getSupportedVoices: async () => ({ voices: list }), isLanguageSupported: async () => ({ supported: true }), speak: async options => { spoken = options; } });
@@ -471,5 +471,5 @@ test('R50 the switch is on the home page and in Parent Settings, child-sized, an
   assert.match(ui, /toggleLanguage\(\)/);
   assert.doesNotMatch(ui + home, /location\.reload|removeItem\(|saveStudent|updateStudentSection/, 'switching only redraws text');
   assert.match(boot, /applyLanguage\(\);/, 'every page syncs <html lang>, title and description');
-  assert.match(boot, /syncNativePreferences\(\{key:LANGUAGE_KEY/, 'the native app keeps a copy of the choice');
+  assert.match(boot, /connectBackup\(syncNativePreferences\)/); assert.match(read('src/shared/backup.js'), /key: LANGUAGE_KEY/, 'the native app keeps a copy of the choice');
 });

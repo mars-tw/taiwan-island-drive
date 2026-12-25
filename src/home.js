@@ -32,7 +32,7 @@ function showRewards(rewards = readRewards()) {
   const total = totalStars(rewards);
   $('star-total').textContent = total;
   $('star-shelf').setAttribute('aria-label', t('收集到 {n} 顆星星', { n: total }));
-  document.querySelectorAll('[data-mode-stars]').forEach(badge => { badge.textContent = `⭐ ${rewards[badge.dataset.modeStars] || 0}`; });
+  document.querySelectorAll('[data-mode-stars]').forEach(badge => { badge.textContent = String(rewards[badge.dataset.modeStars] || 0); });
   if (shownTotal !== null && total > shownTotal) { const shelf = $('star-shelf'); shelf.classList.remove('bump'); void shelf.offsetWidth; shelf.classList.add('bump'); }
   shownTotal = total;
 }
@@ -60,8 +60,6 @@ listen.setAttribute('aria-label',t('聽教練說明'));
 onLanguageChange(()=>listen.setAttribute('aria-label',t('聽教練說明')));
 listen.onclick=()=>{if(readSettings().muted)updateSettings({muted:false});coach('home',true);};
 $('music-toggle').after(listen);
-
-window.__lobbyMusic = music;
 
 function syncWordmark() { applyBrandWordmark(document, getLanguage()); }
 syncWordmark();

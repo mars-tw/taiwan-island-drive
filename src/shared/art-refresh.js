@@ -6,8 +6,8 @@ import './art-round8.css';
 import {appUrl} from './paths.js';
 import {t,setText,setAttr,onLanguageChange} from './i18n.js';
 export function artImage(name,alt='',className=''){
-  const r8={logo:'logo',badge:'coast-star','coast-sign':'coast-sign',panel:'ocean-ticket','train-platform':'train-platform','coach-safe-window':'coach-safe-window'};
-  const newest=['coach-straight','coach-turn','coach-reward','coach-radio','panel','turn-sign','car-rear','flight-rear','finish-flag','badge','logo'].includes(name);
+  const r8={logo:'logo',badge:'coast-star',panel:'ocean-ticket','train-platform':'train-platform','coach-safe-window':'coach-safe-window'};
+  const newest=['coach-radio','panel','car-rear','flight-rear','finish-flag'].includes(name);
   const latest=['coach','coach-cheer','car','train','flight','badge','route-badge','mail-badge','confetti','ticket','logo'].includes(name)||/^(coupe|rally|suv|van)-[0-4]$/.test(name);
   const current=['coach','coach-cheer','car','train','flight','badge','flag','station','ticket','logo','carriage-blue','carriage-orange'].includes(name)||/^passenger-\d-\d$/.test(name);
   const img=document.createElement('img');img.src=appUrl(r8[name]?`art/r8/${r8[name]}.png`:`art/${newest?'r7':latest?'r6':current?'r5':'r4'}/${name}.png`);img.alt=alt;img.className=className;img.decoding='async';return img;

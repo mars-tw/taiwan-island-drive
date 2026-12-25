@@ -27,7 +27,7 @@ background:#dbf8f4;color:var(--ink);touch-action:manipulation;flex:none;white-sp
 .rail-notes p {margin:.5em 0}
 .rail-notes .rail-actions{margin:0 0 14px}
 #rail-book .rail-notes button {box-shadow:0 3px #65a49b;font-size:16px;padding:4px 9px}
-.rail-caption,.rail-credits{font:500 15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;white-space:pre-line}
+.rail-credits{font:500 15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;white-space:pre-line}
 .rail-credits summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
 @media(orientation:portrait){.rail-detail{grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr)}}
 @media(max-width:690px),(max-height:420px){#rail-book[open]{gap:6px;font-size:14px}#rail-book button{padding:4px 10px}.rail-grid{grid-template-columns:repeat(auto-fill,minmax(min(41%,163px),1fr));gap:8px}.rail-detail{gap:7px}.rail-notes{padding:9px}.rail-notes .rail-actions{flex-wrap:wrap}}

@@ -18,3 +18,4 @@
 @media(max-height:520px) and (orientation:landscape){#passport-dialog{padding:10px 14px;border-radius:18px}.passport-header{margin-bottom:6px!important}#passport-title{font-size:20px}#passport-chapters{grid-template-columns:1fr 1fr;gap:6px}.passport-chapter{min-height:76px;padding:8px 10px}.passport-tabs{margin-bottom:6px;gap:6px}#passport-note{margin-top:6px}.journey-result p{font-size:12px;line-height:1.4;margin:4px 0}}
 /* R50: the Student Card label sits in its own span (so it can switch language); it must look exactly like the old bare text, not like a nav label. */
 .passport-open>span[data-i18n]{font:inherit}
+.passport-rating i{display:inline-block;width:26px;height:26px;margin-left:2px;vertical-align:middle;background:url('/art/r8/coast-star.png') center/contain no-repeat;filter:grayscale(1) opacity(.35)}.passport-rating i.is-on{filter:none}

@@ -1,7 +1,6 @@
 // R48 B line puzzle 2 screen: tap a track, then another track (or drag between them) to move the outer car.
-import { openRailGame, createBoard, colorFilters, svgEl, htmlEl, moveAlong, wait } from './rail-shell.js';
+import { openRailGame, createBoard, svgEl, htmlEl, moveAlong, wait } from './rail-shell.js';
 import { drawTrack, drawCar, drawTrain } from './rail-art.js';
-import { RAIL_COLORS } from './common.js';
 import { t } from '../../shared/i18n.js';
 import { zh, tx } from '../math/room-text.js';
 import {
@@ -51,9 +50,8 @@ function mount(ctx) {
     round.target.forEach((id, i) => {
       const car = carById(round, id), chip = htmlEl('span', { class: `rp-card-car${i < done ? ' is-done' : ''}`, 'aria-label': t(i < done ? '第 {n} 節：{car}，排好了' : '第 {n} 節：{car}', { n: i + 1, car: tx(carLabel(round, id)) }) }, row);
       const svg = svgEl('svg', { viewBox: '0 0 80 40', 'aria-hidden': 'true' }, chip);
-      colorFilters(svg, [RAIL_COLORS[car.color]]);
       drawCar(svg, 2, 6, 76, car.color);
-      if (round.numbers) { svgEl('circle', { cx: 40, cy: 16, r: 13, class: 'rp-car-badge' }, svg); const num = svgEl('text', { x: 40, y: 21.5, class: 'rp-car-number', 'text-anchor': 'middle' }, svg); num.textContent = String(car.number); }
+      if (round.numbers) { svgEl('circle', { cx: 40, cy: 20, r: 13, class: 'rp-car-badge' }, svg); const num = svgEl('text', { x: 40, y: 27, class: 'rp-car-number', 'text-anchor': 'middle' }, svg); num.textContent = String(car.number); }
       if (i < done) htmlEl('i', { 'aria-hidden': 'true' }, chip, '✓');
     });
     htmlEl('small', {}, row, t('出口'));
@@ -62,11 +60,10 @@ function mount(ctx) {
   function carNode(svg, id) {
     const car = carById(round, id), grp = svgEl('g', { class: 'rp-shunt-car', 'data-car': id }, svg);
     const body = svgEl('g', { class: 'rp-shunt-body', transform: `rotate(${g.base})` }, grp);
-    drawCar(body, -g.cw / 2, -g.cw * 0.18, g.cw, car.color);
+    drawCar(body, -g.cw / 2, -g.cw * 0.183, g.cw, car.color);
     if (round.numbers) {
-      const off = g.cw * 0.2 + 16, [bx, by] = g.portrait ? [-off, 0] : [0, -off];
-      svgEl('circle', { cx: bx, cy: by, r: 17, class: 'rp-car-badge' }, grp);
-      const t = svgEl('text', { x: bx, y: by + 6.5, class: 'rp-car-number', 'text-anchor': 'middle' }, grp); t.textContent = String(car.number);
+      svgEl('circle', { r: 17, class: 'rp-car-badge' }, grp); // 號碼貼在車頂中間
+      const t = svgEl('text', { x: 0, y: 7, class: 'rp-car-number', 'text-anchor': 'middle' }, grp); t.textContent = String(car.number);
     }
     return grp;
   }
@@ -78,13 +75,12 @@ function mount(ctx) {
     g = geometry(portrait, round.cars.length);
     board.setView(g.W, g.H);
     const svg = board.svg; svg.replaceChildren(); board.hits.replaceChildren(); carGroups = new Map();
-    colorFilters(svg, Object.values(RAIL_COLORS));
-    svgEl('rect', { x: 0, y: 0, width: g.W, height: g.H, rx: 26, class: 'rp-grass' }, svg);
+    board.painter.begin(g.W, g.H, 'yard');
     drawTrack(svg, `M${g.P(g.x0, g.rows.out)} L${g.P(g.U - 6, g.rows.out)}`, { width: 0.8, lit: selected === 'out' });
     for (const t of ['a', 'b']) drawTrack(svg, `M${g.P(g.x0, g.rows[t])} L${g.P(g.xEnd + 10, g.rows[t])} ${legPath(g, t)}`, { width: 0.8, lit: selected === t });
     for (const t of SHUNTING_TRACKS) {
-      const v = g.rows[t], [bx, by] = g.map(g.x0 - 10, v);
-      svgEl('rect', { x: bx - (portrait ? 22 : 6), y: by - (portrait ? 6 : 22), width: portrait ? 44 : 12, height: portrait ? 12 : 44, rx: 4, class: 'rp-buffer' }, svg);
+      const v = g.rows[t];
+      board.painter.sprite('buffer', ...g.map(g.x0 - 8, v), 58, 22, portrait ? 180 : 90);
       const [lx, ly] = portrait ? g.map(g.x0 - 34, v) : g.map(g.x0 + 4, v + 56);
       const label = svgEl('text', { x: lx, y: ly, class: 'rp-map-label rp-track-name', 'text-anchor': portrait ? 'middle' : 'start' }, svg); label.textContent = tx(TRACK_NAMES[t]);
       round.tracks[t].forEach((id, i) => {
@@ -150,7 +146,7 @@ function mount(ctx) {
     ctx.say('車廂排好了！調車機來接，列車出發囉！', { voice: true });
     const consist = svgEl('g', { class: 'rp-consist' }, board.svg);
     for (const id of round.tracks.out) consist.append(carGroups.get(id));
-    const len = 150, engine = drawTrain(consist, { color: 'blue', length: len, anchor: 'front' });
+    const len = 150, engine = drawTrain(consist, { color: 'blue', length: len, anchor: 'front', view: 'top' });
     const tail = g.slot(round.tracks.out.length - 1) + g.cw / 2 + 4;
     const path1 = svgEl('path', { d: `M${g.P(g.U + len, g.rows.out)} L${g.P(tail + len, g.rows.out)}`, class: 'rp-route-ghost' }, board.svg);
     await moveAlong(engine, path1, { duration: 1100, alive: ctx.alive, transform: p => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${g.base})` });

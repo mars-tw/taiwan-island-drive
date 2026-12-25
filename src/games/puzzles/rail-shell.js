@@ -1,10 +1,11 @@
 // R48 B line: one dialog shell shared by the rail puzzles and the new math games.
 // No timers decide anything: every step waits for the child. Animations only show results.
 import './rail-play.css';
+import '../math/room-kit.css';
 import { artImage } from '../../shared/art-refresh.js';
 import { appUrl } from '../../shared/paths.js';
 import { readSettings } from '../../shared/settings.js';
-import { speakNative, stopNativeSpeech, registerNativeOverlay } from '../../shared/native.js';
+import { speakNative, stopNativeSpeech } from '../../shared/native.js';
 import { celebrate, playChime } from '../../shared/celebrate.js';
 import { SPEAKER_ICON } from '../../shared/speaker-icon.js';
 import { phraseHtml } from '../../shared/phrase-wrap.js';
@@ -12,12 +13,18 @@ import { t, onLanguageChange } from '../../shared/i18n.js';
 import { zh, tx } from '../math/room-text.js';
 import { normalizeAge, ageFromSettings, AGE_LABELS, newSeed } from './common.js';
 import { readProgress, recordClear, unlockedLevel } from './progress.js';
+import { createPainter } from './rail-paint.js';
 
+// R54：五種顏色各有自己畫的側面列車、俯視列車和俯視車廂，不再用濾鏡轉色相。
+const COLORED = ['blue', 'green', 'purple', 'red', 'orange'];
 export const RAIL_ART = Object.freeze({
-  train: 'art/content-r3/train-side.webp',
-  trainTop: 'art/r49/train-top.webp', // R49：從正上方看的兩節列車（轉轍器分月台用）
-  carBlue: 'art/r5/carriage-blue.png',
-  carOrange: 'art/r5/carriage-orange.png',
+  ...Object.fromEntries(COLORED.flatMap(color => [
+    [`side-${color}`, `art/r54/train-${color}.webp`],
+    [`top-${color}`, `art/r54/top-${color}.webp`],
+    [`car-${color}`, `art/r54/car-${color}.webp`],
+  ])),
+  tokens: 'art/r54/tokens.webp', disc: 'art/r54/sign-disc.webp',
+  'signal-red': 'art/r54/signal-red.webp', 'signal-green': 'art/r54/signal-green.webp',
 });
 export const artUrl = key => appUrl(RAIL_ART[key] || key);
 export const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -40,17 +47,7 @@ export function htmlEl(name, attrs = {}, parent = null, text = '') {
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion() ? Math.min(ms, 60) : ms));
 
-/** Hue filters (sRGB) that recolour the academy train and carriage art. */
-export function colorFilters(svg, colors) {
-  const defs = svgEl('defs', {}, svg);
-  for (const c of colors) {
-    const f = svgEl('filter', { id: `rp-hue-${c.id}`, 'color-interpolation-filters': 'sRGB', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs);
-    svgEl('feColorMatrix', { type: 'hueRotate', values: c.hue }, f);
-  }
-  return defs;
-}
-
-let dialog = null, current = null, overlayRegistered = false;
+let dialog = null, current = null;
 /** The open game (or null): lets the math room and browser checks see which game and level are showing. */
 export const railPlayState = () => current;
 
@@ -58,7 +55,6 @@ function ensureDialog() {
   if (dialog && dialog.isConnected) return dialog;
   dialog = htmlEl('dialog', { id: 'rail-play', class: 'rail-play', 'aria-labelledby': 'rail-play-title' }, document.body);
   dialog.addEventListener('cancel', event => { event.preventDefault(); current?.close(); });
-  if (!overlayRegistered) { registerNativeOverlay({ isOpen: () => !!dialog?.open, close: () => current?.close() }); overlayRegistered = true; }
   return dialog;
 }
 
@@ -103,7 +99,9 @@ export function openRailGame(def, options = {}) {
   const overlay = htmlEl('section', { class: 'rp-overlay', hidden: true, 'aria-modal': 'true', role: 'dialog', 'aria-label': t('關卡') }, box);
 
   // R50: speech and the cue follow the current language; `cue` keeps the Chinese source for a later switch.
-  function speak(text) { if (!readSettings().muted && text) void speakNative(tx(text), { rate: 0.8 }); }
+  // 手機唸不出來時，小手先指遊戲的地方，再指現在能按的東西。
+  const demo = () => [['look', '.rp-stage'], ['sweep', '.rp-stage button'], ['sweep', '.rp-controls button']];
+  function speak(text, options) { if (!readSettings().muted && text) void speakNative(tx(text), { rate: 0.8, help: demo, ...options }); }
   function say(text, { retry = false, voice = true } = {}) {
     cue = text; text = tx(text); cueText.innerHTML = phraseHtml(text); // R49 修正輪：只在詞和詞之間換行
     coach.classList.toggle('is-retry', retry);
@@ -140,7 +138,7 @@ export function openRailGame(def, options = {}) {
       levels.forEach((info, i) => {
         const open = i <= unlocked;
         const aria = info.focus ? (open ? '第 {n} 關，{focus}' : '第 {n} 關，{focus}，還沒打開') : (open ? '第 {n} 關' : '第 {n} 關，還沒打開');
-        const b = button(zh(open ? '第 {n} 關' : '第 {n} 關 🔒', { n: i + 1 }), { parent: grid, disabled: !open, className: i === level ? 'is-current' : '', ariaLabel: zh(aria, { n: i + 1, focus: info.focus }), onClick: () => { hideOverlay(); start(i); } });
+        const b = button(zh('第 {n} 關', { n: i + 1 }), { parent: grid, disabled: !open, className: i === level ? 'is-current' : open ? '' : 'is-locked', ariaLabel: zh(aria, { n: i + 1, focus: info.focus }), onClick: () => { hideOverlay(); start(i); } });
         if (info.focus) htmlEl('small', {}, b, tx(info.focus));
       });
       button('回到這一關', { parent: card, className: 'rp-card-back', onClick: hideOverlay });
@@ -228,7 +226,7 @@ export function openRailGame(def, options = {}) {
 
   back.addEventListener('click', () => close());
   listButton.addEventListener('click', () => { if (!closed && !busy) showLevels(); });
-  speakButton.addEventListener('click', () => speak(cue));
+  speakButton.addEventListener('click', () => speak(cue, { asked: true }));
   let frame = 0;
   if (typeof ResizeObserver === 'function') {
     observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => resizeFns.forEach(fn => fn())); });
@@ -241,21 +239,27 @@ export function openRailGame(def, options = {}) {
   return current;
 }
 
+const painters = new WeakMap();
+/** The hand-painted layer under a board's SVG (null for a plain SVG such as the dispatch card). */
+export const painterOf = svg => painters.get(svg) || null;
+
 /** Fits a fixed viewBox board inside the stage and returns helpers to place HTML buttons on it. */
 export function createBoard(parent, className = '') {
   const wrap = htmlEl('div', { class: `rp-board ${className}`.trim() }, parent);
+  const painter = createPainter(wrap); // R54：草地、月台、鐵軌畫在這一層
   const svg = svgEl('svg', { class: 'rp-svg', 'aria-hidden': 'true' }, wrap);
+  painters.set(svg, painter);
   const hits = htmlEl('div', { class: 'rp-hits' }, wrap);
   let width = 1000, height = 600;
   const board = {
-    wrap, svg, hits,
+    wrap, svg, hits, painter,
     setView(w, h) { width = w; height = h; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); board.fit(); },
     fit() {
       const box = parent.getBoundingClientRect(), extra = [...parent.children].filter(c => c !== wrap && !c.hidden).reduce((sum, c) => sum + c.getBoundingClientRect().height, 0);
-      const availW = Math.max(120, box.width - 8), availH = Math.max(120, box.height - extra - 8);
+      const availW = Math.max(120, box.width - 14), availH = Math.max(120, box.height - extra - 14);
       const scale = Math.min(availW / width, availH / height);
       wrap.style.width = `${Math.floor(width * scale)}px`; wrap.style.height = `${Math.floor(height * scale)}px`;
-      board.scale = scale;
+      board.scale = scale; painter.paint();
     },
     place(el, x, y) { el.style.left = `${(x / width) * 100}%`; el.style.top = `${(y / height) * 100}%`; },
     scale: 1,

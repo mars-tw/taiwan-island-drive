@@ -2,6 +2,7 @@
 // R50: sentences stay Chinese in the game state. The shell translates what it is handed (say, win, button
 // labels, aria labels); this file's own text goes through show(), which keeps the Chinese and redraws after a
 // language switch. The answer buttons are ready HTML, so their words are translated here.
+import { appUrl } from '../../shared/paths.js';
 import { openRailGame, htmlEl, svgEl, wait, reducedMotion, artUrl } from '../puzzles/rail-shell.js';
 import { RAIL_COLORS } from '../puzzles/common.js';
 import { onLanguageChange, isEnglish, t } from '../../shared/i18n.js';
@@ -27,18 +28,19 @@ function textBook() {
 export function clockFace(parent, { label = '', small = false, book = textBook() } = {}) {
   const wrap = htmlEl('figure', { class: `rp-clock${small ? ' is-small' : ''}` }, parent);
   const svg = svgEl('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, wrap);
-  svgEl('circle', { r: 94, class: 'rp-clock-face' }, svg);
+  // R54：鐘框、時針、分針是手繪圖；刻度和數字照角度排在鐘面裡。
+  svgEl('image', { href: appUrl('art/r54/clock.webp'), x: -99, y: -99, width: 198, height: 198 }, svg);
+  const face = svgEl('g', { transform: 'scale(.86)' }, svg);
   for (let i = 0; i < 60; i++) {
     const a = (i * 6 * Math.PI) / 180, r1 = i % 5 ? 84 : 78;
-    svgEl('line', { x1: Math.sin(a) * r1, y1: -Math.cos(a) * r1, x2: Math.sin(a) * 89, y2: -Math.cos(a) * 89, class: i % 5 ? 'rp-tick' : 'rp-tick is-hour' }, svg);
+    svgEl('line', { x1: Math.sin(a) * r1, y1: -Math.cos(a) * r1, x2: Math.sin(a) * 89, y2: -Math.cos(a) * 89, class: i % 5 ? 'rp-tick' : 'rp-tick is-hour' }, face);
   }
   if (!small) for (let n = 1; n <= 12; n++) {
-    const a = (n * 30 * Math.PI) / 180, t = svgEl('text', { x: Math.sin(a) * 62, y: -Math.cos(a) * 62 + 9, class: 'rp-clock-num', 'text-anchor': 'middle' }, svg);
+    const a = (n * 30 * Math.PI) / 180, t = svgEl('text', { x: Math.sin(a) * 62, y: -Math.cos(a) * 62 + 9, class: 'rp-clock-num', 'text-anchor': 'middle' }, face);
     t.textContent = String(n);
   }
-  const hour = svgEl('line', { x1: 0, y1: 10, x2: 0, y2: -46, class: 'rp-hand-hour' }, svg);
-  const minute = svgEl('line', { x1: 0, y1: 14, x2: 0, y2: -74, class: 'rp-hand-minute' }, svg);
-  svgEl('circle', { r: 7, class: 'rp-clock-pin' }, svg);
+  const hour = svgEl('image', { href: appUrl('art/r54/hand-hour.webp'), x: -14.5, y: -48.5, width: 29, height: 57, class: 'rp-hand-hour' }, svg);
+  const minute = svgEl('image', { href: appUrl('art/r54/hand-minute.webp'), x: -10.5, y: -69.5, width: 21, height: 80, class: 'rp-hand-minute' }, svg);
   const mark = svgEl('text', { x: 0, y: 26, class: 'rp-clock-unknown', 'text-anchor': 'middle' }, svg); mark.textContent = '？';
   const caption = label ? book.show(htmlEl('figcaption', {}, wrap), label) : null;
   const api = {
@@ -91,14 +93,13 @@ function mount(ctx) {
   const line = htmlEl('div', { class: 'rp-tt-line', 'aria-hidden': 'true' }, ctx.stage);
   show(htmlEl('span', { class: 'rp-tt-sign is-from' }, line), round.station);
   const toSign = htmlEl('span', { class: 'rp-tt-sign is-to' }, line, '');
-  const runner = htmlEl('img', { class: 'rp-tt-train-img', src: artUrl('train'), alt: '' }, line);
+  const runner = htmlEl('img', { class: 'rp-tt-train-img', src: artUrl('side-blue'), alt: '' }, line);
 
   function showRow(i) {
     const row = round.rows[i];
     rowEls.forEach((el, k) => { el.classList.toggle('is-current', k === i); el.toggleAttribute('aria-current', k === i); });
     show(toSign, row.to);
-    runner.style.filter = `url(#rp-tt-hue-${row.color})`;
-    runner.className = `rp-tt-train-img hue-${row.color}`; runner.getAnimations?.().forEach(a => a.cancel());
+    runner.src = artUrl(`side-${row.color}`); runner.getAnimations?.().forEach(a => a.cancel());
     if (ask === 'read') departClock.set(row.depart);
     else if (ask === 'arrive') { departClock.set(row.depart); arriveClock.unknown(); }
     else if (ask === 'ride') { departClock.set(row.depart); arriveClock.set(row.arrive); }
@@ -183,9 +184,6 @@ function mount(ctx) {
     showRow(index);
   }
 
-  // Hue filters for the little runner train (shared ids with the boards are fine: same values).
-  const defs = svgEl('svg', { class: 'rp-defs', width: 0, height: 0, 'aria-hidden': 'true' }, ctx.stage);
-  for (const c of Object.values(RAIL_COLORS)) { const f = svgEl('filter', { id: `rp-tt-hue-${c.id}`, 'color-interpolation-filters': 'sRGB' }, defs); svgEl('feColorMatrix', { type: 'hueRotate', values: c.hue }, f); }
   showRow(0);
   const stopListening = onLanguageChange(() => { book.relabel(); relabelChoices(); paintTally(); });
   return { destroy() { stopListening(); }, get round() { return round; }, get row() { return round.rows[index] || null; } };

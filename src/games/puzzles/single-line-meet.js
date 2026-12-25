@@ -14,11 +14,11 @@ const T = (id, color, cars, dir, kind = null) => ({ id, color, cars, dir, kind }
 const LADDER = Object.freeze([
   { line: 'oneLoop', sides: [3], trains: [T('t1', 'blue', 2, 1), T('t2', 'red', 2, -1)], tip: '單線一次只能走一列車。兩列車要在有避車道的車站會車。' },
   { line: 'oneLoop', sides: [2], trains: [T('t1', 'blue', 4, 1), T('t2', 'red', 2, -1)], tip: '長列車進不了短短的避車道。讓短的列車去避車道等。' },
-  { line: 'oneLoop', sides: [2], trains: [T('t1', 'green', 2, 1, 'local'), T('t2', 'purple', 3, 1, 'express')], goal: ['t2', 't1'], tip: '慢車先進避車道等候，快車從主線開過去。' },
+  { line: 'oneLoop', sides: [2], trains: [T('t1', 'green', 2, 1, 'local'), T('t2', 'purple', 3, 1, 'express')], goal: ['t2', 't1'], tip: '慢車先進避車道等，快車從直線開過去。' },
   { line: 'oneLoop', sides: [2], trains: [T('t1', 'blue', 2, 1), T('t2', 'red', 2, 1), T('t3', 'green', 2, -1)], tip: '車站只有兩條線。對面的列車還沒進站前，別讓兩列車都擠進去。' },
-  { line: 'twoLoop', sides: [2, 2], trains: [T('t1', 'blue', 4, 1), T('t2', 'red', 2, -1), T('t3', 'green', 2, -1)], tip: '長列車只能走主線。短的列車要先進避車道讓路。' },
+  { line: 'twoLoop', sides: [2, 2], trains: [T('t1', 'blue', 4, 1), T('t2', 'red', 2, -1), T('t3', 'green', 2, -1)], tip: '長列車只能走直線。短的列車要先進避車道讓路。' },
   { line: 'twoLoop', sides: [2, 2], trains: [T('t1', 'green', 2, 1, 'local'), T('t2', 'purple', 3, 1, 'express'), T('t3', 'red', 2, -1)], goal: ['t2', 't1'], tip: '慢車進避車道讓快車；對面來車時，先看哪一站還有空的線。' },
-  { line: 'twoLoop', sides: [2, 2], trains: [T('t1', 'blue', 4, 1), T('t2', 'green', 2, 1), T('t3', 'red', 2, -1), T('t4', 'purple', 2, -1)], tip: '長列車只能走主線。一次只放一列車進單線，車站留一條空線給對面的車。' },
+  { line: 'twoLoop', sides: [2, 2], trains: [T('t1', 'blue', 4, 1), T('t2', 'green', 2, 1), T('t3', 'red', 2, -1), T('t4', 'purple', 2, -1)], tip: '長列車只能走直線。一次只放一列車進單線，車站留一條空線給對面的車。' },
   { line: 'twoLoop', sides: [2, 3], trains: [T('t1', 'green', 2, 1, 'local'), T('t2', 'purple', 3, 1, 'express'), T('t3', 'blue', 4, -1), T('t4', 'red', 2, -1)], goal: ['t2', 't1'], tip: '先看每列車有多長，再決定在哪一站會車。慢車要讓快車。' },
 ]);
 const AGE_START = Object.freeze({ '3-4': 0, '5-6': 0, '7-8': 2 });
@@ -97,12 +97,12 @@ export function moveTrain(round, id, track) {
 export function meetMessage(round, result) {
   const station = pos => zh('{name}站', { name: locationName(round, pos) });
   if (!result) return round.goal ? zh('{first}要比{second}先到站。點列車往前開，紅燈要停。', { first: meetTrainLabel(trainById(round, round.goal[0])), second: meetTrainLabel(trainById(round, round.goal[1])) }) : '點列車往前開一段。綠燈可以走，紅燈要停車等候。';
-  if (result.needsChoice) return zh('進{station}：要走主線，還是進避車道等？', { station: station(result.next) });
+  if (result.needsChoice) return zh('進{station}：要走直線，還是進避車道等？', { station: station(result.next) });
   if (!result.ok) {
     const train = trainById(round, result.train);
     if (result.reason === 'block') return '前方列車尚未離開，紅燈停車等候。';
     if (result.reason === 'full') return zh('{station}兩條線都有列車，紅燈等一等。', { station: station(result.next) });
-    if (result.reason === 'short') return train ? zh('{train}太長，進不了避車道；主線上有車，紅燈等一等。', { train: meetTrainLabel(train) }) : '這列車太長，進不了避車道；主線上有車，紅燈等一等。';
+    if (result.reason === 'short') return train ? zh('{train}太長，進不了避車道。直線上有車，紅燈等一等。', { train: meetTrainLabel(train) }) : '這列車太長，進不了避車道。直線上有車，紅燈等一等。';
     if (result.reason === 'queue') return '前面的列車還沒出發，排隊等一等。';
     return '這列車已經到站了。';
   }
@@ -110,9 +110,9 @@ export function meetMessage(round, result) {
   if (result.status === 'order-miss') return zh('{second}先到了，可是{first}要先到喔。倒回幾步，讓慢車進避車道。', { second: meetTrainLabel(trainById(round, round.goal[1])), first: meetTrainLabel(trainById(round, round.goal[0])) });
   if (result.status === 'stuck') return '大家都在等紅燈，誰也動不了。按「倒回一步」，換個順序試試。';
   if (result.to.arrived) return zh('{train}到{station}了！', { train: meetTrainLabel(result.to), station: station(result.to.pos) });
-  if (result.to.track === 'side') return zh('{train}進避車道等候，主線讓給別的列車。', { train: meetTrainLabel(result.to) });
+  if (result.to.track === 'side') return zh('{train}進避車道等，直線讓給別的列車。', { train: meetTrainLabel(result.to) });
   if (round.kinds[result.to.pos] === 'block') return zh('{train}開進單線，號誌轉紅，對面的車要等。', { train: meetTrainLabel(result.to) });
-  return zh('{train}停在{station}主線。', { train: meetTrainLabel(result.to), station: station(result.to.pos) });
+  return zh('{train}停在{station}的直線上。', { train: meetTrainLabel(result.to), station: station(result.to.pos) });
 }
 
 /** Breadth-first search over whole-line states: fewest moves to a win, and whether a trap exists. */

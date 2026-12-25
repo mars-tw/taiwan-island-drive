@@ -51,7 +51,7 @@ for(const [dir,profile]of Object.entries(profiles)){
   }
 }
 const provenance=[];
-for(const file of ['public/icon.svg','public/previews/car.png','public/previews/train.png','public/previews/flight.png'])provenance.push({file,sha256:sha(await fs.readFile(path.join(ROOT,file)))});
+for(const file of ['store/assets/icon-source.svg','store/assets/previews/car.png','store/assets/previews/train.png','store/assets/previews/flight.png'])provenance.push({file,sha256:sha(await fs.readFile(path.join(ROOT,file)))});
 const report={schemaVersion:1,brand:'島嶼交通學院',date:requirements.checkedDate,timezone:'Asia/Taipei',status:screenshotCount===12?'PREPARED_FOR_REVIEW':'GRAPHICS_PREPARED_SCREENSHOTS_PENDING',submissionStatus:'not_submitted',accountsCreatedAtPreparation:false,nativeScreenshotVerificationPending:true,captureVerification:'store/assets/capture-verification.json',adaptiveForegroundBounds,adaptiveForegroundWithinCentre66Percent:true,officialRequirements:'store/assets/official-requirements.json',requirementsSources:requirements.sources,originalIdentityAndPreviewSources:provenance,newAiRasterGeneration:false,featureGraphicContainsBlenderRenders:true,featureGraphicIsGameplayScreenshot:false,screenshotCount,artifacts};
 await fs.writeFile(path.join(ROOT,'store/assets/manifest.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({status:report.status,screenshotCount,artifactCount:artifacts.length,maxBytes:Math.max(...artifacts.map(a=>a.bytes))}));

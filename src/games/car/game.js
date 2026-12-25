@@ -1,34 +1,18 @@
-import { APP_BASE } from '../../shared/paths.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MAPS, VEHICLES, TRACK_LENGTH } from './config.js';
-import { IslandWorld, ENVIRONMENTS } from './world.js';
+import { IslandWorld } from './world.js';
+import { createRenderer, FrameGuard, PaintLibrary, ShadowBatch, shadowMaterial } from '../../shared/storybook/paint.js';
+import { loadKit, loadCharacter, characterMaterial, inkMaterial } from '../../shared/storybook/models.js';
 import { DriveAudio } from './audio.js';
 import { STAR_COUNT, starLayout, touchedStars } from './collectibles.js';
 import { createPhysicsState, stepPhysics, roadCenter, roadHeading, routeAltitude, calculateScore, timeAttackLimit, clamp } from './physics.js';
 
-const MODEL_NAMES = ['coupe', 'rally', 'suv', 'van', 'palm', 'pine', 'city_tower', 'road_sign'];
+const STAR_SIZE = 1;
 const targetPosition = new THREE.Vector3(), targetLook = new THREE.Vector3(), offset = new THREE.Vector3();
-
-function contactTexture() {
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d'), gradient = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
-  gradient.addColorStop(0, 'rgba(8,17,19,.7)'); gradient.addColorStop(0.55, 'rgba(8,17,19,.38)');
-  gradient.addColorStop(1, 'rgba(8,17,19,0)'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(canvas);
-}
-
-function starGeometry() {
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const radius = i % 2 ? 0.34 : 0.78, angle = Math.PI / 2 + i * Math.PI / 5;
-    const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
-    if (i) shape.lineTo(x, y); else shape.moveTo(x, y);
-  }
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.07, bevelSegments: 2 });
-  geometry.center(); return geometry;
-}
+// The first paint of the menu keeps each character exactly as it is drawn.
+const DEFAULT_PAINT = '#3b9297';
+// Where the back window sits on each body (metres above the road) and how large the coach may be behind it.
+const BACK_WINDOW = { coupe: [1.41, 0.47], rally: [1.44, 0.6], suv: [1.6, 0.68], van: [1.52, 0.78] };
 
 export class Game {
   constructor({ canvas, onUpdate = () => {}, onFinish = () => {}, onReady = () => {}, onError = () => {}, onCollect = () => {} }) {
@@ -47,71 +31,42 @@ export class Game {
 
   async init() {
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true,
-        alpha: false, powerPreference: 'high-performance' });
-      this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.renderer = createRenderer(this.canvas);
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 1800);
+      this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 3200);
       this.scene.add(this.camera);
-      const environment = new RoomEnvironment();
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.environmentTarget = pmrem.fromScene(environment, 0.04);
-      this.scene.environment = this.environmentTarget.texture;
-      environment.dispose(); pmrem.dispose();
-      this.hemi = new THREE.HemisphereLight('#d0e6ef', '#53654a', 1.4); this.scene.add(this.hemi);
-      this.sun = new THREE.DirectionalLight('#fff0c9', 3.4); this.sun.castShadow = true;
-      this.sun.shadow.mapSize.set(1536, 1536); this.sun.shadow.camera.left = -45; this.sun.shadow.camera.right = 45;
-      this.sun.shadow.camera.top = 45; this.sun.shadow.camera.bottom = -45;
-      this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 230;
-      this.sun.shadow.bias = -0.00025; this.sun.shadow.normalBias = 0.025;
-      this.scene.add(this.sun, this.sun.target);
-      this.fillLight = new THREE.DirectionalLight('#c4e5ee', 0.75); this.fillLight.position.set(-20, 10, -25); this.scene.add(this.fillLight);
-      const loader = new GLTFLoader();
-      await Promise.all(MODEL_NAMES.map(async name => {
-        const model = await loader.loadAsync(`${APP_BASE}models/${name}.glb`);
-        model.scene.traverse(object => {
-          if (!object.isMesh) return;
-          object.castShadow = true; object.receiveShadow = true; object.geometry.userData.importedAsset = true;
-          (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => {
-            material.userData.importedAsset = true; material.envMapIntensity = 0.9;
-          });
-        });
-        this.assets[name] = model.scene;
-      }));
-      if (this.disposed) return;
-      this.world = new IslandWorld(this.scene, this.assets); this.world.build(this.mapId);
+      this.library = new PaintLibrary(this.renderer, this.quality === 'low');
+      this.guard = new FrameGuard(level => { this.pixelCap = 1; if (level > 1) this.world?.landscape?.shorten(); this.resize(); });
+      this.kit = await loadKit(); if (this.disposed) return;
+      this.world = new IslandWorld(this.scene, { library: this.library, kit: this.kit }); this.world.quality = this.quality;
+      const scenery = this.world.build(this.mapId);
       this.vehicleRoot = new THREE.Group(); this.scene.add(this.vehicleRoot);
-      this.coachTextures=Object.fromEntries(['straight','turn','reward'].map(pose=>{const texture=new THREE.TextureLoader().load(`${APP_BASE}art/r8/coach-safe-window.png`);texture.colorSpace=THREE.SRGBColorSpace;return [pose,texture];}));
-      // +Z is forward; the right passenger seat is local -X (same as steering).
-      this.coachSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.coachTextures.straight,transparent:true,depthTest:true,depthWrite:false,toneMapped:false}));this.coachSprite.name='AluInPassengerSeat';this.coachSprite.position.set(0,.66,-1.65);this.coachSprite.scale.set(1.9,1.9,1);this.vehicleRoot.add(this.coachSprite);
+      // The coach rides in the back seat and is seen through the rear window.
+      this.coachMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6,
+        uniforms: { uMap: { value: null }, uFlip: { value: 1 }, uTint: { value: new THREE.Color('#d3e2f5') } },
+        vertexShader: 'varying vec2 vUv;uniform float uFlip;void main(){vUv=vec2(uFlip>0.?uv.x:1.-uv.x,(1.-uv.y)*.60);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);p.z-=.07/p.w;gl_Position=p;}',
+        fragmentShader: 'uniform sampler2D uMap;uniform vec3 uTint;varying vec2 vUv;void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.05)discard;gl_FragColor=vec4(t.rgb*uTint*.86,t.a);\n#include <colorspace_fragment>\n}' });
+      this.coachSprite = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), this.coachMaterial); this.coachSprite.name = 'CoachBehindRearWindow'; this.vehicleRoot.add(this.coachSprite);
+      const coachReady = this.library.bind('coach', this.coachMaterial.uniforms.uMap, {});
       this.starGroup = new THREE.Group(); this.starGroup.name = 'RoadStars'; this.scene.add(this.starGroup);
-      this.starGeometry = starGeometry();
-      this.starMaterial = new THREE.MeshStandardMaterial({ color: '#ffc61a', emissive: '#ff9a00', emissiveIntensity: 0.6, metalness: 0.25, roughness: 0.32 });
+      this.starMaterial = characterMaterial(this.world.mood, { gloss: 0.5 }); this.starInk = inkMaterial(1.5);
+      const starReady = this.library.bind('kit', this.starMaterial.uniforms.uMap, {});
       this.buildStars();
-      this.contactMap = contactTexture();
-      this.contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 5.8),
-        new THREE.MeshBasicMaterial({ map: this.contactMap, transparent: true, depthWrite: false, opacity: 0.72 }));
-      this.contactShadow.rotation.x = -Math.PI / 2; this.contactShadow.position.y = 0.028;
-      this.vehicleRoot.add(this.contactShadow);
-      this.headlights = [];
-      for (const x of [-0.65, 0.65]) {
-        const light = new THREE.SpotLight('#e3edff', 75, 55, 0.36, 0.55, 1.5);
-        light.position.set(x, 0.72, 1.65); light.target.position.set(x, -0.6, 40);
-        this.vehicleRoot.add(light, light.target); this.headlights.push(light);
-      }
-      this.roadGlow = new THREE.PointLight('#ffc583', 0, 19, 2);
-      this.roadGlow.position.set(0, 5, 0); this.scene.add(this.roadGlow);
+      const shade = new ShadowBatch(); shade.add(-0.22, 0.01, -0.05, 2.75, 5.3, { box: 0.55 });
+      this.contactShadow = shade.build(shadowMaterial(this.world.mood, 0.62)); this.vehicleRoot.add(this.contactShadow);
+      const beams = new ShadowBatch(); beams.add(-0.55, 0.03, 9.5, 5.2, 16, { yaw: 0.03 }); beams.add(0.55, 0.03, 9.5, 5.2, 16, { yaw: -0.03 });
+      const beam = shadowMaterial(this.world.mood, 0.42); beam.uniforms.uColor.value.set('#fff0c4').multiplyScalar(2.4); beam.blending = THREE.AdditiveBlending;
+      this.headlights = beams.build(beam); this.headlights.renderOrder = 3; this.vehicleRoot.add(this.headlights);
+      await Promise.all([scenery, coachReady, starReady]);
       await this.setVehicle(this.vehicleId); this.applyEnvironment();
       this.resize = () => {
         if (this.disposed) return;
         const bounds = this.canvas.getBoundingClientRect();
         const width = Math.max(1, Math.round(bounds.width || window.innerWidth));
         const height = Math.max(1, Math.round(bounds.height || window.innerHeight));
-        this.mobile = width < 760;
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 'high' ? (this.mobile ? 1.5 : 1.75) : 1));
-        this.renderer.setSize(width, height, false); this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
+        this.mobile = width < 760; this.viewHeight = height;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelCap || 2, this.quality === 'high' ? (this.mobile ? 1.5 : 1.75) : 1));
+        this.renderer.setSize(width, height, false); this.character?.setView(height); if (this.starInk) this.starInk.uniforms.uView.value = height; this.camera.aspect = width / height; this.camera.updateProjectionMatrix();
         if (this.phase === 'menu') this.updateCamera(1, true);
       };
       this.observer = new ResizeObserver(this.resize); this.observer.observe(this.canvas); this.resize();
@@ -132,46 +87,27 @@ export class Game {
     if (!MAPS.some(m => m.id === id)) throw new Error(`Unknown map: ${id}`);
     this.mapId = id; this.physics = createPhysicsState(); this.returnToMenu();
     if (!this.world) return;
-    this.world.build(id); this.world.setQuality(this.quality); this.applyEnvironment(); this.buildStars();
-    this.placeVehicle(30, -2.7, 0); this.updateCamera(1, true); this.onUpdate(this.getState());
+    const scenery = this.world.build(id); if (this.guard?.level > 1) this.world.landscape.shorten(); this.applyEnvironment(); this.library.release(); this.buildStars();
+    this.placeVehicle(30, -2.7, 0); this.updateCamera(1, true); this.onUpdate(this.getState()); await scenery;
   }
 
   async setVehicle(id) {
     if (!VEHICLES.some(v => v.id === id)) throw new Error(`Unknown vehicle: ${id}`);
     this.vehicleId = id;
-    if (!this.vehicleRoot || !this.assets[id]) return;
-    const request = ++this.vehicleRequest;
-    const car = this.assets[id].clone(true); this.paintMaterials = []; this.wheels = [];
-    car.traverse(object => {
-      if (object.name.startsWith('Wheel') && !object.parent?.name.startsWith('Wheel')) {
-        this.wheels.push({ object, x: object.rotation.x, y: object.rotation.y, front: /F[LR]/.test(object.name) });
-      }
-      if (!object.isMesh) return;
-      const cloneMaterial = material => {
-        let cloned;
-        if (material.name.startsWith('BodyPaint')) {
-          cloned = new THREE.MeshBasicMaterial({color:this.color});
-          cloned.name = material.name; this.paintMaterials.push(cloned);
-        } else {
-          cloned = material.clone(); cloned.userData = { ...cloned.userData, importedAsset: false };
-          cloned.envMapIntensity = 1.1;
-          if (/glass/i.test(material.name)) { cloned = new THREE.MeshBasicMaterial({color:'#143b61'}); }
-          else if (/Alloy|Chrome|Polished|GraphiteTrim/i.test(material.name)) cloned = new THREE.MeshBasicMaterial({color:'#1b4f78'});
-        }
-        return cloned;
-      };
-      object.material = Array.isArray(object.material) ? object.material.map(cloneMaterial) : cloneMaterial(object.material);
-      object.castShadow = true; object.receiveShadow = true;
+    if (!this.vehicleRoot) return;
+    const request = ++this.vehicleRequest; this.world.keep = [id, 'coach', 'kit'];
+    const character = await loadCharacter(this.library, this.world.mood, id);
+    if (request !== this.vehicleRequest || this.disposed) { character.dispose(); return; }
+    if (this.character) { this.vehicleRoot.remove(this.car); this.character.dispose(); for (const v of VEHICLES) if (v.id !== id && this.library.entries.has(v.id)) this.library.entries.get(v.id).used = false; }
+    this.character = character; this.car = character.root; this.wheels = []; character.setView(this.viewHeight || 844);
+    this.car.traverse(object => {
+      if (object.name.startsWith('Wheel') && !object.parent?.name.startsWith('Wheel')) this.wheels.push({ object, x: object.rotation.x, y: object.rotation.y, front: /F[LR]/.test(object.name) });
     });
-    if(id==='coupe')car.scale.set(1,.82,1.14);
-    // Retain the authored Blender body and wheel articulation; ink the body edges.
-    const ink=[];car.traverse(o=>{if(o.isMesh&&!/Tire|Tread|Seat|Dashboard/.test(o.name)){const line=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry,42),new THREE.LineBasicMaterial({color:'#143b61'}));line.name='StorybookInk';ink.push([o,line]);}});for(const [o,line] of ink)o.add(line);
-    if (request !== this.vehicleRequest) return;
-    if (this.car) {
-      this.vehicleRoot.remove(this.car);
-      this.car.traverse(object => { if (object.isLineSegments){object.geometry.dispose();object.material.dispose();}else if (object.isMesh) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => m.dispose()); });
-    }
-    this.car = car; this.vehicleRoot.add(car); this.onUpdate(this.getState());
+    // The coach sits just behind the real glass: one ray finds it, the shader lifts the picture through it.
+    const [height, size] = BACK_WINDOW[id], ray = new THREE.Raycaster(new THREE.Vector3(0, height, -6), new THREE.Vector3(0, 0, 1)); this.car.updateMatrixWorld(true);
+    const glass = ray.intersectObject(this.car, true).find(hit => hit.object.name !== 'StorybookInk');
+    this.coachSprite.position.set(0, height, (glass?.point.z ?? -1.2) - 0.02); this.coachSprite.rotation.set(0, Math.PI, 0); this.coachSprite.scale.setScalar(size);
+    this.vehicleRoot.add(this.car); this.setColor(this.color); this.onUpdate(this.getState());
   }
 
   buildStars() {
@@ -179,16 +115,16 @@ export class Game {
     this.starGroup.clear(); this.collected = new Set();
     this.starLayout = starLayout(this.mapId, this.world?.obstacles || [], this.journeyDistance || TRACK_LENGTH);
     this.starMeshes = this.starLayout.map(star => {
-      const mesh = new THREE.Mesh(this.starGeometry, this.starMaterial);
+      const mesh = new THREE.Mesh(this.kit.star, this.starMaterial), ink = new THREE.Mesh(this.kit.star, this.starInk); mesh.add(ink); mesh.scale.setScalar(STAR_SIZE);
       const heading = roadHeading(star.z, this.mapId);
       mesh.position.set(roadCenter(star.z, this.mapId) + star.lateral * Math.cos(heading), routeAltitude(star.z, this.mapId) + 1.3, star.z - star.lateral * Math.sin(heading));
-      mesh.castShadow = this.quality === 'high'; mesh.userData = { baseY: mesh.position.y, pop: 0, id: star.id };
+      mesh.userData = { baseY: mesh.position.y, pop: 0, id: star.id };
       this.starGroup.add(mesh); return mesh;
     });
   }
   resetStars() {
     this.collected = new Set();
-    for (const mesh of this.starMeshes) { mesh.visible = true; mesh.scale.setScalar(1); mesh.userData.pop = 0; }
+    for (const mesh of this.starMeshes) { mesh.visible = true; mesh.scale.setScalar(STAR_SIZE); mesh.userData.pop = 0; }
   }
   collectStars() {
     for (const id of touchedStars(this.physics, this.starLayout || [], this.collected)) {
@@ -200,11 +136,11 @@ export class Game {
   animateStars(dt) {
     for (const mesh of this.starMeshes) {
       if (!mesh.visible) continue;
-      const data = mesh.userData;
-      mesh.rotation.y = this.clockTime * 2.4 + data.id;
+      const data = mesh.userData; mesh.children[0].visible = Math.abs(mesh.position.z - this.vehicleRoot.position.z) < 90;
+      mesh.rotation.y = Math.PI + Math.sin(this.clockTime * 1.7 + data.id) * 0.7; mesh.rotation.z = Math.sin(this.clockTime * 2.3 + data.id) * 0.12;
       if (data.pop > 0) {
         data.pop += dt; const t = Math.min(1, data.pop / 0.35);
-        mesh.scale.setScalar(Math.max(0.001, (1 - t) * (1 + Math.sin(t * Math.PI) * 0.5))); mesh.position.y = data.baseY + t * 3.4; mesh.rotation.y += dt * 18;
+        mesh.scale.setScalar(STAR_SIZE * Math.max(0.001, (1 - t) * (1 + Math.sin(t * Math.PI) * 0.5))); mesh.position.y = data.baseY + t * 3.4; mesh.rotation.y += dt * 18;
         if (t >= 1) mesh.visible = false;
       } else mesh.position.y = data.baseY + Math.sin(this.clockTime * 3 + data.id) * 0.18;
     }
@@ -212,20 +148,17 @@ export class Game {
 
   setColor(hex) {
     if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
-    this.color = hex; this.paintMaterials?.forEach(material => material.color.set(hex==='#3b9297'?'#108ed0':hex));
+    this.color = hex; this.character?.setPaint(hex === DEFAULT_PAINT ? null : hex);
   }
 
-  setCoachPose(pose,left=false){if(!this.coachSprite)return;const map=this.coachTextures[pose]||this.coachTextures.straight;this.coachSprite.material.map=map;map.repeat.x=left?-1:1;map.offset.x=left?1:0;this.coachSprite.userData.pose=pose;}
+  setCoachPose(pose, left = false) { if (!this.coachSprite) return; this.coachMaterial.uniforms.uFlip.value = left ? -1 : 1; this.coachSprite.userData.pose = pose; }
 
+  /** Everything that shares the light of the current map. */
   applyEnvironment() {
-    const env = ENVIRONMENTS[this.mapId];
-    this.renderer.toneMappingExposure = env.exposure;
-    this.hemi.color.set(env.skyBottom); this.hemi.groundColor.set(env.ground); this.hemi.intensity = env.ambient;
-    this.sun.color.set(env.sun); this.sun.intensity = env.sunIntensity;
-    this.fillLight.intensity = this.mapId === 'taipei' ? 0.55 : 0.7;
-    this.scene.environmentIntensity = this.mapId === 'taipei' ? 0.6 : 0.9;
-    this.headlights?.forEach(light => { light.visible = this.mapId === 'taipei'; });
-    if (this.roadGlow) this.roadGlow.intensity = this.mapId === 'taipei' ? 9 : 0;
+    const mood = this.world.mood, night = this.mapId === 'taipei';
+    for (const material of [this.character?.material, this.starMaterial, this.contactShadow?.material, this.headlights?.material]) if (material) for (const name of Object.keys(mood)) if (material.uniforms[name]) material.uniforms[name] = mood[name];
+    if (this.headlights) this.headlights.visible = night;
+    this.coachMaterial?.uniforms.uTint.value.set(night ? '#a9a4e6' : '#d3e2f5');
   }
 
   start(mode = 'cruise', options = {}) {
@@ -245,6 +178,7 @@ export class Game {
     this.phase = this.resumePhase || 'running'; this.lastTime = 0; this.audio.unlock().catch(() => {}); this.onUpdate(this.getState());
   }
   reset() { this.start(this.mode, {distance:this.journeyDistance}); }
+  paintBytes() { return this.library.bytes(); }
   returnToMenu() {
     this.phase = 'menu'; this.physics = createPhysicsState(); this.countdownRemaining = 0;
     this.resetInput(); this.onUpdate(this.getState());
@@ -256,9 +190,8 @@ export class Game {
   }
   setQuality(quality) {
     this.quality = quality === 'low' ? 'low' : 'high';
-    if (this.renderer) this.renderer.shadowMap.enabled = this.quality === 'high';
-    if (this.sun) this.sun.castShadow = this.quality === 'high';
-    this.world?.setQuality(this.quality); this.resize?.();
+    if (this.world && this.world.quality !== this.quality) { this.world.setQuality(this.quality); this.applyEnvironment(); this.library.release(); }
+    this.resize?.();
   }
   setMuted(muted) { this.muted = !!muted; this.audio.setMuted(this.muted); }
 
@@ -296,13 +229,6 @@ export class Game {
         wheel.object.rotation.y = wheel.y - (wheel.front ? this.physics.steer * 0.3 : 0);
       }
     }
-    const env = ENVIRONMENTS[this.mapId];
-    this.sun.position.copy(this.vehicleRoot.position).add(offset.fromArray(env.sunDirection));
-    this.sun.target.position.copy(this.vehicleRoot.position);
-    this.fillLight.position.copy(this.vehicleRoot.position).add(offset.set(-20, 12, -25));
-    this.fillLight.target.position.copy(this.vehicleRoot.position);
-    this.fillLight.target.updateMatrixWorld();
-    if (this.roadGlow) this.roadGlow.position.copy(this.vehicleRoot.position).add(offset.set(-5, 5, 10));
   }
 
   updateCamera(dt, snap = false) {
@@ -329,8 +255,8 @@ export class Game {
       fov = 64;
     } else {
       const portrait=this.camera.aspect<1,side=portrait?0.7:2.1;
-      const distance = (portrait?12.2:9.2) + this.physics.speed * 0.024;
-      targetPosition.copy(position).add(offset.set(-Math.sin(heading) * distance+Math.cos(heading)*side, 4.2, -Math.cos(heading) * distance-Math.sin(heading)*side));
+      const distance = (portrait?10.4:8.6) + this.physics.speed * 0.024;
+      targetPosition.copy(position).add(offset.set(-Math.sin(heading) * distance+Math.cos(heading)*side, portrait?3.9:3.6, -Math.cos(heading) * distance-Math.sin(heading)*side));
       targetLook.set(roadCenter(this.physics.distance + 15, this.mapId) + this.physics.lateral * 0.7,
         routeAltitude(this.physics.distance + 15, this.mapId) + 1.15, this.physics.distance + 15);
       fov = (this.mobile ? 59 : 55) + (this.input.boost && this.physics.boost > 0.02 ? 5 : 0);
@@ -338,8 +264,8 @@ export class Game {
     const lerp = snap ? 1 : 1 - Math.exp(-dt * (this.cameraMode === 'hood' ? 11 : 5));
     this.camera.position.lerp(targetPosition, lerp); this.cameraLook.lerp(targetLook, lerp); this.camera.lookAt(this.cameraLook);
     if (Math.abs(this.camera.fov - fov) > 0.02) { this.camera.fov += (fov - this.camera.fov) * (snap ? 1 : 0.08); this.camera.updateProjectionMatrix(); }
-    this.car.visible = this.phase === 'menu' || this.cameraMode !== 'hood';
-    if(this.coachSprite){this.coachSprite.visible=this.phase!=='menu'&&this.cameraMode!=='hood';const distance=this.camera.position.distanceTo(this.vehicleRoot.position),unit=2*distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))/Math.max(1,this.canvas.clientHeight);this.coachSprite.scale.setScalar(Math.max(.9,unit*44));}
+    if (this.car) this.car.visible = this.phase === 'menu' || this.cameraMode !== 'hood';
+    if (this.coachSprite) this.coachSprite.visible = this.cameraMode !== 'hood'; if (this.world) this.world.behind = this.phase === 'menu' ? 400 : 90;
   }
 
   frame(timestamp) {
@@ -366,7 +292,7 @@ export class Game {
     this.placeVehicle(distance, preview ? -2.7 : this.physics.lateral, preview ? 0 : this.physics.yaw);
     this.updateCamera(dt); this.world.update(distance, this.clockTime, this.camera); this.animateStars(dt);
     this.audio.update(this.physics, this.input, this.phase === 'running');
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera); if (this.phase === 'running') this.guard?.tick(timestamp);
     if (timestamp - this.lastUpdate > 45) { this.lastUpdate = timestamp; this.onUpdate(this.getState()); }
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -376,16 +302,9 @@ export class Game {
     document.removeEventListener('visibilitychange', this.visibilityHandler);
     this.canvas.removeEventListener('webglcontextlost', this.contextLostHandler);
     this.audio.dispose(); this.world?.dispose();
-    this.car?.traverse(object => { if(object.isLineSegments){object.geometry.dispose();object.material.dispose();}else if (object.isMesh) (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => m.dispose()); });
-    const geometries = new Set(), materials = new Set();
-    Object.values(this.assets).forEach(asset => asset.traverse(object => {
-      if (!object.isMesh) return; geometries.add(object.geometry);
-      (Array.isArray(object.material) ? object.material : [object.material]).forEach(m => materials.add(m));
-    }));
-    geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
-    this.starGeometry?.dispose(); this.starMaterial?.dispose();
-    this.contactShadow?.geometry.dispose(); this.contactShadow?.material.dispose(); this.contactMap?.dispose();
-    this.coachSprite?.material.dispose();Object.values(this.coachTextures||{}).forEach(t=>t.dispose());
-    this.environmentTarget?.dispose(); this.renderer?.dispose();
+    this.character?.dispose(); this.starMaterial?.dispose(); this.starInk?.dispose();
+    for (const mesh of [this.contactShadow, this.headlights, this.coachSprite]) { mesh?.geometry.dispose(); mesh?.material.dispose(); }
+    this.library?.dispose();
+    this.renderer?.dispose();
   }
 }

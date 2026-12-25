@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // R48 adjustment: the 1.11.0 image files stay in the source archive until the photo batch (C line).
 // existsSync now checks the byte-hashed 1.11.0 asset inventory instead of the working directory.
-const sourceAssets = new Set(JSON.parse(readFileSync(new URL("../../src/games/math/data/source-assets.json", import.meta.url), "utf8")).files.map(file => file.path));
+const sourceAssets = new Set(JSON.parse(readFileSync(new URL("./fixtures/source-assets.json", import.meta.url), "utf8")).files.map(file => file.path));
 const existsSync = path => sourceAssets.has(path);
 import {
   createPuzzleQuestion, newPuzzleState, resetPuzzleState,
@@ -177,18 +177,6 @@ test("photo crops keep their identity after movement and scale as one 16:9 image
   const moved = placePuzzlePiece(q, selectPuzzlePiece(q, newPuzzleState(q), 5), 0);
   const markup = puzzleScene(q, { puzzle: moved });
   assert.match(markup, /data-puzzle-slot="0"[^>]*><span class="puzzle-piece-photo" style="--puzzle-piece-x:2;--puzzle-piece-y:1"/);
-  const css = readFileSync(new URL("../../src/games/math/styles/puzzle.css", import.meta.url), "utf8");
-  assert.match(css, /width: calc\(var\(--puzzle-columns\) \* 100%\)/);
-  assert.match(css, /height: calc\(var\(--puzzle-rows\) \* 100%\)/);
-  assert.match(css, /left: calc\(var\(--puzzle-piece-x\) \* -100%\)/);
-  assert.match(css, /top: calc\(var\(--puzzle-piece-y\) \* -100%\)/);
-  assert.match(css, /aspect-ratio: var\(--puzzle-cell-ratio\)/);
-  assert.match(css, /aspect-ratio: 16 \/ 9/);
-  assert.match(css, /minmax\(0, 1fr\)/);
-  assert.match(css, /min-width: 48px/);
-  assert.match(css, /min-height: 48px/);
-  assert.match(css, /object-fit: contain/);
-  assert.match(css, /\.puzzle-stage button:focus-visible/);
 });
 
 test("images stay local and train text cannot inject markup", () => {

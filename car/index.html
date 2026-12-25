@@ -4,7 +4,7 @@
     <meta charset="UTF-8" /><meta name="island-app-root" content="../" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e8f0ef" />
-    <meta name="description" content="島嶼公路：開著你喜歡的車，探索台灣的山海。四種車款、四條主題公路，手機也能玩的開源 3D 駕駛遊戲。" />
+    <meta name="description" content="島嶼公路：開著你喜歡的車，去看台灣的山和海。四台車、四條公路，手機就能玩。" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/png" href="../art/r8/app-icon-192.png">
@@ -22,7 +22,7 @@
       </a>
       <nav class="school-links" aria-label="交通學校"></nav>
       <div class="top-actions">
-        <button class="source-button" id="source-button"><span class="open-dot"></span>開源計畫<svg class="icon"><use href="#i-arrow"/></svg></button>
+        <button class="source-button" id="source-button"><span class="open-dot"></span>關於這個遊戲<svg class="icon"><use href="#i-arrow"/></svg></button>
         <span class="header-divider"></span>
         <button class="icon-button" id="sound-button" aria-label="開啟音效" aria-pressed="false"><svg class="icon"><use href="#i-muted"/></svg></button>
         <button class="icon-button" id="settings-button" aria-label="遊戲設定"><svg class="icon"><use href="#i-settings"/></svg></button>
@@ -33,7 +33,7 @@
       <section class="intro">
         <div class="eyebrow"><span></span>嘟嘟！一起去兜風</div>
         <h1>開車去<br><span class="title-outline">找星星！</span></h1>
-        <p class="intro-copy">選一台車、一條路。<br>沿路收集金色星星 ⭐</p>
+        <p class="intro-copy">選一台車、一條路。<br>沿路收集金色星星。</p>
         <div class="route-note"><svg class="icon"><use href="#i-pin"/></svg><span id="location-label">花蓮・東海岸</span><span class="route-note-line"></span><span id="route-tag">海岸公路</span></div>
         <p class="route-description" id="route-description"></p>
         <div class="mode-selector" aria-label="遊戲模式"><button data-mode="cruise" class="selected" aria-pressed="true">自由駕駛</button><button data-mode="timeattack" aria-pressed="false">計時挑戰<svg class="icon"><use href="#i-timer"/></svg></button></div>
@@ -51,7 +51,7 @@
         <div class="trip-heading"><h2>今天，想開去哪裡？</h2><span><span class="desktop-only">台灣風景路線</span><b> 04</b></span></div>
         <div class="trip-bottom"><div class="map-choices" id="map-choices"></div><div class="departure"><p><svg class="icon"><use href="#i-road"/></svg>全程 <strong>2.4</strong> km<span id="difficulty">輕鬆</span></p><button class="start-button" id="start-button" disabled><span>準備旅程中</span><svg class="icon"><use href="#i-arrow"/></svg></button><small id="start-hint">手機觸控 · 電腦鍵盤</small></div></div>
       </section>
-      <footer class="menu-footer"><span>山海之間，自由上路。</span><span>© 2026 交通學院・汽車課 <span class="footer-dot">·</span> MIT 開源授權</span></footer>
+      <footer class="menu-footer"><span>山海之間，自由上路。</span><span>© 2026 交通學院・汽車課</span></footer>
     </main>
 
     <section id="hud" class="hud hidden" aria-label="駕駛儀表板">
@@ -65,8 +65,8 @@
     <section class="overlay hidden" id="pause-overlay" aria-label="暫停選單"><div class="overlay-card"><span class="small-label">休息一下</span><h2>路一直都在。</h2><p>準備好了，就繼續這段旅程。</p><button class="primary-button" id="resume-button">繼續駕駛<svg class="icon"><use href="#i-arrow"/></svg></button><button class="secondary-button" id="restart-button">重新出發</button><button class="text-button" id="back-button">回到選車畫面</button></div></section>
     <section class="overlay hidden" id="finish-overlay" aria-label="旅程結果"><div class="overlay-card result-card"><span class="small-label" id="finish-eyebrow">旅程完成</span><h2 id="finish-title">這段風景，收下了。</h2><p id="finish-route"></p><div class="finish-stars" id="finish-stars"></div><div class="result-stats"><div><span>旅程時間</span><strong id="finish-time">00:00</strong></div><div><span>駕駛積分</span><strong id="finish-score">0</strong></div></div><p class="best-record" id="best-record"></p><button class="primary-button" id="again-button">再開一次<svg class="icon"><use href="#i-arrow"/></svg></button><button class="secondary-button" id="choose-button">選另一條路</button></div></section>
 
-    <dialog id="settings-dialog" aria-labelledby="settings-title"><button class="dialog-close icon-button" data-close aria-label="關閉設定"><svg class="icon"><use href="#i-close"/></svg></button><span class="small-label">駕駛設定</span><h2 id="settings-title">駕駛設定</h2><label class="setting-row"><span>畫面品質<small>手機發熱時可切換省電模式。</small></span><select id="quality-select"><option value="high">精緻</option><option value="low">省電</option></select></label><div class="setting-row tilt-setting"><span>手機方向盤<small>左右傾斜手機轉向，油門與煞車仍用觸控。</small><small id="tilt-status" role="status" aria-live="polite">觸控轉向</small></span><button class="tilt-settings-button" id="tilt-settings-toggle" aria-pressed="false">啟用</button></div><div class="controls-guide"><h3>怎麼開？</h3><p>手機：左側按鈕轉向，右側油門與煞車，也可以點自動油門。手機方向盤與視角在暫停選單；啟用後左右傾斜手機轉向，握好後點「回正」。可以同時按住多個按鈕。</p><p class="keyboard-help">電腦：W／↑ 油門、S／↓ 煞車、A D／← → 轉向、Shift 加速、C 切換視角、Esc 暫停。</p><p>開出路面會減速，碰到護欄或路邊障礙也會影響速度。</p></div><button class="secondary-button" id="fullscreen-button">切換全螢幕</button><p class="dialog-note">自由駕駛沒有時間限制。計時挑戰要在倒數結束前抵達終點。</p></dialog>
-    <dialog id="source-dialog" aria-labelledby="source-title"><button class="dialog-close icon-button" data-close aria-label="關閉開源計畫"><svg class="icon"><use href="#i-close"/></svg></button><span class="small-label">一起認識公路</span><h2 id="source-title">公路，屬於每個人。</h2><p>島嶼公路以 MIT 授權開源。你可以修改遊戲、設計新地圖，或把車款換成自己的創作。</p><div class="source-detail"><span>完整遊戲原始碼</span><span>Blender 建模檔與匯出腳本</span><span>四張主題地圖・四種原創車款</span></div><p class="dialog-note">地圖取材自台灣風景，採原創遊戲路線。這些道路與車款並非真實道路或品牌車輛的精確重現。</p><span class="source-version">版本 2.12.0 · MIT 授權</span></dialog>
+    <dialog id="settings-dialog" aria-labelledby="settings-title"><button class="dialog-close icon-button" data-close aria-label="關閉設定"><svg class="icon"><use href="#i-close"/></svg></button><span class="small-label">駕駛設定</span><h2 id="settings-title">駕駛設定</h2><label class="setting-row"><span>畫面品質<small>手機變燙或變慢，就選省電。</small></span><select id="quality-select"><option value="high">精緻</option><option value="low">省電</option></select></label><div class="setting-row tilt-setting"><span>手機方向盤<small>左右傾斜手機轉向，油門與煞車仍用觸控。</small><small id="tilt-status" role="status" aria-live="polite">觸控轉向</small></span><button class="tilt-settings-button" id="tilt-settings-toggle" aria-pressed="false">啟用</button></div><div class="controls-guide"><h3>怎麼開？</h3><p>手機：左側按鈕轉向，右側油門與煞車，也可以點自動油門。手機方向盤與視角在暫停選單；啟用後左右傾斜手機轉向，握好後點「回正」。可以同時按住多個按鈕。</p><p class="keyboard-help">電腦：W／↑ 油門、S／↓ 煞車、A D／← → 轉向、Shift 加速、C 切換視角、Esc 暫停。</p><p>開出路面會減速，碰到護欄或路邊障礙也會影響速度。</p></div><button class="secondary-button" id="fullscreen-button">切換全螢幕</button><p class="dialog-note">自由駕駛沒有時間限制。計時挑戰要在倒數結束前抵達終點。</p></dialog>
+    <dialog id="source-dialog" aria-labelledby="source-title"><button class="dialog-close icon-button" data-close aria-label="關掉說明"><svg class="icon"><use href="#i-close"/></svg></button><span class="small-label">一起認識公路</span><h2 id="source-title">路上的風景，是這樣來的。</h2><p>四條路和四台車，都是看著台灣的山和海做出來的。</p><div class="source-detail"><span>花蓮、台北、阿里山、墾丁</span><span>四台可以換顏色的車</span><span>路上藏著金色星星</span></div><p class="dialog-note">路和車都是遊戲裡才有的，跟真的不一樣。出門要看真的路標喔。</p><span class="source-version">謝謝每一位分享圖片和聲音的人。</span></dialog>
     <div class="loading-screen" id="loading-screen"><div class="loading-mark"><svg viewBox="0 0 40 40"><path d="M13 32 19 8h6l-1 8 4 16M20 11l-1 5m-1 4-1 5m-1 4-.7 3"/></svg></div><span class="small-label">交通學院・汽車課</span><p id="loading-text">把車準備好，把心留給風景。</p><div class="loading-track"><i></i></div></div>
     <div id="toast" class="toast hidden" role="status"></div>
     <svg class="svg-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>

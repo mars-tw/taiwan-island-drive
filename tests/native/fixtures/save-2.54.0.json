@@ -1,0 +1,212 @@
+{
+ "schemaVersion": 2,
+ "revision": 72,
+ "sections": {
+  "islandTrip": {
+   "level": "small",
+   "done": 2,
+   "stage": 3,
+   "tickets": [
+    0,
+    1
+   ],
+   "length": 4,
+   "signal": 4,
+   "planks": [
+    4,
+    3
+   ],
+   "lanes": [
+    3,
+    4
+   ],
+   "misses": 0,
+   "tried": null
+  },
+  "safety": {
+   "completed": 3
+  },
+  "railAlbum": {
+   "seen": [
+    "700t",
+    "emu3000",
+    "temu1000",
+    "temu2000",
+    "e1000"
+   ],
+   "stars": [
+    "700t"
+   ]
+  },
+  "academy": {
+   "dispatch": {
+    "completed": 1,
+    "active": {
+     "level": "small",
+     "phase": "load",
+     "front": 3,
+     "rear": 0
+    }
+   },
+   "delivered": 4,
+   "awarded": 1,
+   "imported": null,
+   "archive": null
+  },
+  "rewards": {
+   "car": 4,
+   "train": 16,
+   "flight": 3,
+   "best": {
+    "car:car-1": 1,
+    "train:outing1": 3,
+    "train:outing2": 3,
+    "train:outing3": 3,
+    "train:outing4": 3,
+    "flight:treasure": 3
+   }
+  },
+  "carPreferences": {
+   "map": "kenting",
+   "vehicle": "coupe",
+   "paint": "#3b9297",
+   "mode": "cruise",
+   "quality": "high",
+   "muted": false
+  },
+  "passport": {
+   "ratings": {
+    "car-1": 1,
+    "train-1": 3,
+    "train-2": 3,
+    "train-3": 3,
+    "train-4": 3,
+    "flight-1": 3
+   }
+  },
+  "carRecords": {
+   "coast:coupe:cruise:car-1": {
+    "elapsed": 21.400000000000066,
+    "score": 3444
+   }
+  },
+  "settings": {
+   "childMode": false,
+   "muted": false,
+   "quality": "high"
+  },
+  "flightRecords": {
+   "treasure": 100
+  },
+  "mathRoom": {
+   "ageBand": "large",
+   "stamps": {},
+   "rounds": 0,
+   "recentQuestions": [],
+   "recentGames": [],
+   "legacy": {
+    "completed": [],
+    "trips": 0,
+    "souvenirs": [],
+    "journeysCompleted": [],
+    "sources": []
+   }
+  },
+  "numberPractice": {
+   "large:ticket-sum": {
+    "index": 0,
+    "solved": true,
+    "attempts": 0,
+    "countStep": 0,
+    "questions": [
+     {
+      "numbers": [
+       5,
+       9
+      ],
+      "choices": [
+       4,
+       7,
+       14
+      ]
+     },
+     {
+      "numbers": [
+       6,
+       6
+      ],
+      "choices": [
+       1,
+       5,
+       12
+      ]
+     },
+     {
+      "numbers": [
+       5,
+       3
+      ],
+      "choices": [
+       8,
+       10,
+       9
+      ]
+     },
+     {
+      "numbers": [
+       12,
+       5
+      ],
+      "choices": [
+       17,
+       16,
+       11
+      ]
+     },
+     {
+      "numbers": [
+       18,
+       2
+      ],
+      "choices": [
+       20,
+       10,
+       8
+      ]
+     }
+    ]
+   }
+  },
+  "contentR1": {
+   "crossing": {
+    "stage": 0,
+    "completed": false,
+    "started": true,
+    "skills": {
+     "start": false,
+     "turn": false,
+     "stop": false
+    },
+    "facts": {
+     "recoveries": 0,
+     "assists": 0,
+     "bayStops": 0,
+     "bayRestarts": 0,
+     "leftViews": 0,
+     "rightViews": 0,
+     "waited": 0,
+     "wrongStops": 0,
+     "reselections": 0,
+     "boarded": 0,
+     "blockedStarts": 0,
+     "orderReminders": 0,
+     "confirmations": 0
+    },
+    "layoutSeed": 0,
+    "visited": [],
+    "contentVersion": 33,
+    "practice": false
+   }
+  }
+ }
+}

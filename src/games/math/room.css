@@ -365,3 +365,5 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
  .room-home .room-tabs{grid-column:2;grid-row:1}
 }
 @media (prefers-reduced-motion:reduce){#math-room .room-next,.room-finish-stamp{animation:none}}
+/* 英文標題比較長，直向手機排兩行，不切掉。 */
+@media (max-width:600px){html[lang=en] .room-bar-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-overflow:clip;font-size:15px;line-height:1.2}html[lang=en] .room-bar-title .room-title-icon{display:none}}

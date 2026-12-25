@@ -2,18 +2,23 @@
 // Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
 // Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
 export default Object.freeze({
+  // ---- 2.55.0: the star comes to the plane, and going home ends the trip
+  '看，它自己飛過來了！': 'Look, it is coming to you!',
+  '飛得好遠了，我們慢慢飛回來。': "We flew very far. Let's turn back.",
+  '平安回到機場了，飛機停得真好！': 'Back at the airport. What a nice parking!',
+  '回到機場了！': 'Back at the airport!',
   '按住滑動，往上爬升，左右轉彎':'Drag to steer. Slide up to climb.',
   '滑動操控':'Drag to fly',
   // ---- page and menu (flight/index.html, main.js)
-  '三維飛行練習場': '3D flight practice area',
+  '三維飛行練習場': 'Flight practice area',
   '交通學院・飛機課': 'Transport Academy · Plane Class',
   '今天，飛去哪裡？': 'Where shall we fly today?',
   '選一趟旅程，按出發。': 'Pick a trip, then tap Go.',
   '一起飛過台灣的山、海與城市。': "Let's fly over Taiwan's hills, sea and cities.",
   '飛機正在準備中…': 'Getting the plane ready…',
   '飛機已準備好': 'Plane ready',
-  '素材載入失敗，請重新整理': 'Loading failed. Please reload.',
-  '飛機素材沒有載入。請確認網路並重新整理頁面。': 'The plane did not load. Check the internet and reload the page.',
+  '素材載入失敗，請重新整理': 'The plane is not ready',
+  '飛機素材沒有載入。請確認網路並重新整理頁面。': 'The plane is not ready. Close the game and open it again.',
   '小小飛行員': 'Little Pilot',
   '3～5 歲・親子一起玩': 'Ages 3–5 · Play with a grown-up',
   '想看哪裡的風景？': 'Which place do you want to see?',
@@ -31,7 +36,7 @@ export default Object.freeze({
   '第一次飛？先認識儀表': 'First flight? Meet the instruments',
   '空速是飛機相對空氣的速度，KT 是「節」。姿態儀讓你看見機頭高低、機翼傾斜；高度用 FT（呎），升降率是每分鐘升降幾呎。航向 000° 向北、090° 向東。襟翼能增加低速升力，也會增加阻力。':
     'Airspeed is how fast the plane moves through the air; KT means knots. The attitude indicator shows the nose up or down and the wings tilting. Altitude is in FT (feet), and climb rate is feet per minute. Heading 000° is north and 090° is east. Flaps add lift at low speed, but also add drag.',
-  '教學遊戲採簡化飛行模型。真實操作請由合格教練指導。': 'This learning game uses a simple flight model. Real flying needs a qualified instructor.',
+  '教學遊戲採簡化飛行模型。真實操作請由合格教練指導。': 'This is flying practice just for fun. Real planes need a real pilot.',
   '出發': 'Go',
   '出發 · {name}': 'Go · {name}',
   '{name}，按出發就開始。': '{name}. Tap Go to start.',

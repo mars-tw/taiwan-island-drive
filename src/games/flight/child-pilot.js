@@ -12,15 +12,14 @@ export function tapChildTurn(p,s,direction){
  if(p.mode!=='free'&&p.turnRemaining>0&&p.turnDirection===Math.sign(direction))return p;
  const candidate=wrap(p.targetHeading+turn);p.targetHeading=wrap(s.heading+clamp(wrap(candidate-s.heading),-.7,.7));p.turnRemaining=p.mode==='free'?7:4;p.turnDirection=Math.sign(direction);return p;
 }
-export function startReturnHome(p,s){p.active=true;p.returning=true;p.returnIndex=0;p.returnRoute=makeReturnRoute(s);p.turnRemaining=0;p.stage=s.grounded?'stopping':'returning';return p;}
-export function cancelReturnHome(p,s){p.returning=false;p.returnRoute=[];p.returnIndex=0;p.targetHeading=s.heading;p.targetAltitude=Math.max(160,s.position.y);p.stage=s.grounded?'accelerating':'cruise';p.active=true;return p;}
+export function startReturnHome(p,s){p.active=true;p.returning=true;p.returnIndex=0;p.returnTime=0;p.returnRoute=makeReturnRoute(s);p.turnRemaining=0;p.stage=s.grounded?'stopping':'returning';return p;}
+export function cancelReturnHome(p,s){p.returning=false;p.returnRoute=[];p.returnIndex=0;p.targetHeading=s.heading;p.targetAltitude=Math.max(160,s.position.y);p.stage=p.mode==='landing'?'landing':s.grounded?'accelerating':'cruise';p.active=true;return p;}
 export function updateChildPilot(p,s,plane,mission,dt,context={}){
  dt=Number.isFinite(dt)?clamp(dt,0,1/30):0;
  if(!p.active)return null;
  let target=getPilotTarget(mission);
  if(p.returning){
   target=p.returnRoute[p.returnIndex]||null;
-  if(target){const distance=Math.hypot(s.position.x-target.x,s.position.z-target.z);const aligned=p.returnIndex<3||Math.abs(wrap(s.heading))<.2;if(distance<target.radius&&Math.abs(s.position.y-target.y)<(p.returnIndex<3?120:45)&&aligned){p.returnIndex++;target=p.returnRoute[p.returnIndex]||null;if(!target)p.stage='landing';}}
  }
  const controls={pitch:0,roll:0,rudder:0,throttle:p.throttle,flaps:0,brake:0};
  if(p.stage==='stopping'||(p.stage==='landing'&&s.grounded)){
@@ -51,8 +50,7 @@ export function updateChildPilot(p,s,plane,mission,dt,context={}){
  else if(target){p.targetHeading=Math.atan2(-(target.x-s.position.x),target.z-s.position.z);}
  let altitude=target?.y??p.targetAltitude;
  p.terrainClearance=false;
- const clearance=p.returning&&p.returnIndex>=2?30:140;
- if(Number.isFinite(context.terrainAhead)&&context.terrainAhead+clearance>altitude){altitude=Math.min(1500,context.terrainAhead+clearance);p.terrainClearance=true;}
+ if(Number.isFinite(context.terrainAhead)&&context.terrainAhead+140>altitude){altitude=Math.min(1500,context.terrainAhead+140);p.terrainClearance=true;}
  p.targetAltitude=altitude;
  const desiredBank=clamp(wrap(p.targetHeading-s.heading)*.9,-.3,.3);
  controls.roll=clamp((desiredBank-s.bank)*2.1-s.rollRate*.38+s.bank*.37,-.45,.45);

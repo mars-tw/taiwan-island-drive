@@ -1,6 +1,7 @@
 import { appUrl } from '../../shared/paths.js';
 import { t } from '../../shared/i18n.js';
 import { carriageNumbers } from './number-trips.js';
+import { kit, engine, numberWagon } from './room-art.js';
 
 const picture = path => `<img src="${appUrl('art/' + path)}" draggable="false" alt="">`;
 
@@ -21,21 +22,20 @@ function draw(q, solved, counted) {
   const row = (size, draw) => Array.from({ length: size }, (_, i) => draw(i)).join('');
   if (q.game === 'missing-car') {
     const cars = carriageNumbers(q).map((n, i) => {
-      const label = i === gap && !solved ? '?' : n;
-      return `<span class="number-wagon ${i === gap ? 'gap' : ''}">${label}</span>`;
+      return `<span class="number-wagon rail-car ${i === gap ? 'gap' : ''}">${i === gap && !solved ? `${kit('wagon-flat')}<b class="wagon-ask">?</b>` : numberWagon(n)}</span>`;
     }).join('');
-    return `<div class="number-train">${picture('r4/train.png')}${cars}</div>`;
+    return `<div class="number-train">${engine('number-engine')}${cars}</div>`;
   }
   if (q.game === 'ticket-sum') {
-    const pile = (n,start=0) => `<div class="ticket-stack"><strong>${n}</strong><div class="number-pile" style="--columns:${Math.min(n, 5)}">${row(n, i => start + i < counted ? '<i class="number-counted"></i>' : '<i></i>')}</div></div>`;
-    return `<div class="ticket-pair">${pile(first)}<b>＋</b>${pile(second,first)}</div>`;
+    const pile = (n, start = 0, color = 'ticket') => `<div class="ticket-stack"><strong>${n}</strong><div class="number-pile" style="--columns:${Math.min(n, 5)}">${row(n, i => kit(color, start + i < counted ? 'number-counted' : ''))}</div></div>`;
+    return `<div class="ticket-pair">${pile(first)}<b>＋</b>${pile(second, first, 'ticket-blue')}</div>`;
   }
   const seats = q.game === 'empty-seats';
   const items = row(first, i => {
     if (seats) {
       return i < second
-        ? `<span class="number-seat taken">${picture('r5/passenger-' + (i % 6 + 1) + '-0.png')}</span>`
-        : i-second < counted ? '<span class="number-seat number-counted">✓</span>' : '<span class="number-seat"></span>';
+        ? `<span class="number-seat taken">${kit('seat')}${picture('r5/passenger-' + (i % 6 + 1) + '-0.png')}</span>`
+        : i-second < counted ? `<span class="number-seat number-counted">${kit('seat')}<b>✓</b></span>` : `<span class="number-seat">${kit('seat')}</span>`;
     }
     const delivered = i >= first - second;
     return `<span class="number-bag${delivered ? ' delivered' : i < counted ? ' number-counted' : ''}">${picture('r4/bag.png')}${delivered ? '<b>✓</b>' : ''}</span>`;

@@ -56,3 +56,12 @@ html.art-r8.art-r7.art-r6.art-r5.art-r4 body[data-game=train] .masthead .top-act
  html.art-r8.art-r7.art-r6.art-r5.art-r4 #child-flight-meters{gap:5px;font-size:10px}
  html.art-r8.art-r7.art-r6.art-r5.art-r4 #child-flight-meters i{width:7px;height:10px}
 }
+/* 英文的 Student Card 是兩行字，圖示縮小一點才放得下。 */
+@media(max-width:600px){
+ html[lang=en].art-r8.art-r7.art-r6.art-r5.art-r4 :is(#math-lesson,#safety-lesson,body) .academy-nav .passport-open{font-size:12px;line-height:1.05}
+ html[lang=en].art-r8.art-r7.art-r6.art-r5.art-r4 :is(#math-lesson,#safety-lesson,body) .academy-nav .passport-open img{width:22px;height:22px}
+}
+/* 平板直向的開車選單：選車的白框貼著內容，不留上下兩大塊空白。 */
+@media(min-width:721px) and (orientation:portrait){
+ html.art-r8.art-r7.art-r6.art-r5.art-r4 body[data-game=car] #menu .vehicle-panel{align-self:center}
+}

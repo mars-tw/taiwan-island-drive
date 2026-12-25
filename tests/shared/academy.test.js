@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {STUDENT_KEY,readStudent,progressStorage,studentSaved,restoreStudentIfMissing} from '../../src/shared/student-save.js';
+import {STUDENT_KEY,readStudent,progressStorage,studentSaved,restoreStudentIfNewer} from '../../src/shared/student-save.js';
 import {readAcademy,performDispatch,academySummary,childAcademyEntry,importTrainBackup,decodeTrainBackup} from '../../src/shared/academy.js';
 import {dispatchLesson} from '../../src/games/math/dispatch.js';
 import {completeJourney,readPassport,PASSPORT_KEY} from '../../src/shared/journeys.js';
@@ -76,7 +76,7 @@ test('quota failure keeps all successive progress in session and reports unsaved
 });
 test('native recovery does not replace a current web record with stale Preferences',()=>{
  const m=storage();performDispatch('start');performDispatch('learn');performDispatch('add');const before=m.get(STUDENT_KEY);
- restoreStudentIfMissing({schemaVersion:2,sections:{}});assert.equal(m.get(STUDENT_KEY),before);delete globalThis.localStorage;
+ restoreStudentIfNewer({schemaVersion:2,sections:{}});assert.equal(m.get(STUDENT_KEY),before);delete globalThis.localStorage;
 });
 test('canonical record reload retains all modes; no legacy split wallet required',()=>{
  const m=storage();finish();completeJourney('train-1',3);addStars('car',2);createSafetyStorage().save({completed:1});
@@ -84,7 +84,7 @@ test('canonical record reload retains all modes; no legacy split wallet required
 });
 test('newer source backup cannot replace a currently unfinished dispatch',()=>{
  const m=storage();performDispatch('start');performDispatch('learn');performDispatch('add');const before=m.get(STUDENT_KEY);
- assert.throws(()=>importTrainBackup(backup({completed:4,active:null})),/先完成/);assert.equal(m.get(STUDENT_KEY),before);delete globalThis.localStorage;
+ assert.throws(()=>importTrainBackup(backup({completed:4,active:null})),/先玩完/);assert.equal(m.get(STUDENT_KEY),before);delete globalThis.localStorage;
 });
 test('source backup key order is irrelevant and legacy passports without dispatch retain their history',()=>{
  storage();const reordered=backup({active:{rear:0,front:2,phase:'load',level:'small'},completed:0});importTrainBackup(reordered);assert.equal(readAcademy().dispatch.active.front,2);

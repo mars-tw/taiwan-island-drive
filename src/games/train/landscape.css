@@ -1,0 +1,18 @@
+/* Phone held sideways: the full desk is a narrow column, so its four groups stack and scroll instead of squeezing into slivers. */
+@media(max-height:520px) and (orientation:landscape){
+  html.art-r4 body[data-game=train] #advanced-console:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 10px;overflow-y:auto;overscroll-behavior:contain;align-content:start}
+  html.art-r4 body[data-game=train] #advanced-console>div{padding:0;border:0;min-width:0}
+  html.art-r4 body[data-game=train] #advanced-console .setup-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  html.art-r4 body[data-game=train] #advanced-console .setup-buttons button{grid-template-columns:8px minmax(0,1fr);padding:5px 8px;min-height:44px}
+  html.art-r4 body[data-game=train] #advanced-console .setup-buttons span{white-space:nowrap;font-size:13px;line-height:1.3}
+  html.art-r4 body[data-game=train] #advanced-console .direction button{white-space:nowrap;min-height:44px}
+  html.art-r4 body[data-game=train] #advanced-console .handle-scale{display:flex;justify-content:space-between;margin:0 48px;white-space:nowrap}
+  html.art-r4 body[data-game=train] #advanced-console :is(.output-reading,.panel-note,.safety-note){display:none}
+  html.art-r4 body[data-game=train] #advanced-console .safety-panel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+}
+/* The two force gauges had dark ink on a dark bar. */
+html.art-r4.art-r5 body[data-game=train] #advanced-console .output-reading{background:#dcecf8;border:2px solid #1479b8;border-radius:10px;height:28px;padding:0 9px}
+html.art-r4.art-r5 body[data-game=train] #advanced-console .output-reading span{display:flex;align-items:center;justify-content:space-between;height:100%;font-size:12px;line-height:1;white-space:nowrap}
+html.art-r4.art-r5 body[data-game=train] #advanced-console .output-reading b{float:none;margin-left:auto}
+html.art-r4.art-r5 body[data-game=train] #advanced-console .output-reading i{background:#8fd9bd;opacity:1}
+html.art-r4.art-r5 body[data-game=train] #advanced-console .brake-panel .output-reading i{background:#ffd98a}

@@ -1,14 +1,13 @@
 // R48 B line puzzle 3 screen: tap a train to move it one section; signals show who may go.
-import { openRailGame, createBoard, colorFilters, svgEl, htmlEl, moveAlong } from './rail-shell.js';
+import { openRailGame, createBoard, svgEl, htmlEl, moveAlong } from './rail-shell.js';
 import { drawTrack, drawTrain, drawSignal } from './rail-art.js';
-import { RAIL_COLORS } from './common.js';
 import { t, isEnglish } from '../../shared/i18n.js';
 import { zh, tx } from '../math/room-text.js';
 import {
   MEET_GAME, meetLevels, createMeetRound, canMove, moveTrain, meetStatus, meetMessage, meetTrainLabel, locationName, trainById,
 } from './single-line-meet.js';
 
-const FOCUS = ['看號誌會車', '長列車走主線', '慢車讓快車', '三列車會車', '兩個會車站', '讓快車又會車', '四列車', '四列車大挑戰'];
+const FOCUS = ['看號誌會車', '長列車走直線', '慢車讓快車', '三列車會車', '兩個會車站', '讓快車又會車', '四列車', '四列車大挑戰'];
 const MAIN_V = 290, SIDE_V = 150, SLOT = 82, H = 510, LOCO = 110;
 const trainLength = cars => LOCO + Math.max(0, cars - 2) * (LOCO * 0.52 + 2);
 const sideHalf = cap => 34 + 26 * cap;
@@ -49,10 +48,7 @@ function mount(ctx) {
     for (const [cmd, ...pts] of parts) d += ` ${cmd}${pts.map(p => map(...p).map(n => n.toFixed(1)).join(' ')).join(' ')}`;
     return d;
   };
-  const pose = (t, x, y, angle) => {
-    const flip = t.dir < 0;
-    return `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(flip ? angle - 180 : angle).toFixed(1)})${flip ? ' scale(-1 1)' : ''}`;
-  };
+  const pose = (t, x, y, angle) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`;
   const baseAngle = t => (portrait ? (t.dir > 0 ? 90 : -90) : (t.dir > 0 ? 0 : 180));
 
   function draw() {
@@ -62,15 +58,13 @@ function mount(ctx) {
     map = portrait ? (u, v) => [v, u] : (u, v) => [u, v];
     board.setView(portrait ? H : W, portrait ? W : H);
     const svg = board.svg; svg.replaceChildren(); board.hits.replaceChildren();
-    colorFilters(svg, Object.values(RAIL_COLORS));
-    svgEl('rect', { x: 0, y: 0, width: portrait ? H : W, height: portrait ? W : H, rx: 28, class: 'rp-grass' }, svg);
+    board.painter.begin(portrait ? H : W, portrait ? W : H, 'valley');
     const slotMap = slots();
     // Platforms and names.
     round.kinds.forEach((kind, i) => {
       if (kind === 'block') return;
       const u = uOf(i), v = kind === 'end' ? MAIN_V - 44 : SIDE_V - 44, half = kind === 'end' ? 100 : sideHalf(round.stations[i].side);
-      const [ax, ay] = map(u - half, v), [bx, by] = map(u + half, v - 26);
-      svgEl('rect', { x: Math.min(ax, bx), y: Math.min(ay, by), width: Math.abs(bx - ax), height: Math.abs(by - ay), class: 'rp-platform' }, svg);
+      board.painter.platform(map(u - half, v + 22), map(u + half, v + 22), 48, map(0, -1));
       // Upright phones: names sit after the platform so they never run off the left edge.
       const [nx, ny] = portrait ? map(u + half + 42, v - 13) : map(u, v - 52);
       // English map labels give the name only ("Sea Breeze"): "… Station" is too wide beside an upright phone's track.
@@ -94,7 +88,7 @@ function mount(ctx) {
     // Trains, signals and the tap rings.
     for (const t of round.trains) {
       const [u, v] = pointOf(t, slotMap), [x, y] = map(u, v);
-      const g = drawTrain(svg, { color: t.color, length: LOCO, extraCars: Math.max(0, t.cars - 2), anchor: 'center', className: t.arrived ? 'is-arrived' : '' });
+      const g = drawTrain(svg, { color: t.color, length: LOCO, extraCars: Math.max(0, t.cars - 2), anchor: 'center', className: t.arrived ? 'is-arrived' : '', view: 'top' });
       g.dataset.train = t.id;
       g.setAttribute('transform', pose(t, x, y, baseAngle(t)));
       if (t.kind) { const [lx, ly] = map(u, v + 42); const tag = svgEl('text', { x: lx, y: ly + (portrait ? 0 : 10), class: 'rp-train-tag', 'text-anchor': 'middle' }, svg); tag.textContent = tx(t.kind === 'express' ? '快車' : '慢車'); }
@@ -126,7 +120,7 @@ function mount(ctx) {
   function controls(mode = 'normal') {
     if (mode === 'choice') {
       ctx.setControls([
-        { label: '走主線', className: 'rp-choose-main', onClick: () => choose('main') },
+        { label: '走直線', className: 'rp-choose-main', onClick: () => choose('main') },
         { label: '進避車道', className: 'rp-choose-side', primary: true, onClick: () => choose('side') },
         { label: '先不要', className: 'rp-choose-cancel', onClick: () => { pending = null; controls(); ctx.say('好，先想一想。', { voice: false }); } },
       ]);

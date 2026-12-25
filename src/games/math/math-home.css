@@ -136,6 +136,7 @@
 .math-pick-art img[src*="/r49/icons/"] { width: auto; max-width: 86%; border-radius: 50%; aspect-ratio: 1; }
 .math-pick-art b {
   position: absolute;
+  z-index: 2;
   bottom: 8%;
   right: 9%;
   min-width: 1.5em;
@@ -145,23 +146,20 @@
   border: 2px solid;
   font: 900 clamp(20px, 3vw, 38px)/1.4 system-ui, sans-serif;
 }
-.math-pick[data-quick-math="ticket-sum"] img { transform: rotate(-10deg); width: 86%; }
+/* R54：兩張手繪車票，圖集位置由 tests/math/room-art-r54.test.js 核對。 */
+.math-pick[data-quick-math="ticket-sum"] img { visibility: hidden; }
 .math-pick[data-quick-math="ticket-sum"] .math-pick-art::before,
 .math-pick[data-quick-math="ticket-sum"] .math-pick-art::after {
   content: '';
   position: absolute;
-  width: 86%;
-  height: 65%;
-  background: url('/art/r6/ticket.png') center/contain no-repeat;
-  transform: translateY(-16%) rotate(7deg);
+  height: 78%;
+  aspect-ratio: 1;
+  background: url('/art/r54/kit.webp') 22.222% 57.143% / 1000% auto no-repeat;
+  transform: translate(-24%, -14%) rotate(-10deg);
 }
 .math-pick[data-quick-math="ticket-sum"] .math-pick-art::after {
-  content: '★  +  ★';
-  color: #125889;
-  background: none;
-  height: auto;
-  font-size: clamp(17px, 2.3vw, 28px);
-  transform: rotate(-10deg);
+  background-position: 33.333% 57.143%;
+  transform: translate(20%, 14%) rotate(8deg);
 }
 #academy-lobby[data-math-home] > .academy-nav {
   position: relative;
@@ -226,4 +224,14 @@
   #math-home .math-pick { border-radius: 15px !important; font-size: 16px; }
   .math-pick > span:last-of-type { padding: 7px 3px; }
   #academy-lobby[data-math-home] > .academy-nav button { font-size: 14px; }
+}
+/* 直向的「交通工具」畫面：標頭只有一列高，♪ 和 ▶ 以前掉到第二列、被下面的卡片蓋住。跟首頁一樣排成一列。 */
+@media (max-width: 600px) and (orientation: portrait) {
+  #academy-lobby:not([data-math-home]) .home-header { position: static; display: flex; align-items: center; gap: 6px; height: 62px; visibility: visible; }
+  #academy-lobby:not([data-math-home]) .academy-brand { flex: 0 1 188px; min-width: 0; }
+  #academy-lobby:not([data-math-home]) .brand-wordmark { width: 100%; max-width: 176px; height: 60px; object-fit: contain; }
+  #academy-lobby:not([data-math-home]) .header-tools { position: static; display: flex; flex-shrink: 0; gap: 4px; height: 60px; margin: 0; }
+  #academy-lobby:not([data-math-home]) .language-toggle { position: static; height: 60px; margin: 0 0 0 auto; }
+  #academy-lobby:not([data-math-home]) #home-settings { position: static; width: auto; min-width: 60px; max-width: 80px; height: 60px; margin: 0; padding: 0 5px; font-size: 12px; }
+  #academy-lobby:not([data-math-home]) .star-shelf { display: none; }
 }

@@ -122,7 +122,7 @@ test('R50 b: adventure prompts, hints and souvenir data have English through tx(
   assert.equal(tx('山海風景裡，找出 3 個星星。'), 'Find 3 stars in the picture.');
   assert.equal(tx('只找葉子，每個點一次。找到的會亮起來；其他小東西可以下次再看。'), 'Only look for leaves. Tap each one once. Found ones light up. The rest can wait.');
   const treasure = adventureScene({ game: 'treasure', target: 'shell', answer: 2, items: ['shell', 'star'] }, { found: new Set([0]), solved: false });
-  assert.match(treasure, /Look for <b>🐚 shells<\/b>/);
+  assert.match(treasure, /Look for <b><i class="rk [^>]*><\/i> shells<\/b>/);
   assert.match(treasure, /aria-label="Spot 1: shell, found"/);
   assert.match(treasure, /src="assets\/images\/railway-world-v2\.webp" alt="[^"]+"/, 'the room swaps this image by its src');
   assert.match(arithmeticScene({ operation: 'add', start: 1, change: 2, answer: 3 }), /1<span> friend<\/span>.*2<span> friends<\/span>/s);

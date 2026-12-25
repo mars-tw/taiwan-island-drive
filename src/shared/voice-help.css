@@ -1,0 +1,10 @@
+/* 手機沒有語音時才會出現的小手和紙條。都不擋手指。 */
+.voice-hand,.voice-note{position:fixed;pointer-events:none;z-index:60}
+.voice-hand{left:0;top:0;width:88px;height:88px;opacity:0;transition:transform .42s cubic-bezier(.4,0,.3,1),opacity .2s}
+.voice-hand.on{opacity:1}
+/* 指尖在圖的左上，按下去就往指尖的方向縮。 */
+.voice-hand img{display:block;width:100%;height:100%;transform-origin:27% 23%;transition:transform .16s}
+.voice-hand.press img{transform:scale(.8)}
+.voice-note{left:50%;top:6px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(420px,calc(100vw - 16px));margin:0;padding:6px 16px 6px 10px;border:3px solid #143b61;border-radius:18px;background:#fff8d6;color:#143b61;font:800 17px/1.35 "PingFang TC","Microsoft JhengHei",sans-serif;word-break:keep-all}
+.voice-note img{flex:none;width:40px;height:52px;object-fit:contain}
+@media (prefers-reduced-motion:reduce){.voice-hand{transition:none}}

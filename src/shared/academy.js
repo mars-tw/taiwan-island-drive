@@ -49,17 +49,17 @@ export function performDispatch(action,level='small',{skipIntro=false}={}){
   record.sections.academy=a;saveStudent(record);return result;
 }
 export function decodeTrainBackup(text){
-  if(typeof text!=='string'||text.length>262144)throw Error('備份太大，請選擇小小列車長匯出的備份。');
-  let data;try{data=JSON.parse(text);}catch{throw Error('備份不是可讀的 JSON。');}
-  if(data?.format!=='taiwan-train-math.backup'||data.version!==1||data.passport?.version!==1||!(data.session===null||typeof data.session==='string'))throw Error('這不是支援的小小列車長備份。');
+  if(typeof text!=='string'||text.length>262144)throw Error('這個檔案太大了，請選「小小列車長」的備份檔。');
+  let data;try{data=JSON.parse(text);}catch{throw Error('這個檔案打不開，請選「小小列車長」的備份檔。');}
+  if(data?.format!=='taiwan-train-math.backup'||data.version!==1||data.passport?.version!==1||!(data.session===null||typeof data.session==='string'))throw Error('這好像不是「小小列車長」的備份檔，換一個試試看。');
   const dispatch=normalizeDispatch(data.passport.dispatch);
   const raw=data.passport.dispatch;
-  if(raw&&(dispatch.completed!==raw.completed||Boolean(dispatch.active)!==Boolean(raw.active)||dispatch.active&&['level','phase','front','rear'].some(k=>dispatch.active[k]!==raw.active[k])))throw Error('調度進度不完整，尚未匯入。');
+  if(raw&&(dispatch.completed!==raw.completed||Boolean(dispatch.active)!==Boolean(raw.active)||dispatch.active&&['level','phase','front','rear'].some(k=>dispatch.active[k]!==raw.active[k])))throw Error('備份檔裡的數學進度少了一些，先沒有接回來。');
   return {dispatch,archive:text};
 }
 export function importTrainBackup(text){
   const decoded=decodeTrainBackup(text),a=readAcademy();
-  if(a.dispatch.active&&a.dispatch.active.phase!=='done'&&decoded.dispatch.completed>a.dispatch.completed)throw Error('這班還在調度，請先完成，再匯入較新的備份。');
+  if(a.dispatch.active&&a.dispatch.active.phase!=='done'&&decoded.dispatch.completed>a.dispatch.completed)throw Error('這一班火車還沒排完。先玩完，再選新的備份檔。');
   // One source identity, max-count merge: repeat backups never mint rewards.
   if(!a.imported&&a.dispatch.completed===0&&!a.dispatch.active)a.dispatch=decoded.dispatch;
   else if(decoded.dispatch.completed>a.dispatch.completed){a.dispatch=decoded.dispatch;}

@@ -25,7 +25,7 @@ const GUIDES = {
   program: { title: "先排方向，再讓列車出發。", action: "先按一個方向排計畫。", help: "想好每一步；點指令可刪掉，再重新排。", success: "先排計畫，再照順序走，就能檢查你的方法。" },
   balance: { title: "配到和右邊的貨物一樣重。", action: "選一箱放上天平。", help: "比較每箱重量，試不同搭配。", success: "兩邊一樣重，天平就會水平。" },
   mosaic: { title: "照小圖拼出圖形。", action: "點一格，放上目前的色塊。", help: "想換色先點色塊；畫錯可用橡皮擦。", success: "比對位置和色塊，就能組成同樣的圖案。" },
-  differences: { title: "比一比，找出不同。", action: "點右圖中不同的一區。", help: "一次比較一區的形狀、方向和數量。", success: "分區仔細比較，就能看出不同。" },
+  differences: { title: "比一比，找出不同。", action: "第二張圖哪裡不一樣？點點看。", help: "一次比較一區的形狀、方向和數量。", success: "分區仔細比較，就能看出不同。" },
   tickets: { title: "用代幣付剛好的票價。", action: "先點要付款的車票。", help: "看每枚寫幾點；可以搭配好幾枚。", success: "不同點數的代幣，也能搭配出同樣的票價。" },
 };
 const FALLBACK = { title: "一起玩列車", action: "先看看題目。", help: "想一想，再試一次。", success: "一起完成了。" };

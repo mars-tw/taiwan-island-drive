@@ -1,0 +1,86 @@
+/* R54「停、看、再出發」的上課畫面。舞台固定 3:2，照外框大小蓋滿，重要的東西都放在中間三分之二。 */
+.safety-scene{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0}
+.safety-view{position:relative;overflow:hidden;container-type:size;min-height:0;background:#bfe5fb}
+/* 外框比 3:2 還扁時要裁掉上下：路口多留紅綠燈那一邊，月台多留小朋友那一邊 */
+.ss-stage{--keep:.5;position:absolute;left:50%;top:0;top:calc((100cqh - max(66.667cqw,100cqh))*var(--keep));width:100%;width:max(100cqw,150cqh);aspect-ratio:3/2;transform:translateX(-50%);background:center/100% 100% no-repeat;overflow:hidden}
+.ss-stage img{display:block;width:100%;height:auto}
+.ss-stage[data-mode=car]{--keep:.2;background-image:url('/art/r54/safety-road.webp')}
+.ss-stage[data-mode=train]{--keep:.85;background-image:url('/art/r54/safety-platform.webp')}
+.ss-stage[data-mode=flight]{--keep:.75;background-image:url('/art/r54/safety-runway.webp')}
+.ss-stage>span{position:absolute;display:block}
+.ss-stage.is-paused *{animation-play-state:paused!important}
+/* 該看的地方：黃圈一圈一圈亮 */
+.ss-look::after{content:'';position:absolute;inset:-7%;border:6px solid #ffd344;border-radius:26%;box-shadow:0 0 0 3px #143b61,inset 0 0 0 3px #143b61;opacity:0;pointer-events:none}
+.ss-lamp.ss-look::after{inset:-3% -6% 26%}
+[data-mode=flight] .ss-lamp.ss-look::after{inset:-4% -8% 30%}
+.ss-stage[data-look=light] [data-look=light]::after,.ss-stage[data-look=door] [data-look=door]::after{opacity:1}
+@keyframes ss-look{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:no-preference){.ss-look::after{animation:ss-look 1.1s ease-in-out infinite}}
+/* 紅綠燈 */
+.ss-lamp{left:12%;top:6%;width:17.5%;z-index:3;filter:drop-shadow(0 6px 5px #143b6166)}
+.ss-lamp .ss-green{position:absolute;inset:0;opacity:0}
+.is-clear .ss-lamp .ss-green{opacity:1}.is-clear .ss-lamp .ss-red{opacity:0}
+.is-clear .ss-look[data-look=light]::after{border-color:#37e05f}
+/* 停的手勢 */
+.ss-stop{right:21%;top:34%;width:14%;z-index:4;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s}
+.ss-stage[data-look=brake] .ss-stop,.ss-stage[data-look=wait] .ss-stop{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){.ss-stage[data-look=brake] .ss-stop,.ss-stage[data-look=wait] .ss-stop{animation:ss-look .8s ease-in-out infinite}}
+/* 路口 */
+.ss-traffic{left:0;right:0;top:0;height:62.5%;z-index:1}
+.ss-roller{position:absolute;bottom:0;width:21%;left:64%}
+.ss-roller.is-car{width:20%;left:38%}
+.ss-walker{left:42%;top:49%;width:15%;z-index:2}
+.ss-walker .step-b{position:absolute;inset:0;opacity:0}
+.is-clear .ss-traffic,.is-clear .ss-walker{opacity:0;transition:opacity .3s}
+@keyframes ss-drive{from{transform:translateX(330%)}to{transform:translateX(-420%)}}
+@keyframes ss-walk{from{transform:translateX(-230%)}to{transform:translateX(300%)}}
+@keyframes ss-step-a{50%{opacity:0}}@keyframes ss-step-b{50%{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ .ss-roller{left:50%;animation:ss-drive 5.2s linear infinite}.ss-roller.is-car{left:50%;animation-delay:-2.7s}
+ .ss-walker{animation:ss-walk 5.6s linear infinite}
+ .ss-walker .step-a{animation:ss-step-a .5s steps(1) infinite}.ss-walker .step-b{animation:ss-step-b .5s steps(1) infinite}
+}
+[data-mode=car] .ss-mine{left:40.5%;bottom:-3%;width:27%;z-index:5;transform:translateY(calc(var(--away,0)*46%));filter:drop-shadow(0 8px 4px #0b1f3080)}
+[data-mode=car].is-gone .ss-mine{transform:translate(4%,-152%) scale(.3);transition:transform 1.7s ease-in}
+[data-mode=car] .ss-stop{right:22%;top:44%}
+/* 月台：三節一樣的車廂接在一起，中間那節停好時門在正中央 */
+.ss-train{left:0;top:-15.5%;width:300%;display:flex!important;z-index:1;transform:translateX(calc((var(--roll,1) - 2)*33.3333%))}
+.ss-coach{position:relative;display:block;flex:none;width:33.3334%;aspect-ratio:1200/684;background:url('/art/r54/safety-train.webp') center/100% 100% no-repeat}
+
+[data-mode=train][data-phase=intro] .ss-train{opacity:0}
+[data-mode=train][data-phase=playing] .ss-train{transition:opacity .35s}
+[data-mode=train][data-phase=playing].is-stopped .ss-train{transition:opacity .35s,transform .7s ease-out}
+[data-mode=train].is-gone .ss-train{transform:translateX(34%);transition:transform 2.2s ease-in}
+.ss-door{position:absolute;left:37.5%;top:20.32%;width:26.96%;height:57.99%;overflow:hidden;display:block}
+.ss-leaf{position:absolute;top:0;height:100%;transition:transform .8s ease-in-out}
+.ss-leaf.is-left{left:0;width:48.6%;background:url('/art/r54/safety-door-left.webp') center/100% 100%}
+.ss-leaf.is-right{right:0;width:51.4%;background:url('/art/r54/safety-door-right.webp') center/100% 100%}
+.is-open .ss-coach:nth-child(2) .is-left{transform:translateX(-76%)}.is-open .ss-coach:nth-child(2) .is-right{transform:translateX(76%)}
+.ss-ring{left:36.5%;top:.5%;width:29%;height:52%;z-index:2}
+.ss-friend{bottom:11%;width:12.5%;z-index:4;transition:left .95s ease-in,bottom .95s ease-in,transform .95s ease-in,opacity .25s .8s;filter:drop-shadow(0 6px 3px #143b6166)}
+.friend-0{left:22%}.friend-1{left:35%;width:14.5%}.friend-2{left:67%;width:15%}
+.ss-friend.is-aboard{left:45%;bottom:35%;transform:scale(.78);opacity:0}
+.ss-stage[data-look=friends] .ss-friend:not(.is-aboard){filter:drop-shadow(0 0 3px #143b61) drop-shadow(0 0 8px #ffd344)}
+/* 跑道 */
+.ss-plane{left:44%;top:41%;width:20%;z-index:2;transform:translateX(calc(var(--seen,0)*-330%));filter:drop-shadow(0 6px 3px #0b1f3066)}
+@keyframes ss-shake{50%{translate:0 -2%}}
+@media (prefers-reduced-motion:no-preference){.ss-plane,[data-mode=flight] .ss-mine{animation:ss-shake .22s linear infinite}}
+.is-clear .ss-plane{opacity:0}
+[data-mode=flight] .ss-lamp{left:21%;top:24%;width:12.5%}
+[data-mode=flight] .ss-mine{left:31%;bottom:1%;width:38%;z-index:4}
+[data-mode=flight] .ss-stop{right:20%;top:40%}
+[data-mode=flight].is-gone .ss-mine{transform:translateY(-210%) scale(.42);transition:transform 2.4s ease-in}
+/* 版面：說明放在畫面下面，不蓋住場景；整頁不超出手機寬度 */
+/* 月台課有三個按鈕，排成一排，場景才不會被擠扁 */
+#safety-lesson[data-transport=train][data-phase=playing] .safety-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+#safety-lesson[data-transport=train][data-phase=playing] .safety-controls button{padding:6px 4px}
+#safety-lesson .safety-signal{position:static;border-top:3px solid #175b65;background:#fffbea}
+#safety-lesson .safety-main{width:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#safety-lesson .safety-scene-caption{display:none}
+#safety-lesson .safety-route span{display:grid;place-items:center;grid-auto-flow:column;gap:4px}
+#safety-lesson .safety-header{min-width:0;max-width:100%}
+@media (orientation:portrait){#safety-lesson .safety-main{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:450px){#safety-lesson .safety-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#safety-lesson .safety-signal{padding:4px 10px;gap:2px}#safety-lesson .safety-signal progress{height:10px}}
+/* 省電：車子和行人停在路上的位置，陰影不畫 */
+html[data-quality=low] .ss-stage :is(span,img){filter:none!important}
+html[data-quality=low] .ss-stage :is(.ss-walker *,.ss-plane,.ss-mine,.ss-stop,.ss-look){animation:none!important}

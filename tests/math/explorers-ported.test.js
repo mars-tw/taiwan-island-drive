@@ -202,7 +202,7 @@ test("explorer markup gives usable controls and labels without reading the solut
   const mazeMarkup = explorerScene(maze, { explorer: mazeState, solved: false }, { esc });
   assert.equal((mazeMarkup.match(/role="gridcell"/g) || []).length, 25);
   assert.equal((mazeMarkup.match(/data-maze-direction=/g) || []).length, 4);
-  assert.equal((mazeMarkup.match(/class="maze-train"/g) || []).length, 1);
+  assert.equal((mazeMarkup.match(/class="rk maze-train"/g) || []).length, 1);
   assert.match(mazeMarkup, /id="maze-board"[^>]*tabindex="0"/);
   assert.match(mazeMarkup, /id="maze-reset"/);
   assert.doesNotMatch(mazeMarkup, /solution|path=|visited|data-answer=|arrived|計時|倒數/);

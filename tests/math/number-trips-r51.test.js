@@ -38,11 +38,11 @@ test('the picture, choices and actual solution agree across all three number ran
           const numbers = carriageNumbers(q);
           assert.ok(numbers.every(n => n >= 1 && n <= max));
           assert.equal(q.answer, (numbers[gap - 1] + numbers[gap + 1]) / 2);
-          assert.match(scene, /gap">\?<\/span>/);
-          assert.ok(numberScene(q, true).includes(`gap">${q.answer}</span>`));
+          assert.match(scene, /gap">(?:<i [^>]*><\/i>)<b class="wagon-ask">\?<\/b><\/span>/);
+          assert.match(numberScene(q, true), new RegExp(`gap">(?:<i [^>]*></i>)<b class="wagon-number">${q.answer}</b></span>`));
         } else if (game === 'ticket-sum') {
           assert.equal(q.answer, a + b);
-          assert.equal((scene.match(/<i><\/i>/g) || []).length, q.answer);
+          assert.equal((scene.match(/<i class="rk [^>]*><\/i>/g) || []).length, q.answer);
         } else {
           assert.ok(a <= max && b <= a);
           assert.equal(q.answer, a - b);

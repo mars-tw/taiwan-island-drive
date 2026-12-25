@@ -50,7 +50,7 @@ npm test
 npm run build
 ```
 
-整合驗證另跑 `npm run test:merge`、`npm run test:store` 與 `node scripts/check-mobile.mjs`。這些無頭瀏覽器檢查需要本機 Playwright／Chromium；設定 `PLAYWRIGHT_MODULE` 指向已有套件的 `index.mjs`，`BASE_URL` 指向已建置的本機 HTTP 服務，`EVIDENCE_FOLDER=docs/evidence/merge`。來源比對器另需 `TRAIN_MATH_SOURCE` 指向唯讀的小小列車長 checkout。證據與確切限制見 [本輪報告](docs/CODEX_RESPONSE_MERGE.md)。
+整合驗證另跑 `npm run test:merge`、`npm run test:store` 與 `node scripts/check-mobile.mjs`。這些無頭瀏覽器檢查需要本機 Playwright／Chromium；設定 `PLAYWRIGHT_MODULE` 指向已有套件的 `index.mjs`，`BASE_URL` 指向已建置的本機 HTTP 服務，`EVIDENCE_FOLDER=docs/evidence/merge`。證據與確切限制見 [本輪報告](docs/CODEX_RESPONSE_MERGE.md)。
 
 開發網址為 `http://localhost:5178/`。正式版 `dist/` 同時含大廳、汽車、火車與飛機，三模式共用一份 Three.js chunk、字型、設定及模型路徑。沒有三份 node_modules 或三套獨立部署。
 
@@ -62,27 +62,28 @@ node scripts/serve.mjs
 
 不要用 file:// 開 HTML，模型與模組需要 HTTP。網站採相對路徑，可放在 GitHub Pages 等網站子目錄；四頁的 `island-app-root` 與共用 paths 模組會解析同一個素材根目錄。
 
-## Blender 模型與 IMG 貼圖
+## 立體場景（2.55 起）
 
-共用 `public/models/` 包含 12 個 GLB。2.1 版提供汽車、火車、飛機三張真正 ImageGen 4×4 PNG atlas，共 48 格材質，逐面 UV 對應車身、門板、輪胎、輪圈、金屬、玻璃、座椅與駕駛艙。三張新圖位於 `public/textures/*-detail-atlas.png`，舊兩張 atlas 留作歷史來源。圖片與 UV 真正連到材質，並內嵌於八個運輸工具／座艙 GLB。
+開車、開火車、開飛機的畫面跟選單插畫同一個畫風。從平面原圖做成立體：
 
-已改善空心汽車座艙、透明玻璃、列車門縫與窗框、飛機翼型與鼻罩、圓形輪胎及金屬零件；地板與座椅調整成合理紋理密度。換車色仍保留 IMG 細節，控制桿、車輪、螺旋槳及舵面動畫保持正常。原有幼兒教學、方向盤與物理設定保留。
-
-```sh
-node scripts/verify-vehicle-surfaces.mjs
-node scripts/update-asset-catalog.mjs
-```
-
-驗收工具直接讀取 GLB、Image Texture 與 UV accessor，核對各格對位、玻璃透明度、必要動畫節點及圖片雜湊。每次建置都先驗收模型，錯格、缺圖或缺控制節點會阻止發布。完整證據與生成提示詞見 [真實感更新](docs/realism/README.md)。
+1. `blender/storybook/sheets/` 是平面原圖（車輛三視圖、房子正面、樹、山、天空、地面）。
+2. Python 腳本去背、拉正、做成可以接續的貼圖，再依三視圖的輪廓長出車身、火車、飛機和 70 幾件道具。
+3. Blender 焊接網格、烘接觸陰影、匯出 GLB。`storybook-kit.blend` 可以直接打開看。
+4. `src/shared/storybook/` 負責上色：兩階卡通光、霧、會隨風擺的植物、海、天空，不用即時陰影。
 
 ```sh
-blender --background --python blender/build_assets.py
-blender --background --factory-startup --python blender/train/build_assets.py
-blender --background --factory-startup --python blender/flight/build_assets.py
+cd blender/storybook                       # 需要 Python（Pillow、NumPy、SciPy、OpenCV）和 Blender 5.2
+mkdir -p ../../output/storybook/build ../../output/storybook/glb
+python build_atlas.py && python kit.py && python pack_vehicles.py && python write_atlas.py
+blender -b --python finish_blender.py -- ../../output/storybook/build ../../output/storybook/glb storybook-kit.blend
+python quantize_glb.py ../../output/storybook/glb   # 再把 glb 複製到 public/models/
+GODOT=godot python export_tex.py                   # 只借用 Godot 的 ETC2 壓縮器，不開視窗
 npm run build
 ```
 
-原始檔在 `blender/island-drive.blend`、`blender/train/models.blend` 與 `blender/flight/models.blend`。更多再生與相對路徑驗證見 [MERGE_ASSETS](docs/MERGE_ASSETS.md)，素材目錄見 [catalog.json](public/models/catalog.json)。內建 ImageGen 的提示詞與 IMG 出處完整保存在 [火車](docs/editions/train/TEXTURES.md)及[飛機](docs/editions/flight/TEXTURES.md)製作文件。
+每張貼圖有兩份：`.sbt` 是手機能直接用的 ETC2（省記憶體），`.webp` 給不支援的裝置。`node scripts/verify-storybook-assets.mjs` 會檢查模型零件、貼圖大小和圖集座標，建置前自動跑。
+
+舊手機：在設定把畫質調低，地形和樹會減量、貼圖小一級。沒調也沒關係，連續掉格時程式會自己降解析度。
 
 ## 完整開源包與部署
 
@@ -90,7 +91,7 @@ npm run build
 powershell -ExecutionPolicy Bypass -File scripts/package-source.ps1
 ```
 
-產出 `release/island-drive-source.zip`，包含三種遊戲程式、四頁入口、三份 Blender 來源、12 個 GLB、三張現用 atlas 與兩張歷史 atlas、全部授權與正式版。排除依賴、憑證、工作暫存及遞迴 ZIP。
+產出 `release/island-drive-source.zip`，包含三種遊戲程式、四頁入口、平面原圖、Blender 來源、GLB、貼圖、全部授權與正式版。排除依賴、憑證、工作暫存及遞迴 ZIP。
 
 推送 main 後，同一份 GitHub Actions 流程會跑全部測試、建置四頁、製作完整下載包並部署到同一個 GitHub Pages 網址。完整源碼授權為 MIT；Three.js 保留 MIT，Barlow 字型保留 OFL，授權原文在 [THIRD_PARTY_NOTICES](public/THIRD_PARTY_NOTICES.txt)。
 
@@ -100,8 +101,8 @@ car/ train/ flight/    同源模式入口
 src/games/            三種遊戲模組
 src/shared/           共用導航、設定、路徑及 PWA 啟用
 public/models/        共用 GLB 素材庫
-public/textures/      原始 IMG atlas
-blender/              三套可再生模型來源
+public/storybook/     貼圖（ETC2 與 WebP）
+blender/storybook/    原圖、建模腳本與 Blender 檔
 tests/                原有玩法與合併整合測試
 docs/editions/        各模式保留的製作與驗收紀錄
 ```

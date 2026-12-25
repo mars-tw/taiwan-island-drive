@@ -186,8 +186,8 @@ test("program markup never reads a solution or previews the child's unexecuted c
   for (const key of ["answer", "solution", "path"]) Object.defineProperty(q, key, { get() { assert.fail(`UI must not read ${key}`); } });
   let state = appendCommand(q, newWorkshopState(q), "right");
   const before = workshopScene(q, { workshop: state });
-  assert.equal((before.match(/class="program-train"/g) || []).length, 1);
-  assert.match(before, /data-program-cell="0"[^>]*><span class="program-train"/);
+  assert.equal((before.match(/class="rk program-train"/g) || []).length, 1);
+  assert.match(before, /data-program-cell="0"[^>]*>(?:<i class="hedge[^>]*><\/i>)*<i class="rk program-train"/);
   assert.doesNotMatch(before, /program-visited|data-answer=|solution|correct-path/);
   assert.equal((before.match(/data-program-direction=/g) || []).length, 4);
   assert.match(before, /data-program-remove="0"/); assert.match(before, /id="program-run"/); assert.match(before, /id="program-reset"/);
@@ -252,7 +252,7 @@ test("running program displays only the supplied intermediate step and locks pla
   assert.equal((running.match(/data-program-direction=/g) || []).length, 4);
   const stoppedRunning = workshopScene(q, { workshop: state, programRunning: false });
   assert.match(stoppedRunning, /照計畫到站了/);
-  assert.match(stoppedRunning, /data-program-cell="24"[^>]*><span class="program-train"/);
+  assert.match(stoppedRunning, /data-program-cell="24"[^>]*>(?:<i class="(?:hedge|rk program-finish)[^>]*><\/i>)*<i class="rk program-train"/);
   assert.equal((stoppedRunning.match(/program-visited/g) || []).length, new Set(evaluateProgram(q, commands).trace).size);
 });
 test("balance remains neutral before checking and never shows a wrong or pending total", () => {

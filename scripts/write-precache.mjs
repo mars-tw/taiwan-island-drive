@@ -35,6 +35,7 @@ for (const entry of precache) {
   hash.update(await readFile(join(build, entry.slice(2))));
 }
 const workerPath = join(build, 'sw.js');
-const worker = (await readFile(workerPath, 'utf8')).replace(/\n\/\* build-content-hash: [a-f0-9]+ \*\/\s*$/, '');
-await writeFile(workerPath, `${worker.trimEnd()}\n/* build-content-hash: ${hash.digest('hex')} */\n`, 'utf8');
+const source = await readFile(join(project, 'public/sw.js'), 'utf8');
+if (source.split('v3-dev`').length !== 2) throw new Error('sw.js cache name placeholder is missing.');
+await writeFile(workerPath, source.replace('v3-dev`', `v3-${hash.digest('hex').slice(0, 16)}\``), 'utf8');
 console.log(`PWA precache manifest: ${precache.length} local files.`);

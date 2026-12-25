@@ -9,7 +9,7 @@ import {journeyById} from './journeys.js';
 import {studentSaved,readStudent} from './student-save.js';
 import {celebrate,playChime} from './celebrate.js';
 import {readSettings,subscribeSettings} from './settings.js';
-import {pauseNativeGames,registerGameLifecycle,registerNativeOverlay} from './native.js';
+import {pauseNativeGames,registerGameLifecycle,speakNative,stopNativeSpeech} from './native.js';
 import {installMathRoom} from '../games/math/room-ui.js';
 import {registerMathGame} from '../games/math/room-registry.js';
 import {roomLevel} from '../games/math/room-store.js';
@@ -20,7 +20,7 @@ import {tx} from '../games/math/room-text.js';
 export function installAcademy(){
   const start=document.getElementById('academy-start');if(!start)return;
   const dialog=document.createElement('dialog');dialog.id='math-lesson';setAttr(dialog,'aria-label','列車數學課');document.body.append(dialog);
-  let paused=false,visible=false,cast=null,returnTo=null,lastMessage='';
+  let paused=false,visible=false,cast=null,returnTo=null,lastMessage='',said='';
   // The full catalogue and the home shortcuts share one room and one active round.
   const room=installMathRoom();
   function update(){const s=academySummary(),a=readAcademy();
@@ -29,14 +29,19 @@ export function installAcademy(){
     start.textContent=s.badge?t('再上列車數學課'):s.index===0?t(a.dispatch.active&&a.dispatch.active.phase!=='done'?'繼續列車數學課':'接下第一份調度單'):t('繼續：{name}',{name:t(s.next.name)});
     document.getElementById('academy-route').textContent=ACADEMY_CHAPTERS.map((c,i)=>`${s.done[i]?'✓':'○'} ${t(c.name)}`).join(' → ');
     const coastal=Object.values(readStudent().sections.contentR1||{}).filter(r=>r?.completed).length;
-    document.getElementById('academy-record').textContent=[t('主線學生證 {done}／4 章 · 獨立海岸 {coastal}／3 課',{done:s.done.filter(Boolean).length,coastal}),...(s.mathBadge?[t('數學調度章')]:[]),...(s.badge?[t('山海同行章')]:[]),...(a.imported?[t('已保留小小列車長紀錄')]:[])].join(' · ');
-    if(coastal===3&&s.index===0&&!a.dispatch.active)start.textContent=t('開始主線：列車數學課');
+    document.getElementById('academy-record').textContent=[t('山海任務 {done}／4 · 海岸課 {coastal}／3',{done:s.done.filter(Boolean).length,coastal}),...(s.mathBadge?[t('數學調度章')]:[]),...(s.badge?[t('山海同行章')]:[]),...(a.imported?[t('已保留小小列車長紀錄')]:[])].join(' · ');
+    if(coastal===3&&s.index===0&&!a.dispatch.active)start.textContent=t('開始山海任務：列車數學課');
     if (readSettings().childMode) {
       const entry = childAcademyEntry(s, a.dispatch);
       document.getElementById('academy-chapter').textContent = t(entry.title);
       start.textContent = t(entry.action);
     }
   }
+  // 這一課以前從頭到尾沒有聲音。換到新的步驟、或要再試一次的時候唸出來；點阿路可以再聽一次。
+  const demo=()=>{const phase=dialog.dataset.phase,full=!!dialog.querySelector('[data-dispatch=check].next-ready');
+    return {intro:[['tap','[data-dispatch=learn]']],load:[['tap',full?'[data-dispatch=check]':'[data-dispatch=add]']],split:[['look','.dispatch-train'],['tap','[data-dispatch=to-rear]'],['look','[data-dispatch=check]']],
+      subtract:[['look','.dispatch-carriage.front'],['sweep','[data-dispatch^="answer:"]']],done:[['tap','#math-next']]}[phase]||[];};
+  function narrate(text,key,options={}){if(!visible||paused||key===said)return;said=key;if(!readSettings().muted)void speakNative(text,{rate:.83,pitch:1.08,help:demo,...options});}
   function render(message='',previous=new Map(),action=''){
     lastMessage=message;const a=readAcademy();delete dialog.dataset.inTransit;dialog.innerHTML=dispatchMarkup(a.dispatch,message);
     dialog.querySelectorAll('.dispatch-wheels').forEach(wheels=>{wheels.replaceChildren();for(let i=0;i<2;i++){const wheel=document.createElement('span');wheel.textContent='●';wheels.append(wheel);}});
@@ -83,7 +88,7 @@ export function installAcademy(){
     }
     const coach=document.createElement('div');coach.className='dispatch-coach';coach.append(artImage('coach',t('阿路教練')),artImage('coach-cheer','','coach-cheer'));const cue=document.createElement('span');cue.textContent=t({intro:'我是阿路！一起接朋友去山海教室。',load:'月台的朋友在等你，請他們上車吧！',split:'朋友換車廂，總人數一樣多。',subtract:'橘色車廂留下來，藍色車廂帶走幾人？',done:'你會合起來，也會分開算。綠旗出發！'}[phase]);coach.append(cue);body.append(coach);
     if(phase==='done')body.querySelector('.celebration-stage').append(coach);
-    const note=document.createElement('p');note.className='math-save';note.setAttribute('role','status');note.hidden=studentSaved();note.textContent=t(studentSaved()?'學生證已存在這台裝置。':'這次無法儲存，關閉後可能不會保留。');dialog.querySelector('.dispatch-body').append(note);
+    const note=document.createElement('p');note.className='math-save';note.setAttribute('role','status');note.hidden=studentSaved();note.textContent=t(studentSaved()?'學生證記下來囉！':'這次無法儲存，關閉後可能不會保留。');dialog.querySelector('.dispatch-body').append(note);
     if(!studentSaved()){note.classList.add('save-failed');const completed=dialog.querySelector('.dispatch-completed');if(completed)completed.textContent=t('已完成 {n} 班調度；本次尚未儲存。',{n:a.dispatch.completed});}
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       // An overlay lets the same child walk through the aisle above both window frames.
@@ -112,6 +117,14 @@ export function installAcademy(){
     // R47: a failed check is told by the coach (always on screen), and only one button glows next.
     const guide=dispatchGuide({phase,action,message,front:q.front,total});
     if(guide.retry){cue.textContent=guide.cue;coach.classList.add('is-retry');cue.textContent=tx(guide.cue);dialog.querySelector('.dispatch-feedback').hidden=true;}
+    const full=phase==='load'&&q.front===total,steps=()=>`${dialog.querySelector('#dispatch-title').textContent} ${dialog.querySelector('.dispatch-instruction').textContent}`;
+    const words=guide.retry||full?cue.textContent:steps();
+    if(guide.retry)said='';
+    narrate(words,guide.retry?'retry':full?'full':phase,{chime:phase!=='done'});
+    coach.setAttribute('role','button');coach.tabIndex=0;coach.setAttribute('aria-label',t('再聽一次'));
+    // 分車和算剩下的時候阿路會收起來，所以點題目的字也可以再聽一次。
+    for(const part of [coach,...dialog.querySelectorAll('#dispatch-title,.dispatch-instruction')])part.onclick=()=>{said='';narrate(words,'again',{asked:true});};
+    coach.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();coach.onclick();}};
     if(guide.nextStep==='add'){dialog.querySelector('[data-dispatch=check]')?.classList.add('not-ready');dialog.querySelector('[data-dispatch=add]')?.classList.add('next-step');}
     dialog.querySelectorAll('[data-dispatch]').forEach(button=>button.onclick=()=>{if(paused||dialog.dataset.inTransit==='true')return;const action=button.dataset.dispatch,before=readAcademy().dispatch;const rects=new Map([...dialog.querySelectorAll('[data-passenger]')].map(e=>[e.dataset.passenger,e.getBoundingClientRect()]));const r=performDispatch(action,roomLevel());
       if(cast&&before.active&&r.state.active){const next=r.state.active;
@@ -122,8 +135,8 @@ export function installAcademy(){
       }
       render(r.message,rects,action);(dialog.querySelector(`[data-dispatch="${action}"]:not(:disabled)`)||dialog.querySelector('[data-dispatch]:not(:disabled)'))?.focus();if(r.state.completed>before.completed)celebrate({text:t('數學調度章 ＋1'),kind:'station',sound:!readSettings().muted});update();});
   }
-  function close(){visible=false;paused=false;dialog.close();update();const back=returnTo;returnTo=null;if(back)back();else start.focus();}
-  function pause(){if(!visible||paused)return;paused=true;const cover=document.createElement('section');cover.className='math-paused';cover.innerHTML='<h2>休息一下</h2><p>乘客和調度單都等你回來。</p><button id="math-resume">繼續調度</button><button id="math-leave">回學院</button>';dialog.append(cover);if(returnTo)cover.querySelector('#math-leave').textContent='回遊戲室';localize(cover);cover.querySelector('#math-resume').onclick=()=>{paused=false;render();dialog.querySelector('#math-pause').focus();};cover.querySelector('#math-leave').onclick=close;cover.querySelector('button').focus();}
+  function close(){visible=false;paused=false;void stopNativeSpeech();dialog.close();update();const back=returnTo;returnTo=null;if(back)back();else start.focus();}
+  function pause(){if(!visible||paused)return;paused=true;void stopNativeSpeech();const cover=document.createElement('section');cover.className='math-paused';cover.innerHTML='<h2>休息一下</h2><p>乘客和調度單都等你回來。</p><button id="math-resume">繼續調度</button><button id="math-leave">回學院</button>';dialog.append(cover);if(returnTo)cover.querySelector('#math-leave').textContent='回遊戲室';localize(cover);cover.querySelector('#math-resume').onclick=()=>{paused=false;said='';render();dialog.querySelector('#math-pause').focus();};cover.querySelector('#math-leave').onclick=close;cover.querySelector('button').focus();}
   function openDispatch(onClose = null, skipIntro = false) {
     pauseNativeGames();
     const result = performDispatch('start', roomLevel(), { skipIntro });
@@ -134,12 +147,13 @@ export function installAcademy(){
     visible = true;
     paused = false;
     returnTo = onClose;
-    render();
+    said = '';
     dialog.showModal();
+    render();
     dialog.querySelector('[data-dispatch]:not(:disabled)')?.focus();
   }
   registerMathGame({id:'dispatch',category:'math',name:'拆合車廂調度台',icon:'🚃',description:'同一班列車，裝滿、分車，再算剩下。',levels:['small','medium','large'],order:5,
-    status:()=>{const s=academySummary(),a=readAcademy();return {stamps:a.dispatch.completed,highlight:s.index===0,note:s.index===0?'主線第 1 章':a.dispatch.active&&a.dispatch.active.phase!=='done'?'調度到一半':''};},
+    status:()=>{const s=academySummary(),a=readAcademy();return {stamps:a.dispatch.completed,highlight:s.index===0,note:s.index===0?'山海任務第 1 章':a.dispatch.active&&a.dispatch.active.phase!=='done'?'調度到一半':''};},
     open:ctx=>{ctx.hideRoom();openDispatch(()=>ctx.exit());}});
   // R48：火車謎題三種與新數學兩種（B 線）接進數學遊戲室。
   registerRailGames(registerMathGame);
@@ -155,9 +169,9 @@ export function installAcademy(){
   };
   const practice=document.getElementById('math-practice');practice.onclick=()=>room.open('math');
   dialog.addEventListener('cancel',e=>{e.preventDefault();close();});addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-  registerGameLifecycle({getState:()=>({paused:!visible||paused}),pause});registerNativeOverlay({isOpen:()=>dialog.open,close});
+  registerGameLifecycle({getState:()=>({paused:!visible||paused}),pause});
   const file=document.getElementById('train-backup');file.onchange=async()=>{const selected=file.files?.[0],status=document.getElementById('train-import-status');if(!selected)return;
-    try {if(selected.size>262144)throw Error('備份太大，尚未匯入。');importTrainBackup(await selected.text());status.textContent=t(studentSaved()?'已保留原備份；數學進度與舊集章已接回遊戲室，沒有額外發星星。':'本次無法儲存；請保留原備份後再試。');update();}catch(e){status.textContent=t(e.message);}file.value='';};
+    try {if(selected.size>262144)throw Error('這個檔案太大了，先沒有接回來。');importTrainBackup(await selected.text());status.textContent=t(studentSaved()?'接回來了！數學進度和舊集章都在數學遊戲室。':'這次沒辦法存起來。備份檔先留著，等一下再試一次。');update();}catch(e){status.textContent=t(e.message);}file.value='';};
   addEventListener('studentchange',update);addEventListener('pageshow',update);subscribeSettings(update);update();
   // R50: a language switch redraws the mission sign, and an open lesson in place (its state is untouched).
   onLanguageChange(()=>{update();if(!visible)return;if(paused)localize(dialog.querySelector('.math-paused'));else render(lastMessage);});

@@ -1,8 +1,10 @@
+import { stillTapping } from '../../shared/tap-guard.js';
 import './styles.css';
+import './landscape.css';
 import '../../shared/mobile-controls.css';
 import '../../shared/bootstrap.js';
 import {readSettings,updateSettings,subscribeSettings} from '../../shared/settings.js';
-import {speakNative,stopNativeSpeech} from '../../shared/native.js';
+import {isNativeBuild,speakNative,stopNativeSpeech} from '../../shared/native.js';
 import {TrainGame} from './game.js';
 import {TrainWorld} from './world.js';
 import {TrainAudio} from './audio.js';
@@ -28,7 +30,8 @@ const assetMessage=html=>{$('asset-loading').innerHTML=html;localize($('asset-lo
 try{world=new TrainWorld($('world'),game);}catch(error){assetMessage('<b>這台瀏覽器無法啟動 3D 畫面</b><span>請在 Safari 或 Chrome 重新開啟。</span>');console.error(error);}
 window.__trainSchool={game,audio,getState:()=>game.getState(),getAssets:()=>world?.assetStatus,world};
 window.addEventListener('train-assets',()=>{const status=world.assetStatus;if(Object.values(status).every(v=>v==='ready'))$('asset-loading').hidden=true;else if(Object.values(status).includes('error'))assetMessage('<b>模型載入未完成</b><span>請重新整理，或確認網路連線後再試。</span>');});
-let voiceEnabled=!initialSettings.muted,voiceActivated=false,lastSpoken='',lastSpokenAt=0;
+// 手機版不必先碰一下螢幕才能出聲，一進來就唸第一步；網頁版要等第一次點擊。
+let voiceEnabled=!initialSettings.muted,voiceActivated=isNativeBuild(),lastSpoken='',lastSpokenAt=0;
 function activateAudio(){audio.unlock();audio.enabled=voiceEnabled;}
 function applySharedSettings(settings,force=false){
  const modeChanged=game.childMode!==settings.childMode;game.childMode=settings.childMode;voiceEnabled=!settings.muted;audio.enabled=voiceEnabled;
@@ -43,7 +46,7 @@ let advancedLabel='進階操作 ⌄';
 function setAdvancedLabel(key){advancedLabel=key;$('advanced-toggle').textContent=t(key);}
 function paintLabels(){$('sound').setAttribute('aria-label',t(voiceEnabled?'關閉語音教練':'開啟語音教練'));setAdvancedLabel(advancedLabel);if(world)$('view').textContent=t(world.view==='cab'?'外部視角 ↗':'駕駛艙 ↙');}
 // R50: the voice follows the chosen language (no fixed lang); the text is already t()'d.
-function speak(text,force=false){if(!voiceActivated||!voiceEnabled)return;if(text===lastSpoken&&!force)return;if(!force&&performance.now()-lastSpokenAt<3500)return;lastSpoken=text;lastSpokenAt=performance.now();void speakNative(text,{rate:.83,pitch:1.08});}
+function speak(text,force=false){if(!voiceActivated||!voiceEnabled)return;if(text===lastSpoken&&!force)return;if(!force&&performance.now()-lastSpokenAt<3500)return;lastSpoken=text;lastSpokenAt=performance.now();void speakNative(text,{rate:.83,pitch:1.08,clip:'train',help:()=>{const next=game.childHint().action;return game.childMode&&!game.paused&&next?[['tap','#'+next]]:[];}});}
 const run=fn=>()=>{activateAudio();voiceActivated=true;if(!game.completed)fn();updateUI();if(game.childMode)speak(game.childHint().text,true);};
 $('child-prepare').onclick=run(()=>game.prepare());$('child-go').onclick=run(()=>game.childGo());$('child-stop').onclick=run(()=>game.gentleStop());$('child-help-stop').onclick=run(()=>game.helpStop());$('child-doors').onclick=run(()=>game.toggleDoors());$('child-emergency').onclick=run(()=>game.controls.emergency?game.releaseEmergency():game.emergency());
 $('advanced-toggle').onclick=()=>{$('advanced-console').hidden=!$('advanced-console').hidden;setAdvancedLabel($('advanced-console').hidden?'進階操作 ⌄':'收起進階操作 ⌃');};
@@ -52,8 +55,12 @@ $('throttle').oninput=run(()=>game.throttle(Number($('throttle').value)));$('bra
 for(const [id,field,sign] of [['throttle-up','throttle',1],['throttle-down','throttle',-1],['brake-up','brake',1],['brake-down','brake',-1]])$(id).onclick=run(()=>game[field](game.controls[field]+sign));
 $('emergency').onclick=run(()=>game.controls.emergency?game.releaseEmergency():game.emergency());$('horn').onclick=()=>{voiceActivated=true;if(voiceEnabled){activateAudio();audio.horn();}};$('sound').onclick=()=>{voiceActivated=true;updateSettings({muted:!readSettings().muted});if(voiceEnabled){activateAudio();speak(game.childHint().text,true);}};
 $('view').onclick=()=>{world.view=world.view==='cab'?'outside':'cab';$('view').textContent=t(world.view==='cab'?'外部視角 ↗':'駕駛艙 ↙');};
-function pause(){if(game.paused){activateAudio();game.resume();}else game.pause();updateUI();}
-$('pause').onclick=pause;$('resume').onclick=()=>{activateAudio();game.resume();updateUI();};$('restart-pause').onclick=()=>{servedStops=0;celebratedLesson='';game.reset();updateUI();};
+// 休息回來，把現在該做的事再唸一次。
+function resume(){activateAudio();game.resume();lastSpoken='';lastSpokenAt=0;updateUI();}
+// 連點暫停，後面那幾下不能又變成繼續。
+const pauseAgain=stillTapping();
+function pause(){const again=pauseAgain();if(game.paused){if(!again)resume();}else{game.pause();void stopNativeSpeech();updateUI();}}
+$('pause').onclick=pause;$('resume').onclick=resume;$('restart-pause').onclick=()=>{servedStops=0;celebratedLesson='';game.reset();updateUI();};
 let selectedRoute='coast',selectedLesson='lesson1',wasPaused=false;
 function selectOptions(){document.querySelectorAll('[data-route]').forEach(b=>b.classList.toggle('selected',b.dataset.route===selectedRoute));document.querySelectorAll('[data-lesson]').forEach(b=>b.classList.toggle('selected',b.dataset.lesson===selectedLesson));}
 function openSettings(){wasPaused=game.paused;game.pause();selectedRoute=game.routeId;selectedLesson=game.lessonId;selectOptions();$('vehicle-select').value=game.vehicleId;$('assisted').checked=game.assisted;$('child-mode').checked=game.childMode;$('settings-dialog').showModal();}
@@ -61,6 +68,8 @@ $('settings').onclick=openSettings;document.querySelectorAll('[data-route]').for
 $('settings-dialog').addEventListener('close',()=>{if(!wasPaused&&!game.completed)game.resume();});
 $('start-lesson').onclick=()=>{activateAudio();voiceActivated=true;journey=null;servedStops=0;game.start(selectedLesson,{route:selectedRoute,vehicle:$('vehicle-select').value});game.assisted=$('assisted').checked;updateSettings({childMode:$('child-mode').checked});wasPaused=false;$('settings-dialog').close();updateUI();speak(game.childMode?game.childHint().text:game.hint,true);};
 $('help').onclick=()=>{wasPaused=game.paused;game.pause();$('help-dialog').showModal();};$('help-dialog').addEventListener('close',()=>{if(!wasPaused&&!game.completed)game.resume();});
+// 課程已經結束，關掉結算後駕駛台按什麼都沒反應，所以離開鍵一律回學院。
+const leaveResult=()=>location.assign(appUrl());$('result-home').onclick=leaveResult;$('result-dialog').addEventListener('cancel',e=>{e.preventDefault();leaveResult();});
 $('replay').onclick=()=>{$('result-dialog').close();servedStops=0;celebratedLesson='';game.reset();updateUI();};$('next-lesson').onclick=()=>{$('result-dialog').close();journey=null;servedStops=0;const n=['lesson1','lesson2','lesson3'],i=n.indexOf(game.lessonId);game.start(n[(i+1)%n.length]);updateUI();};
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;const handlers={ArrowUp:()=>game.throttle(game.controls.throttle+1),ArrowDown:()=>game.throttle(game.controls.throttle-1),ArrowLeft:()=>game.brake(game.controls.brake-1),ArrowRight:()=>game.brake(game.controls.brake+1),' ':()=>game.emergency(),p:()=>game.togglePower(),d:()=>game.toggleDoors(),f:()=>game.direction(1),r:()=>game.direction(-1),n:()=>game.direction(0),Escape:pause};const fn=handlers[e.key]||handlers[e.key.toLowerCase()];if(fn){e.preventDefault();activateAudio();fn();updateUI();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)game.pause();});
@@ -92,7 +101,7 @@ applySharedSettings(readSettings(),true);subscribeSettings(applySharedSettings);
 import {installArt} from "../../shared/art-refresh.js";
 installArt();
 import '../../shared/art-refresh.css';
-// R50: the page's own Chinese (index.html and the flavor copy share the same body) switches in place;
+// R50: the page's own Chinese (index.html) switches in place;
 // texts this file writes are redrawn with t() after a switch.
 for(const root of [document.querySelector('#app'),$('settings-dialog'),$('result-dialog'),$('help-dialog')])bindLocalized(root);
 onLanguageChange(()=>{game.relocalize();paintLabels();updateUI();if($('result-dialog').open)renderResult(game.getState());});

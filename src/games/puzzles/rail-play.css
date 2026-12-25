@@ -43,23 +43,18 @@
 .rp-level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
 #rail-play .rp-level-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px}
 .rp-level-grid small{font-size:12px;font-weight:700;color:#3d6a83}
+#rail-play .rp-level-grid button.is-locked{opacity:1;background:#eaf0f4;border-color:#9fb6c4;color:#51697a}
+#rail-play .rp-level-grid button.is-locked::before{content:'';width:34px;height:34px;margin:-4px 0 0;background:url('/art/r54/kit.webp') 33.333% 0/1000% auto no-repeat}
 #rail-play .rp-level-grid button.is-current{background:#fff4c4;border-color:#ad841b}
 /* Boards */
 .rp-board{position:relative;flex:none;max-width:100%}
 .rp-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .rp-hits{position:absolute;inset:0;pointer-events:none}
 #rail-play .rp-hits>*{pointer-events:auto;position:absolute;transform:translate(-50%,-50%)}
-.rp-grass{fill:#cbe9a6;stroke:#8fc46a;stroke-width:4}
-.rp-track{fill:none;stroke-linecap:butt;stroke-linejoin:round}
-.rp-track path{fill:none}
-.rp-track-glow{stroke:#ffd84a;stroke-linecap:round;opacity:.95}
-.rp-track-bed{stroke:#c9b99a}.rp-track-ties{stroke:#8a5a32}.rp-track-rail{stroke:#55636c}.rp-track-gap{stroke:#c9b99a}
-.rp-track.is-dim{opacity:.5}
+.rp-canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:20px;box-shadow:0 0 0 3px #fff,0 0 0 5px #143b61;background:#a9d36c}
+.rp-svg{border-radius:20px}
 .rp-route-ghost{fill:none;stroke:none}
-.rp-platform{fill:#efe4cc;stroke:#9a8f7d;stroke-width:3}.rp-platform-edge{stroke:#ffd23f;stroke-width:6}
-.rp-buffer{fill:#d93a2b;stroke:#fff;stroke-width:3}
-.rp-plate-back{fill:#fff;stroke:#143b61;stroke-width:4}
-.rp-plate-shape{stroke:#143b61;stroke-width:2.5;stroke-linejoin:round}
+.rp-train,.rp-shunt-car,.rp-plate,.rp-signal{filter:drop-shadow(0 4px 2px #143b6166)}
 .rp-map-label{font:900 30px 'Microsoft JhengHei','PingFang TC',sans-serif;fill:#143b61;paint-order:stroke;stroke:#fff;stroke-width:6px}
 .rp-puzzled{font:900 64px 'Microsoft JhengHei',sans-serif;fill:#f46b27;paint-order:stroke;stroke:#fff;stroke-width:8px}
 @media (prefers-reduced-motion:no-preference){.rp-train.is-waiting .rp-train-body{animation:rp-idle 1.6s ease-in-out infinite}}
@@ -67,11 +62,10 @@
 /* R49：俯視列車停著等出發時，沿著軌道前後輕輕動，不往旁邊跳 */
 @media (prefers-reduced-motion:no-preference){.rp-train.is-top.is-waiting .rp-train-body{animation-name:rp-idle-top}}
 @keyframes rp-idle-top{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
-#rail-play .rp-switch{width:66px;height:66px;min-width:66px;min-height:66px;border-radius:50%;padding:0;background:#fff4c4;border-color:#ad841b;box-shadow:0 3px 0 #7d5e10}
-#rail-play .rp-switch.is-on-route{background:var(--rp-gold)}
+#rail-play .rp-switch{width:66px;height:66px;min-width:66px;min-height:66px;border-radius:50%;padding:0;border:0;background:url('/art/r54/switch-disc.webp') center/100% 100% no-repeat;box-shadow:0 5px 5px #143b6166;filter:saturate(.75) brightness(1.06)}
+#rail-play .rp-switch.is-on-route{filter:none}
 #rail-play .rp-switch:active:not(:disabled){transform:translate(-50%,-48%)}
-.rp-switch svg{width:44px;height:44px;display:block;margin:auto}
-.rp-switch path{fill:none;stroke:#143b61;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.rp-switch>span{display:block;width:44px;height:44px;margin:auto;transition:rotate .2s ease-out}.rp-switch .rk{display:block;width:44px}
 .rp-queue{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;background:#fff;border:2px solid #b7d8ec;border-radius:999px;padding:2px 12px;flex:none}
 .rp-queue[hidden]{display:none}
 .rp-chip svg{width:34px;height:34px;display:block}
@@ -101,10 +95,6 @@
 .rp-train-tag{font:900 22px 'Microsoft JhengHei',sans-serif;fill:#143b61;paint-order:stroke;stroke:#fff;stroke-width:5px}
 .rp-arrived-mark{font:900 40px sans-serif;fill:#198968;paint-order:stroke;stroke:#fff;stroke-width:6px}
 .rp-train.is-arrived{opacity:.75}
-.rp-signal-head{fill:#22313a;stroke:#fff;stroke-width:3}
-.rp-lamp-red{fill:#5b2620}.rp-lamp-green{fill:#1d3d2a}
-.rp-signal.is-red .rp-lamp-red{fill:#ff3b2f}
-.rp-signal.is-green .rp-lamp-green{fill:#37e05f}
 #rail-play .rp-train-hit{width:64px;height:64px;min-width:64px;min-height:64px;padding:0;background:transparent;border:5px solid #1479b8;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;font-size:22px;font-weight:900;color:#143b61;border-radius:22px!important}
 #rail-play .rp-train-hit.is-go{border-color:#2fbf55}
 #rail-play .rp-train-hit.is-wait{border-color:#e0442f;border-style:dashed}
@@ -158,12 +148,8 @@
 .rp-clock{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;min-width:0;flex:0 1 230px}
 .rp-clock svg{flex:1 1 auto;min-height:0;width:100%;height:100%;max-height:210px}
 .rp-clock figcaption{font-weight:900;font-size:16px;background:#fff;border-radius:10px;padding:0 10px;border:2px solid #b7d8ec;white-space:nowrap}
-.rp-clock-face{fill:#fff;stroke:#143b61;stroke-width:6}
 .rp-tick{stroke:#7a95a6;stroke-width:2}.rp-tick.is-hour{stroke:#143b61;stroke-width:4}
-.rp-clock-num{font:900 22px 'Microsoft JhengHei',sans-serif;fill:#143b61}
-.rp-hand-hour{stroke:#e0442f;stroke-width:10;stroke-linecap:round}
-.rp-hand-minute{stroke:#1479b8;stroke-width:6;stroke-linecap:round}
-.rp-clock-pin{fill:#143b61}
+.rp-clock-num{font:900 25px 'Microsoft JhengHei',sans-serif;fill:#143b61}
 .rp-clock-unknown{display:none;font:900 76px 'Microsoft JhengHei',sans-serif;fill:#f46b27}
 .rp-clock.is-unknown .rp-clock-unknown{display:block}
 .rp-clock.is-unknown .rp-hand-hour,.rp-clock.is-unknown .rp-hand-minute{display:none}
@@ -171,11 +157,11 @@
 .rp-tt-stepper[hidden]{display:none}
 .rp-tt-tally{width:100%;text-align:center;font-weight:800;font-size:14px;color:#3d6a83}
 #rail-play .rp-step{flex:0 1 auto;padding:4px 12px}
-.rp-tt-line{position:relative;flex:none;width:min(720px,100%);height:58px;--rp-runner-w:118px;background:linear-gradient(transparent 70%,#8a5a32 70% 74%,#c9b99a 74% 84%,#55636c 84% 88%,transparent 88%)}
-.rp-tt-sign{position:absolute;top:0;font-weight:900;font-size:14px;background:#1479b8;color:#fff;border-radius:8px;padding:0 8px}
-.rp-tt-sign.is-from{left:0}.rp-tt-sign.is-to{right:0}
-.rp-tt-train-img{position:absolute;left:2%;bottom:6px;width:var(--rp-runner-w);height:auto}
-.rp-defs{position:absolute;width:0;height:0}
+.rp-tt-line{position:relative;flex:none;width:min(720px,100%);height:clamp(112px,21dvh,190px);--rp-runner-w:210px;border:3px solid #143b61;border-radius:16px;overflow:hidden;background:url('/art/r54/line-view.webp') center 70%/cover}
+.rp-tt-line::before{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;background:url('/art/r54/track-side.webp') left center/auto 100%}
+.rp-tt-sign{position:absolute;top:6px;z-index:2;font-weight:900;font-size:14px;background:#1479b8;color:#fff;border-radius:8px;padding:0 8px}
+.rp-tt-sign.is-from{left:8px}.rp-tt-sign.is-to{right:8px}
+.rp-tt-train-img{position:absolute;left:2%;bottom:17px;width:var(--rp-runner-w);height:auto}
 #rail-play .rp-time-answer{display:flex;align-items:center;justify-content:center;gap:8px;font-size:21px}
 .rp-time-answer svg{width:46px;height:46px;flex:none}
 .rp-mini-face{fill:#fff;stroke:#143b61;stroke-width:5}
@@ -196,7 +182,7 @@
   .rp-ride-sign{left:6px;top:6px}.rp-ride-count{right:6px;top:6px}
   html[lang=en] #rail-play .rp-back,html[lang=en] #rail-play .rp-levels{font-size:14px;padding:4px 6px}
   html[lang=en] .rp-ride-sign b,html[lang=en] .rp-ride-count{font-size:14px;padding:2px 8px}
-  html[lang=en] .rp-tt-line{height:68px}
+  .rp-tt-line{height:clamp(96px,20dvh,180px);--rp-runner-w:178px}
   .rp-tt-row{grid-template-columns:1.25fr .9fr .9fr 1fr .9fr;font-size:13px;gap:2px;padding:2px 3px}.rp-tt-train i{display:none}
   .rp-tt-clocks{gap:8px}
 }
@@ -222,3 +208,5 @@
   #rail-play .rp-answer{font-size:19px}
 }
 @media (prefers-reduced-motion:reduce){#rail-play *{animation:none!important;transition:none!important}}
+/* 英文標題比較長，直向手機排兩行，不切掉。 */
+@media (max-width:600px){html[lang=en] .rp-heading h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-overflow:clip;font-size:15px;line-height:1.2}html[lang=en] .rp-level{font-size:12px;line-height:1.2}}

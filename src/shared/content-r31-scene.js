@@ -3,6 +3,8 @@ import {cakePose} from './content-r4-scene.js';
 import {FRIEND_NAMES,PASSENGER_NAMES} from './content-r31.js';
 import {t} from './i18n.js';
 export * from './content-r30-scene.js';
+// R54: say how the cake looks instead of printing the tilt in degrees.
+export const cakeLean=angle=>t(Math.abs(angle)<1?'很直':Math.abs(angle)>15?'快倒了':'有點歪');
 
 // Rendering takes one immutable projection per frame. No text component is
 // allowed to invent an independent interpretation of speed, lean or traffic.
@@ -15,7 +17,7 @@ export function cakeView(g){
  const moving=g.phase==='playing'&&g.speed>.05;
  const pose={...cakePose(g),...carGround(g)};if(g.stage===1)pose.x=bendTravel(g);
  return Object.freeze({id:stage.id,name:stage.name,station:stageBrief(g),title:t('第 {n} 站・{name}',{n:g.stage+1,name:stage.name}),rule:t(STOP_RULES.cake[g.stage]),action:stage.action,text:stage.text,status:meter.status,fill:meter.fill,angle,pose:Object.freeze(pose),shift:cakeShift(g),
-  speedText:t('車速：{speed}・傾角 {deg}°',{speed:t(speed),deg:Math.abs(angle)}),road,ground:carGround(g),leanColor:angle?'#d54a32':'#237b43',
+  speedText:t('車速：{speed}・蛋糕{lean}',{speed:t(speed),lean:cakeLean(angle)}),road,ground:carGround(g),leanColor:angle?'#d54a32':'#237b43',
   wobble:moving?Math.sin(g.distance*4)*Math.min(4,g.speed*.65):0,carTurn:g.inBend?g.steer*10:0,travel:g.distance*18,speedLines:moving?Math.min(3,Math.ceil(g.speed/2)):0,
   goLabel:t(stage.id==='parked'?'按住出灣':stage.id==='leaving'?'按住離灣':'踏板'),highlight:g.phase==='playing'?stage.action:''});
 }

@@ -101,7 +101,7 @@ test("touch arithmetic uses its own keypad without forcing the device keyboard",
   const q = { operation: "add", start: 2, change: 3, get answer() { assert.fail("must not reveal answer"); } };
   const markup = arithmeticScene(q, { touch: true, input: "2" });
   assert.match(markup, /id="boarding-input"[^>]*readonly/);
-  assert.match(markup, /id="arithmetic-keyboard"[^>]*>使用裝置鍵盤/);
+  assert.match(markup, /id="arithmetic-keyboard"[^>]*>用手機鍵盤/);
   assert.match(markup, /id="boarding-submit"/);
   assert.equal(inputValue(markup), "2");
   assert.equal(equation(markup), "2 ＋ 3 ＝ ？");

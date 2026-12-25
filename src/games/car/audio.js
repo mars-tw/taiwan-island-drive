@@ -23,7 +23,7 @@ export class DriveAudio {
       this.windGain = ctx.createGain(); this.windGain.gain.value = 0;
       this.wind.connect(this.windFilter); this.windFilter.connect(this.windGain); this.windGain.connect(this.master); this.wind.start();
     }
-    if (this.context.state === 'suspended') await this.context.resume();
+    if (this.context.state !== 'running') await this.context.resume();
     this.active = true;
   }
   update(state, input, running) {

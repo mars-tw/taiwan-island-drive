@@ -56,6 +56,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .vehicle-symbol{position:absolute;top:12px;left:12px;width:52px;height:52px;background:#fff;display:grid;place-items:center;border-radius:16px;font-size:30px;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:symbol-wiggle 2.8s ease-in-out infinite}
 .train-card .vehicle-symbol{animation-delay:.4s}.flight-card .vehicle-symbol{animation-delay:.8s}
 @keyframes symbol-wiggle{0%,70%,100%{rotate:0deg;translate:0 0}78%{rotate:-10deg;translate:0 -4px}86%{rotate:8deg;translate:0 -2px}}
+.card-stars::before{content:'';display:inline-block;width:1.3em;height:1.3em;margin-right:4px;vertical-align:-.28em;background:url('/art/r8/coast-star.png') center/contain no-repeat}
 .card-stars{position:absolute;top:14px;right:14px;padding:6px 12px;border-radius:999px;background:#fff8d6;border:3px solid #ffc61a;color:#5a3b00;font-weight:900;font-size:16px;box-shadow:0 3px 0 rgba(120,70,0,.18)}
 .card-copy{padding:14px 18px 18px;background:#fff;display:grid;grid-template-columns:1fr auto;grid-template-areas:'eng eng' 'title title' 'desc desc' 'action action';align-items:center}
 .card-english{grid-area:eng;font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:2px;color:var(--tone-dark)}
@@ -82,10 +83,10 @@ dialog::backdrop{background:#173d4777;backdrop-filter:blur(5px)}
 .parent-policy-links{display:flex;gap:14px;flex-wrap:wrap}.parent-policy-links a{min-height:44px;display:flex;align-items:center;text-decoration:underline;font-size:14px}
 dialog h2{font-size:26px;margin:12px 0 10px}
 .family-row{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid #cfe2ea;padding:20px 0;font-size:13px;font-weight:700}
-.family-row small{display:block;margin-top:7px;font-size:10px;color:#5b7f8a;font-weight:400;line-height:1.7}
+.family-row small{display:block;margin-top:7px;font-size:14px;color:#3f6472;font-weight:400;line-height:1.7}
 .family-row input{width:28px;height:28px;accent-color:#2fbf8f;flex-shrink:0}
 .family-row select{min-height:44px;border-radius:10px;padding:5px 10px;background:#e4f3fb;border:1px solid #b7d6e3;color:#21566a;font-size:13px}
-.family-dialog-note{font-size:11px;color:#5b7f8a;line-height:1.85;margin:21px 0}
+.family-dialog-note{font-size:14px;color:#3f6472;line-height:1.85;margin:21px 0}
 .done-button{width:100%;border-radius:14px;background:#2fbf8f;color:#fff;font-size:15px;font-weight:800;min-height:52px;box-shadow:0 4px 0 #1d9670}
 
 @media(max-width:850px) and (min-width:601px){.academy-home{padding:0 20px}.vehicle-gallery{gap:14px}.card-copy h2{font-size:24px}.card-action{font-size:16px;padding:0 14px}.welcome h1{font-size:34px}}

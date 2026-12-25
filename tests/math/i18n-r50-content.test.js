@@ -1,5 +1,4 @@
-// R50 L2 group D: the data ported from Taiwan Train Math (journeys, learning cards, story chapters,
-// old passport stamp names) has English for every Chinese piece, and English mode shows no Chinese.
+// R50 L2 group D: the data ported from Taiwan Train Math (journeys, old passport stamp names) has English for every Chinese piece, and English mode shows no Chinese.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,12 +6,10 @@ import { setLanguage, getLanguage, hasTranslation } from '../../src/shared/i18n.
 import { tx } from '../../src/games/math/room-text.js';
 import { chineseFragments } from '../helpers/i18n-scan.js';
 import { JOURNEYS, journeyMarkup } from '../../src/games/math/journeys.js';
-import { LEARNING_SOURCES, TRAIN_DISCOVERIES, PLACE_DISCOVERIES, learningDiscovery } from '../../src/games/math/learning-content.js';
-import { CHAPTERS } from '../../src/games/math/story-model.js';
 import { LEGACY_TRAIN_NAMES } from '../../src/games/math/legacy-trains.js';
 
 const HAN = /[㐀-䶿一-鿿豈-﫿]/; // CJK ideographs (same ranges as src/shared/i18n.js)
-const FILES = ['src/games/math/journeys.js', 'src/games/math/learning-content.js', 'src/games/math/story-model.js', 'src/games/math/legacy-trains.js'];
+const FILES = ['src/games/math/journeys.js', 'src/games/math/legacy-trains.js'];
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const ATTRIBUTES = /\s(?:aria-label|alt|title|placeholder|label)\s*=\s*(["'])(.*?)\1/g;
 const GAMES = ['count', 'identify', 'boarding', 'order', 'compare', 'pattern', 'cargo', 'memory', 'clock', 'tracks', 'sharing', 'treasure', 'puzzle', 'luggage', 'maze', 'program', 'differences', 'mosaic', 'balance', 'tickets'];
@@ -70,16 +67,11 @@ test('R50 English journey cards: no Chinese in text or labels, for every level, 
   assert.match(zh, /接軌道、走迷宮、排指令/);
 });
 
-test('R50 English data: journeys, stamp names, learning cards and story chapters have no Chinese left', () => {
+test('R50 English data: journeys and stamp names have no Chinese left', () => {
   const values = [];
   for (const route of JOURNEYS) values.push(route.name, route.description, route.departureText, route.arrivalText, ...Object.values(route.stationLabels).flat());
   values.push(...Object.values(LEGACY_TRAIN_NAMES));
-  for (const source of Object.values(LEARNING_SOURCES)) values.push(source.title);
-  const cards = [...PLACE_DISCOVERIES, ...Object.values(TRAIN_DISCOVERIES).flat(), learningDiscovery('unknown')];
-  for (const id of Object.keys(TRAIN_DISCOVERIES)) for (let index = 0; index < 4; index++) for (const topic of ['train', 'place', 'mixed']) cards.push(learningDiscovery(id, { index, topic }));
-  for (const card of cards) values.push(card.label, card.text, ...(card.place ? [card.place.name, card.place.region] : []), ...card.sources.map(source => source.title));
-  for (const chapter of CHAPTERS) values.push(chapter.title, chapter.text, chapter.short, chapter.place);
-  assert.ok(values.length > 300);
+  assert.ok(values.length > 100);
   const problems = english(() => values.map(value => [value, tx(value)]).filter(([, text]) => HAN.test(text) || !text.trim()));
   assert.deepEqual(problems, []);
   english(() => {
@@ -90,5 +82,4 @@ test('R50 English data: journeys, stamp names, learning cards and story chapters
   // The data itself stays Chinese (logic and tests read it).
   assert.equal(JOURNEYS[0].name, '森林郵差');
   assert.equal(LEGACY_TRAIN_NAMES['700t'], '台灣高鐵 700T');
-  assert.equal(learningDiscovery('700t').label, '認識火車');
 });

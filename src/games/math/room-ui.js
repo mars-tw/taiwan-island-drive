@@ -7,6 +7,8 @@ import './styles/discovery.css';
 import './styles/tickets.css';
 import './room.css';
 import './number-scenes.css';
+import './room-kit.css';
+import './room-art.css';
 import { isNumberTrip, spokenNumberQuestion } from './number-trips.js';
 import { readNumberRound, keepNumberRound } from './number-resume.js';
 import { numberScene } from './number-scenes.js';
@@ -24,16 +26,18 @@ import { ROOM_CATEGORIES, ageBand, agesText, mathGame, mathGames, nextMathGame }
 import { createRound, act, currentQuestion, roundGuide } from './room-play.js';
 import { readRoom, roomLevel, setAgeBand, recordRound, syncLegacy, legacySummary } from './room-store.js';
 import { gameIconPath, tabIconPath } from './room-icons.js';
+import { kit, engine, numberWagon } from './room-art.js';
 import { appUrl } from '../../shared/paths.js';
 import { SPEAKER_ICON } from '../../shared/speaker-icon.js';
 import { phraseHtml } from '../../shared/phrase-wrap.js';
 import { celebrate, playChime } from '../../shared/celebrate.js';
 import { readSettings, subscribeSettings } from '../../shared/settings.js';
 import { studentSaved } from '../../shared/student-save.js';
-import { speakNative, stopNativeSpeech, pauseNativeGames, registerGameLifecycle, registerNativeOverlay } from '../../shared/native.js';
+import { speakNative, stopNativeSpeech, pauseNativeGames, registerGameLifecycle } from '../../shared/native.js';
 // R50：畫面文字跟著語言切換。出題與回饋的句子留在中文（邏輯和測試都比對中文），顯示和唸出來時才用 tx() 換語言。
 import { t, setAttr, localize, onLanguageChange } from '../../shared/i18n.js';
 import { tx, zh } from './room-text.js';
+import { roomDemo } from './room-demo.js';
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const art = path => appUrl(`art/${path}`);
@@ -54,7 +58,7 @@ const passenger = index => `<img class="room-person" src="${art(`r5/passenger-${
 const DICE = { 1: [5], 2: [3, 7], 3: [2, 7, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9], 7: [1, 3, 4, 5, 6, 7, 9], 8: [1, 2, 3, 4, 6, 7, 8, 9], 9: [1, 2, 3, 4, 5, 6, 7, 8, 9] };
 // 上線前小修：0 不再寫「沒有」兩個字（3～4 歲看不懂），改成空的骰子格加一個大「0」；按鈕的無障礙名稱仍說「沒有」。
 const dotCard = n => n === 0 ? '<span class="dot-card dice dice-zero" aria-hidden="true"><b>0</b></span>' : DICE[n] ? `<span class="dot-card dice" aria-label="${esc(t('{n} 個點', { n }))}">${DICE[n].map(cell => `<i class="dot-p${cell}"></i>`).join('')}</span>` : `<span class="dot-card" aria-label="${esc(t('{n} 個點', { n }))}">${'<i></i>'.repeat(n)}</span>`;
-const ticketPile = n => `<div class="ticket-pile">${'<span class="tiny-ticket" aria-hidden="true">🎟</span>'.repeat(n)}</div>`;
+const ticketPile = (n, color = 'ticket') => `<div class="ticket-pile">${kit(color, 'tiny-ticket').repeat(n)}</div>`;
 function scene(round) {
   const q = currentQuestion(round);
   if (isNumberTrip(q.game)) return numberScene(q, round.solved, round);
@@ -67,9 +71,9 @@ function scene(round) {
   if (['pattern', 'cargo', 'clock'].includes(q.game)) return activityScene(q, round, { esc, byId: () => null, image: () => '' });
   // R49 修正輪：6 位以內的乘客放大約 1.5 倍（直式手機下方原本空一大片）。
   if (q.game === 'count') return countingScene(q, round, { person: passenger }).replace('class="passengers ', `class="passengers ${q.count <= 6 ? 'few ' : ''}`);
-  if (q.game === 'compare') return `<div class="compare-stage"><div><span class="stage-label">${t('左邊的車票')}</span>${ticketPile(q.left)}</div><div><span class="stage-label">${t('右邊的車票')}</span>${ticketPile(q.right)}</div></div>`;
+  if (q.game === 'compare') return `<div class="compare-stage"><div><span class="stage-label">${t('左邊的車票')}</span>${ticketPile(q.left)}</div><div><span class="stage-label">${t('右邊的車票')}</span>${ticketPile(q.right, 'ticket-blue')}</div></div>`;
   if (q.game === 'boarding') return arithmeticScene(q, { solved: round.solved, input: round.boardingInput, touch: !round.nativeKeyboard });
-  if (q.game === 'order') return `<div class="sorting-stage"><span class="stage-label">${t('點下面的數字，排進車廂')}</span><div class="sorting-track"><span class="toy-engine" aria-hidden="true">🚂</span>${q.answer.map((_, i) => `<button type="button" class="carriage-slot ${round.order[i] !== undefined ? 'filled' : ''}" data-remove-order="${i}" ${round.solved ? 'disabled' : ''} aria-label="${esc(round.order[i] !== undefined ? t('第 {n} 節，數字 {value}，點一下拿回來', { n: i + 1, value: round.order[i] }) : t('第 {n} 節，空車廂', { n: i + 1 }))}">${round.order[i] ?? '?'}</button>`).join('')}</div><div class="sorting-bank">${q.numbers.map(n => `<button type="button" class="number-carriage" data-order="${n}" ${round.order.includes(n) || round.solved ? 'disabled' : ''} aria-label="${esc(t('放入數字 {n}', { n }))}">${n}</button>`).join('')}</div><div class="sort-actions"><button type="button" class="text-btn" id="order-reset" ${round.solved || !round.order.length ? 'disabled' : ''}>${t('重新排')}</button><button type="button" class="primary-btn" id="order-submit" ${round.order.length !== q.answer.length || round.solved ? 'disabled' : ''}>${t('排好了 ✓')}</button></div></div>`;
+  if (q.game === 'order') return `<div class="sorting-stage"><span class="stage-label">${t('點下面的數字，排進車廂')}</span><div class="sorting-track">${engine('toy-engine')}${q.answer.map((_, i) => `<button type="button" class="carriage-slot rail-car ${round.order[i] !== undefined ? 'filled' : ''}" data-remove-order="${i}" ${round.solved ? 'disabled' : ''} aria-label="${esc(round.order[i] !== undefined ? t('第 {n} 節，數字 {value}，點一下拿回來', { n: i + 1, value: round.order[i] }) : t('第 {n} 節，空車廂', { n: i + 1 }))}">${round.order[i] === undefined ? `${kit('wagon-flat')}<b class="wagon-ask">?</b>` : numberWagon(round.order[i])}</button>`).join('')}</div><div class="sorting-bank">${q.numbers.map(n => `<button type="button" class="number-carriage" data-order="${n}" ${round.order.includes(n) || round.solved ? 'disabled' : ''} aria-label="${esc(t('放入數字 {n}', { n }))}">${numberWagon(n)}</button>`).join('')}</div><div class="sort-actions"><button type="button" class="text-btn" id="order-reset" ${round.solved || !round.order.length ? 'disabled' : ''}>${t('重新排')}</button><button type="button" class="primary-btn" id="order-submit" ${round.order.length !== q.answer.length || round.solved ? 'disabled' : ''}>${t('排好了 ✓')}</button></div></div>`;
   return '';
 }
 function choices(round) {
@@ -103,8 +107,18 @@ export function installMathRoom() {
   const playback = createProgramPlayback({ delay: () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420 });
   const level = () => roomLevel();
 
-  // R50：唸目前語言的句子（沒有英文語音的裝置會安靜，不報錯）。
-  function speak(text) { if (!readSettings().muted && text) void speakNative(tx(text), { rate: .83, pitch: 1.08 }); }
+  // R50：唸目前語言的句子。這支手機唸不出來時，小手示範這一題怎麼動手（shared/voice-help.js）。
+  function speak(text, options = {}) {
+    if (readSettings().muted || !text) return;
+    void speakNative(tx(text), { rate: .83, pitch: 1.08, help: () => ui.view === 'play' && ui.round && !ui.paused ? roomDemo(ui.round.game, ui.round.solved) : ui.view === 'finish' ? [['tap', '.room-dock-actions .room-primary']] : [], ...options });
+  }
+  /** 唸出這一題。第一題和回來繼續玩時連「怎麼做」一起唸，後面的題目只唸題目。 */
+  function speakQuestion(full = true, options) {
+    if (!ui.round || ui.round.finished) return;
+    const q = currentQuestion(ui.round), guide = roundGuide(ui.round);
+    if (!full) speak(isNumberTrip(q.game) ? spokenNumberQuestion(q) : guide.title, options);
+    else speak(`${tx(isNumberTrip(q.game) ? spokenNumberQuestion(q) : q.prompt)} ${tx(ui.round.feedback || guide.action)}`, options);
+  }
   function nav() {
     // Same academy navigation the dispatch lesson rebuilds; the first link closes the room.
     const links = [...document.querySelectorAll('body>.academy-nav>a')].map(link => link.cloneNode(true));
@@ -166,10 +180,10 @@ export function installMathRoom() {
     const room = readRoom(), legacy = legacySummary(syncLegacy());
     const games = mathGames();
     const tiles = games.map(g => { const n = stampsFor(g, room); return `<li class="${n ? 'has-stamp' : ''}"><span class="room-stamp-icon" aria-hidden="true">${gameIcon(g.id, g.icon, 48)}</span><strong>${esc(tx(g.name))}</strong><small>${esc(n ? t('✦ {n} 章', { n }) : t('還沒蓋章'))}</small></li>`; }).join('');
-    const sources = legacy.sources.map(s => t(s === 'archive' ? '匯入的備份' : '這個網站以前的存檔'));
+    const sources = legacy.sources.map(s => t(s === 'archive' ? '你選的備份檔' : '這個網站以前的存檔'));
     const from = sources.length > 1 ? t('從{a}和{b}接回來了。', { a: sources[0], b: sources[1] }) : t('從{a}接回來了。', { a: sources[0] });
     const total = (key, n) => t(key, { n: `<strong>${n}</strong>` });
-    const old = legacy.any ? `<section class="room-legacy" aria-labelledby="room-legacy-title"><h2 id="room-legacy-title">${esc(t('小小列車長的舊集章'))}</h2><p>${esc(from)}</p><ul class="room-legacy-totals"><li>${total('{n} 趟旅程', legacy.trips)}</li><li>${total('{n} 枚列車章', legacy.trains.length)}</li><li>${total('{n} 份小禮物', legacy.souvenirs.length)}</li><li>${total('{n} 條主題旅程', legacy.journeys.length)}</li></ul>${legacy.trains.length ? `<ul class="room-legacy-trains">${legacy.trains.map(name => `<li>🚆 ${esc(tx(name))}</li>`).join('')}</ul>` : ''}${legacy.souvenirs.length ? `<p class="room-legacy-gifts">${legacy.souvenirs.map(item => `<span>${esc(item.icon)} ${esc(tx(item.name))}</span>`).join('')}</p>` : ''}${legacy.journeys.length ? `<p class="room-legacy-gifts">${legacy.journeys.map(route => `<span>${esc(route.icon)} ${esc(tx(route.name))}</span>`).join('')}</p>` : ''}</section>` : `<p class="room-legacy-empty">${esc(t('玩過小小列車長嗎？可以在「遊戲設定」帶入舊備份，舊集章會出現在這裡。'))}</p>`;
+    const old = legacy.any ? `<section class="room-legacy" aria-labelledby="room-legacy-title"><h2 id="room-legacy-title">${esc(t('小小列車長的舊集章'))}</h2><p>${esc(from)}</p><ul class="room-legacy-totals"><li>${total('{n} 趟旅程', legacy.trips)}</li><li>${total('{n} 枚列車章', legacy.trains.length)}</li><li>${total('{n} 份小禮物', legacy.souvenirs.length)}</li><li>${total('{n} 條主題旅程', legacy.journeys.length)}</li></ul>${legacy.trains.length ? `<ul class="room-legacy-trains">${legacy.trains.map(name => `<li>${kit('train')} ${esc(tx(name))}</li>`).join('')}</ul>` : ''}${legacy.souvenirs.length ? `<p class="room-legacy-gifts">${legacy.souvenirs.map(item => `<span>${kit('letter')} ${esc(tx(item.name))}</span>`).join('')}</p>` : ''}${legacy.journeys.length ? `<p class="room-legacy-gifts">${legacy.journeys.map(route => `<span>${kit('go')} ${esc(tx(route.name))}</span>`).join('')}</p>` : ''}</section>` : `<p class="room-legacy-empty">${esc(t('玩過「小小列車長」嗎？請大人到「遊戲設定」選備份檔，舊集章就會出現在這裡。'))}</p>`;
     return `<section class="room-page room-stamps">${bar(esc(t('集章冊')), { pausable: false })}<div class="room-body"><p class="room-stamps-note">${esc(t('玩完一輪，就蓋一個章。'))}</p><ul class="room-stamp-grid">${tiles}</ul>${old}</div></section>`;
   }
   function externalView() {
@@ -225,25 +239,27 @@ export function installMathRoom() {
     keepNumberRound(ui.round);
     ui.game = game; ui.view = 'play'; ui.notice = '';
     render({ focus: '#room-question-title' });
-    if (isNumberTrip(game)) speak(spokenNumberQuestion(currentQuestion(ui.round)));
+    speakQuestion();
   }
   function handle(outcome) {
     if (outcome.kind !== 'noop') keepNumberRound(ui.round);
-    if (outcome.kind === 'counted') speak(outcome.message);
+    if (outcome.kind === 'counted') speak(outcome.message, { help: [], chime: false });
+    // 「想一想」和「找到第 2 個了」以前只有字，不識字的孩子等於沒有提示。
+    if (outcome.kind === 'hint' || outcome.kind === 'changed' && ui.round.tone === 'progress') speak(outcome.message);
     const round = ui.round;
     if (outcome.kind === 'run') { runProgram(outcome.run); return; }
     if (outcome.kind === 'finished') {
       ui.last = recordRound(round.game, round.questions); ui.view = 'finish';
       render({ focus: '#room-finish-title' });
       celebrate({ text: t('蓋好一個章！'), kind: 'finish', big: true, sound: !readSettings().muted });
-      speak(zh('{name}完成一輪！', { name: mathGame(round.game).name }));
+      speak(zh('{name}完成一輪！', { name: mathGame(round.game).name }), { chime: false });
       return;
     }
-    if (outcome.kind === 'correct') { playChime('station', { volume: .12 }); speak(outcome.message); }
+    if (outcome.kind === 'correct') { playChime('station', { volume: .12 }); speak(outcome.message, { chime: false }); }
     if (outcome.kind === 'wrong' || outcome.kind === 'blocked') speak(outcome.message);
     if (outcome.kind === 'changed') playChime('tap', { volume: .06 });
     render(outcome.kind === 'correct' ? { focus: '[data-room="next"]' } : outcome.kind === 'next' ? { focus: '#room-question-title' } : {});
-    if (outcome.kind === 'next') speak(isNumberTrip(round.game) ? spokenNumberQuestion(currentQuestion(round)) : roundGuide(round).title);
+    if (outcome.kind === 'next') speakQuestion(false);
   }
   function runProgram(run) {
     const round = ui.round, index = round.index;
@@ -308,6 +324,7 @@ export function installMathRoom() {
         ui.game = entry.id;
         ui.view = 'play';
         render({ focus: '#room-question-title' });
+        speakQuestion();
       } else {
         startRound(entry.id);
       }
@@ -335,7 +352,7 @@ export function installMathRoom() {
   }
   function unpause() {
     ui.paused = false;
-    if (ui.view === 'play') render({ focus: '#room-question-title' }); else dialog.querySelector('.room-paused')?.remove();
+    if (ui.view === 'play') { render({ focus: '#room-question-title' }); speakQuestion(); } else dialog.querySelector('.room-paused')?.remove();
   }
   function chooseGame(id) {
     const game = mathGame(id); if (!game) return;
@@ -367,16 +384,10 @@ export function installMathRoom() {
           render({focus:'[data-room="age"]'});
           return;
         }
-        case 'resume-round': ui.game = ui.round.game; ui.view = 'play'; render({ focus: '#room-question-title' }); return;
+        case 'resume-round': ui.game = ui.round.game; ui.view = 'play'; render({ focus: '#room-question-title' }); speakQuestion(); return;
         case 'again': chooseGame(ui.game); return;
         case 'different': chooseGame(nextMathGame(ui.game, level()).id); return;
-        case 'speak': {
-          if (!ui.round) return;
-          const q = currentQuestion(ui.round);
-          const prompt = isNumberTrip(q.game) ? spokenNumberQuestion(q) : q.prompt;
-          speak(`${tx(prompt)} ${tx(ui.round.feedback || roundGuide(ui.round).action)}`);
-          return;
-        }
+        case 'speak': speakQuestion(true, { asked: true }); return;
         case 'count-step': play({ type: 'count-step' }); return;
         case 'next': play({ type: 'next' }); return;
         case 'hint': play({ type: 'hint' }); return;
@@ -424,7 +435,6 @@ export function installMathRoom() {
     if (ui.paused) { dialog.querySelector('.room-paused')?.remove(); dialog.append(pauseCover()); }
   });
   registerGameLifecycle({ getState: () => ({ paused: !dialog.open || ui.paused || !['play', 'external'].includes(ui.view) }), pause });
-  registerNativeOverlay({ isOpen: () => dialog.open, close: back });
 
   const api = { open, close, pause, get view() { return ui.view; }, get round() { return ui.round; } };
   dialog.mathRoom = api;

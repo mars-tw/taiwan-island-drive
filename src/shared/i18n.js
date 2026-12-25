@@ -9,6 +9,7 @@ import EN_CAR from './i18n/en-car.js';
 import EN_TRAIN from './i18n/en-train.js';
 import EN_FLIGHT from './i18n/en-flight.js';
 import EN_SCENES from './i18n/en-scenes.js';
+import ZH_PLAIN from './i18n/zh-plain.js';
 
 export const LANGUAGES = Object.freeze(['zh-Hant', 'en']);
 export const DEFAULT_LANGUAGE = 'zh-Hant';
@@ -95,6 +96,8 @@ export function setLanguage(value, { persist = true, store = browserStorage() } 
 export const toggleLanguage = () => setLanguage(current === 'en' ? DEFAULT_LANGUAGE : 'en');
 /** Calls fn(language) after every switch. Returns an unsubscribe function. */
 export function onLanguageChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+/** The family picked a language on this device (not just the device default). */
+export function hasSavedLanguage(store = browserStorage()) { try { return LANGUAGES.includes(store?.getItem(LANGUAGE_KEY)); } catch { return false; } }
 /** Native builds keep a copy in app preferences; restore it only when the web copy is gone. */
 export function restoreLanguageIfMissing(value, store = browserStorage()) {
   try { if (store?.getItem(LANGUAGE_KEY) !== null) return; } catch { return; }
@@ -116,12 +119,15 @@ function resolveEntry(value, params) {
   }
   return String(value);
 }
+/** R54: what a Chinese source sentence says on screen. Almost always the sentence itself; a few engineer-style
+ *  sentences have a plainer wording in i18n/zh-plain.js. */
+export const plainChinese = source => (Object.hasOwn(ZH_PLAIN, source) ? ZH_PLAIN[source] : source);
 /** t('第 {n} 章', {n: 2}). Chinese mode: the key itself (with values filled in). English mode:
  *  the dictionary entry — a string, {one, other} for plurals (uses n or count), or fn(params).
  *  A missing English entry falls back to the Chinese, so nothing ever shows blank. */
 export function t(source, params) {
   const key = String(source ?? '');
-  if (current !== 'en') return interpolate(key, params);
+  if (current !== 'en') return interpolate(plainChinese(key), params);
   const entry = dictionaries.en.get(key);
   if (!entry) { if (HAN.test(key)) missing.add(key); return interpolate(key, params); }
   return interpolate(resolveEntry(entry.value, params), params);
@@ -144,9 +150,10 @@ function compiledTemplates() {
  *  key with {placeholders} whose fixed parts match. Values that are Chinese are translated too. */
 export function translateText(text) {
   const raw = String(text ?? '');
-  if (current !== 'en' || !HAN.test(raw)) return raw;
+  if (!HAN.test(raw)) return raw;
   const lead = /^\s*/.exec(raw)[0], tail = /\s*$/.exec(raw.slice(lead.length))[0];
   const body = raw.slice(lead.length, raw.length - tail.length);
+  if (current !== 'en') return lead + plainChinese(body) + tail;
   if (dictionaries.en.has(body)) return lead + t(body) + tail;
   for (const { key, names, regex } of compiledTemplates()) {
     const match = regex.exec(body);

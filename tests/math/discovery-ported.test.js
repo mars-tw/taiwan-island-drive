@@ -153,14 +153,16 @@ test("differences render nine generic selectable regions without reading or mark
   Object.defineProperty(q, "answer", { get() { assert.fail("render must not read the answer"); } });
   const html = discoveryScene(q, trip);
   assert.equal((html.match(/data-difference-cell=/g) || []).length, 9);
-  assert.equal((html.match(/aria-label="右圖第 \d 區"/g) || []).length, 9);
+  assert.equal((html.match(/aria-label="第二張圖第 \d 區"/g) || []).length, 9);
   assert.doesNotMatch(html, /data-correct|data-answer|difference-found|difference-check|data-variant|車窗不同|屋頂不同/);
   assert.match(html, /已找到 <strong>0／3/);
-  assert.equal((html.match(/<svg /g) || []).length, 10);
+  // R54：兩張圖都用手繪圖，九個物件各出現一次，同一種物件兩款都在圖集裡。
+  assert.doesNotMatch(html, /<svg /);
+  assert.equal((html.match(/class="difference-object"/g) || []).length, 18);
   trip.discovery.differencesFound = new Set([2]);
   const marked = discoveryScene(q, trip);
   assert.equal((marked.match(/class="difference-check"/g) || []).length, 1);
-  assert.match(marked, /aria-label="右圖第 3 區，已找到" disabled/);
+  assert.match(marked, /aria-label="第二張圖第 3 區，已找到" disabled/);
 });
 
 test("scene captions and palette text are escaped, and malformed styles and object names stay inert", () => {

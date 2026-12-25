@@ -1,0 +1,8 @@
+/* R54：手繪小物件圖集。每格是正方形，--kx／--ky 由 room-art.js 的 kit() 給，要多大就設多大的寬。
+   遊戲室和火車謎題都會用到，所以單獨一個檔。舊樣式有不少寫給 <i> 的底色和外框，背景這一條的權重要比它們高。 */
+.rk{display:inline-block;flex:none;width:48px;aspect-ratio:1;vertical-align:middle;font-style:normal;pointer-events:none}
+.rk-arrow{width:40px}
+:is(#math-room,#rail-play) i.rk{background:url('/art/r54/kit.webp') var(--kx) var(--ky)/1000% auto no-repeat;border:0;border-radius:0}
+/* 省電：舊手機不畫陰影，火車和按鈕也不一直動 */
+html[data-quality=low] :is(#math-room,#rail-play,#island-trip) :is(.rk,.difference-object,.track-endpoint,.rp-train,.rp-shunt-car,.rp-plate,.rp-signal){filter:none!important}
+html[data-quality=low] :is(#math-room,#rail-play) :is(.rp-train-body,.rp-train-hit,.room-next){animation:none!important}

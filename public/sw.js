@@ -1,8 +1,9 @@
 const ROOT = new URL('./', self.registration.scope);
 const CACHE_PREFIX = `island-transport-${encodeURIComponent(ROOT.pathname)}-`;
-const CACHE_NAME = `${CACHE_PREFIX}v3-2.54.0`;
+// 打包時 scripts/write-precache.mjs 會換成這一版內容的雜湊；每一版各用各的快取，舊的在 activate 刪掉。
+const CACHE_NAME = `${CACHE_PREFIX}v3-dev`;
 const MANIFEST = new URL('./precache.json', ROOT).href;
-const ASSET = /\.(?:html|js|css|json|txt|webmanifest|svg|png|jpe?g|webp|glb|woff2?|mp3|m4a|ogg|wav)$/i;
+const ASSET = /\.(?:html|js|css|json|txt|webmanifest|svg|png|jpe?g|webp|sbt|glb|woff2?|mp3|m4a|ogg|wav)$/i;
 const PAGE_PATHS = new Map([['','index.html'], ['index.html','index.html'], ['car/','car/index.html'], ['car/index.html','car/index.html'], ['train/','train/index.html'], ['train/index.html','train/index.html'], ['flight/','flight/index.html'], ['flight/index.html','flight/index.html']]);
 function localAsset(url) { return url.origin === ROOT.origin && url.pathname.startsWith(ROOT.pathname) && !url.pathname.includes('/downloads/') && ASSET.test(url.pathname); }
 self.addEventListener('install', event => event.waitUntil((async () => {
