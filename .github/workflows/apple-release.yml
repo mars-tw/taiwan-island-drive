@@ -29,7 +29,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: apple-release
+  group: apple-release-56-missing
   cancel-in-progress: false
 
 jobs:
@@ -145,8 +145,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [iphone, ipad]
-    runs-on: macos-26
+        family: [ipad]
+    runs-on: macos-15-intel
     timeout-minutes: 46
     env:
       FAMILY: ${{ matrix.family }}
