@@ -17,9 +17,6 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@color/sky</item>
-        <item name="windowSplashScreenBackground">@color/sky</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_transport_v2_foreground</item>
-        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:background">@drawable/splash</item>
     </style>
 </resources>

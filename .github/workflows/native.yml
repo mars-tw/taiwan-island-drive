@@ -1,140 +1,76 @@
 name: Build native Android and iOS packages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'android/**'
+      - 'ios/**'
+      - 'public/**'
+      - 'resources/**'
+      - 'capacitor.config.json'
+      - 'package*.json'
+      - 'scripts/build-native.mjs'
+      - '.github/workflows/native.yml'
 permissions:
   contents: read
 concurrency:
-  group: island-android-smoke-56
-  cancel-in-progress: false
+  group: native-packages-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
-    if: github.ref == 'refs/heads/r1-fun-polish'
-    timeout-minutes: 25
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            /android/
-            /IslandTransport-3.1.0-56-source.zip
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '24'
+        with: { node-version: '24', cache: npm }
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Verify source and build a disposable test-signed Release APK
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - run: npm test
+      - run: npm run native:build
+      - run: node scripts/verify-native-package.mjs
+      - run: npx cap sync android
+      - name: Compile test APK and unsigned bundle
         run: |
-          set -euo pipefail
-          mkdir shots
-          python3 - <<'PY'
-          import hashlib,pathlib,zipfile
-          src=pathlib.Path('IslandTransport-3.1.0-56-source.zip')
-          assert hashlib.sha256(src.read_bytes()).hexdigest()=='8cdbe940edf3c6097c9631281a02afd83b28064339061dabdcded3b188062947'
-          with zipfile.ZipFile(src) as z:
-              assert len(z.namelist())==861
-              z.extractall()
-          PY
-          timeout 300 npm ci --ignore-scripts --no-fund --no-audit
-          timeout 90 node node_modules/@capacitor/cli/bin/capacitor sync android
           chmod +x android/gradlew
-          export ISLAND_UPLOAD_STORE_FILE="$RUNNER_TEMP/only-this-run.jks"
-          export ISLAND_UPLOAD_KEY_ALIAS=smoke
-          export ISLAND_UPLOAD_STORE_PASSWORD="$(openssl rand -hex 20)"
-          export ISLAND_UPLOAD_KEY_PASSWORD="$ISLAND_UPLOAD_STORE_PASSWORD"
-          keytool -genkeypair -keystore "$ISLAND_UPLOAD_STORE_FILE" -alias smoke -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Temporary smoke test" -storepass:env ISLAND_UPLOAD_STORE_PASSWORD -keypass:env ISLAND_UPLOAD_KEY_PASSWORD -noprompt
-          timeout 660 android/gradlew -p android --no-daemon --max-workers=2 :app:assembleRelease
-          python3 - <<'PY'
-          import hashlib,os,pathlib,json,zipfile
-          apk=pathlib.Path('android/app/build/outputs/apk/release/app-release.apk')
-          with zipfile.ZipFile(apk) as z,zipfile.ZipFile('IslandTransport-3.1.0-56-source.zip') as source:
-              names=[n for n in source.namelist() if n.startswith('dist-native/')]
-              assert len(names)==819
-              for name in names:assert source.read(name)==z.read('assets/public/'+name[12:]),name
-              cfg=json.loads(z.read('assets/capacitor.config.json'))
-              assert cfg['appId']=='tw.mars.islandtransport' and cfg['android']['webContentsDebuggingEnabled']==False
-              assert len(json.loads(z.read('assets/capacitor.plugins.json')))==4
-          pathlib.Path('shots/identity.json').write_text(json.dumps(dict(version='3.1.0',build=56,matched=len(names),sha256=hashlib.sha256(apk.read_bytes()).hexdigest(),testSigning=True,run=os.environ['GITHUB_RUN_ID'],commit=os.environ['GITHUB_SHA'])))
-          PY
-      - name: Android 35 cold boot with software rendering
-        timeout-minutes: 10
+          android/gradlew -p android assembleDebug bundleRelease --no-daemon
+      - name: Collect Android packages and bundle inventory
         run: |
-          set -euo pipefail
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          test -c /dev/kvm
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          timeout 255 sdkmanager --install 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' >/dev/null
-          export ANDROID_USER_HOME="$HOME/.android"
-          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | timeout 30 avdmanager create avd -f -n island56 -k 'system-images;android-35;google_apis;x86_64' -d 'pixel_5' -p "$ANDROID_AVD_HOME/island56.avd"
-          test -f "$ANDROID_AVD_HOME/island56.avd/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/island56.avd" > "$ANDROID_AVD_HOME/island56.ini"
-          emulator -list-avds | grep -Fx island56
-          adb start-server
-          emulator -avd island56 -no-window -no-audio -gpu swiftshader -no-metrics -no-snapshot -no-boot-anim -camera-front none -camera-back none -cores 2 -memory 2048 -feature -Vulkan >"$RUNNER_TEMP/emu.log" 2>&1 &
-          emu=$!
-          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          for i in $(seq 1 100); do
-            kill -0 "$emu" || { tail -n 15 "$RUNNER_TEMP/emu.log"; exit 1; }
-            if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
-            sleep 2
-          done
-          [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
-          adb shell settings put system screen_off_timeout 600000
-          adb shell cmd connectivity airplane-mode enable
-          adb shell svc data disable
-          adb shell svc wifi disable
-          adb shell wm dismiss-keyguard
-          adb shell settings put secure immersive_mode_confirmations confirmed
-          adb shell settings put system accelerometer_rotation 0
-          adb shell settings put system user_rotation 0
-          adb shell wm size 720x1280
-          adb shell wm density 320
-          app=tw.mars.islandtransport
-          timeout 60 adb install --no-streaming android/app/build/outputs/apk/release/app-release.apk
-          adb shell dumpsys package "$app" | grep -E 'versionName=3.1.0|versionCode=56' > shots/version.txt
-          [[ $(wc -l < shots/version.txt) -ge 2 ]]
-          adb shell settings get global airplane_mode_on | grep -q 1
-          start() {
-            adb shell am start -W -n "$app/.MainActivity"
-            sleep 17
-            adb shell pidof "$app" >>shots/pids.txt
-          }
-          snap() {
-            timeout 25 adb shell screencap -p /sdcard/island.png
-            timeout 30 adb pull /sdcard/island.png "shots/$1.png"
-            test -s "shots/$1.png"
-            adb shell pidof "$app"
-          }
-          start
-          snap first
-          adb shell am force-stop "$app"
-          sleep 2
-          start
-          snap reopen
-          python3 - <<'PY'
-          import struct,subprocess,time,pathlib
-          w,h=struct.unpack('>II',pathlib.Path('shots/first.png').read_bytes()[16:24])
-          l=w>=h
-          u=min(w/1280,h/720) if l else min(w/720,h/1280)
-          def tap(x,y):
-              subprocess.run(['adb','shell','input','tap',str(round(x)),str(round(y))],check=True,timeout=15)
-              time.sleep(5)
-          tap(w/2-100*u if l else w/2,75*u)
-          pathlib.Path('shots/team.png').write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20))
-          tap(w*(.625 if l else .25), h*(.625 if l else .735))
-          PY
-          snap fire
-          (cd shots && sha256sum *.png > hashes.txt)
-      - name: Retain only app screenshots and identity
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: android-launch-56
-          path: shots
-          retention-days: 1
-          if-no-files-found: warn\n
+          mkdir -p native-artifacts/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk native-artifacts/android/island-transport-test.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab native-artifacts/android/island-transport-unsigned.aab
+          cp output/native/bundle-manifest.json native-artifacts/android/bundle-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: android-native-packages, path: native-artifacts/android, retention-days: 14 }
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: '24', cache: npm }
+      - run: npm ci
+      - run: npm run native:build
+      - run: node scripts/verify-native-package.mjs
+      - run: npx cap sync ios
+      - name: Verify SDK and compile iOS simulator application
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath output/ios-derived CODE_SIGNING_ALLOWED=NO build
+      - name: Archive unsigned iOS device application
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath output/IslandTransport-unsigned.xcarchive CODE_SIGNING_ALLOWED=NO archive
+      - name: Verify bundled privacy manifest and collect packages
+        run: |
+          test -f output/ios-derived/Build/Products/Debug-iphonesimulator/App.app/PrivacyInfo.xcprivacy
+          plutil -lint output/ios-derived/Build/Products/Debug-iphonesimulator/App.app/PrivacyInfo.xcprivacy
+          mkdir -p native-artifacts/ios
+          ditto -c -k --sequesterRsrc --keepParent output/ios-derived/Build/Products/Debug-iphonesimulator/App.app native-artifacts/ios/IslandTransport-simulator.app.zip
+          ditto -c -k --sequesterRsrc --keepParent output/IslandTransport-unsigned.xcarchive native-artifacts/ios/IslandTransport-unsigned.xcarchive.zip
+          cp output/native/bundle-manifest.json native-artifacts/ios/bundle-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: ios-native-packages, path: native-artifacts/ios, retention-days: 14 }
