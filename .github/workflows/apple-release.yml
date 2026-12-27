@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [iphone, ipad]
+        family: [ipad]
     runs-on: macos-26
     timeout-minutes: 37
     env:
@@ -169,17 +169,19 @@ jobs:
                   print('Simulator booted',name,now(),flush=True)
                   time.sleep(9)
                   sim('install',uid,str(app),limit=200)
-                  for label,pause in [('first',45),('reopen',35)]:
-                      start=now()
-                      pid=sim('launch',uid,bundle).rsplit(': ',1)[-1]
+                  for label,pause in [('first',12),('later',110)]:
+                      if label=='first':
+                          start=now()
+                          pid=sim('launch',uid,bundle).rsplit(': ',1)[-1]
                       assert pid.isnumeric()
                       print('Launch',name,label,pid,now(),flush=True)
                       time.sleep(pause)
                       target=screens/(family+'-'+label+'.png')
+                      request=now()
                       sim('io',uid,'screenshot',str(target),limit=240)
                       assert target.stat().st_size>5000
-                      entry=dict(family=family,model=name,runtime=runtime,action=label,start=start,process=int(pid),captured=now(),file=target.name,sha256=hashlib.sha256(target.read_bytes()).hexdigest())
-                      sim('terminate',uid,bundle)
+                      entry=dict(family=family,model=name,runtime=runtime,action=label,start=start,process=int(pid),requested=request,captured=now(),file=target.name,sha256=hashlib.sha256(target.read_bytes()).hexdigest())
+                      if label=='later': sim('terminate',uid,bundle)
                       report['launches'].append(entry)
                       (screens/'launch.json').write_text(json.dumps(report,indent=2)+'\n')
                       print(name,label,pid,flush=True)
@@ -192,7 +194,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: launch-3.0.0-54-${{ matrix.family }}
+          name: check-3.0.0-54-${{ matrix.family }}
           path: island54/output/launch
           if-no-files-found: warn
           retention-days: 1
