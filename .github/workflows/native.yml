@@ -75,7 +75,7 @@ jobs:
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/island56.avd" > "$ANDROID_AVD_HOME/island56.ini"
           emulator -list-avds | grep -Fx island56
           adb start-server
-          emulator -avd island56 -no-window -no-audio -gpu swiftshader -no-metrics -no-snapshot -no-boot-anim -camera-front none -camera-back none -cores 2 -memory 3072 -feature -Vulkan >"$RUNNER_TEMP/emu.log" 2>&1 &
+          emulator -avd island56 -no-window -no-audio -gpu swiftshader -no-metrics -no-snapshot -no-boot-anim -camera-front none -camera-back none -cores 2 -memory 2048 -feature -Vulkan >"$RUNNER_TEMP/emu.log" 2>&1 &
           emu=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 100); do
@@ -91,9 +91,9 @@ jobs:
           adb shell wm dismiss-keyguard
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell settings put system accelerometer_rotation 0
-          adb shell settings put system user_rotation 1
-          adb shell wm size 1080x1920
-          adb shell wm density 360
+          adb shell settings put system user_rotation 0
+          adb shell wm size 720x1280
+          adb shell wm density 320
           app=tw.mars.islandtransport
           timeout 60 adb install --no-streaming android/app/build/outputs/apk/release/app-release.apk
           adb shell dumpsys package "$app" | grep -E 'versionName=3.1.0|versionCode=56' > shots/version.txt
@@ -101,28 +101,21 @@ jobs:
           adb shell settings get global airplane_mode_on | grep -q 1
           start() {
             adb shell am start -W -n "$app/.MainActivity"
-            sleep 13
-            adb shell uiautomator dump /sdcard/sys.xml >/dev/null 2>&1 || true
-            adb exec-out cat /sdcard/sys.xml > "$RUNNER_TEMP/sys.xml" || true
-            python3 - <<'PY'
-          import xml.etree.ElementTree as ET,os,re,pathlib,subprocess,time
-          xml=pathlib.Path(os.environ['RUNNER_TEMP'])/'sys.xml'
-          if xml.stat().st_size:
-              for node in ET.parse(xml).iter('node'):
-                  if node.get('package')=='com.android.systemui' and node.get('text','').casefold()=='got it':
-                      x,y,w,h=map(int,re.findall(r'[0-9]+',node.get('bounds')))
-                      subprocess.run(['adb','shell','input','tap',str((x+w)//2),str((y+h)//2)],check=True,timeout=12)
-                      time.sleep(1)
-                      break
-          PY
+            sleep 17
             adb shell pidof "$app" >>shots/pids.txt
           }
           snap() {
-            adb exec-out screencap -p > "shots/$1.png"
+            timeout 25 adb shell screencap -p /sdcard/island.png
+            timeout 30 adb pull /sdcard/island.png "shots/$1.png"
+            test -s "shots/$1.png"
             adb shell pidof "$app"
           }
           start
           snap first
+          adb shell am force-stop "$app"
+          sleep 2
+          start
+          snap reopen
           python3 - <<'PY'
           import struct,subprocess,time,pathlib
           w,h=struct.unpack('>II',pathlib.Path('shots/first.png').read_bytes()[16:24])
@@ -130,16 +123,12 @@ jobs:
           u=min(w/1280,h/720) if l else min(w/720,h/1280)
           def tap(x,y):
               subprocess.run(['adb','shell','input','tap',str(round(x)),str(round(y))],check=True,timeout=15)
-              time.sleep(6)
+              time.sleep(5)
           tap(w/2-100*u if l else w/2,75*u)
           pathlib.Path('shots/team.png').write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20))
           tap(w*(.625 if l else .25), h*(.625 if l else .735))
           PY
           snap fire
-          adb shell am force-stop "$app"
-          sleep 2
-          start
-          snap reopen
           (cd shots && sha256sum *.png > hashes.txt)
       - name: Retain only app screenshots and identity
         if: always()
@@ -148,4 +137,4 @@ jobs:
           name: android-launch-56
           path: shots
           retention-days: 1
-          if-no-files-found: warn
+          if-no-files-found: warn\n
