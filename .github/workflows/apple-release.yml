@@ -101,6 +101,28 @@ jobs:
           npm ci --ignore-scripts --no-fund --no-audit
           node scripts/verify-native-package.mjs
           cp -R dist-native ios/App/App/public
+      - name: Match native Home indicator policy through Capacitor SystemBars
+        working-directory: island54
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          swift=Path('ios/App/App/SafeAreaBridgeViewController.swift')
+          settings=Path('ios/App/App/capacitor.config.json')
+          old=swift.read_bytes()
+          text=old.decode('utf8')
+          prop='    override var prefersHomeIndicatorAutoHidden: Bool { false }'
+          assert text.count(prop)==1 and 'override var prefersStatusBarHidden: Bool { true }' in text
+          assert 'override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }' in text
+          cfg=json.loads(settings.read_bytes())
+          assert cfg['plugins']['SystemBars']=={'insetsHandling':'disable','hidden':True}
+          # Use Capacitor's public setting for the Home indicator. The status bar remains hidden by the host override.
+          swift.write_bytes(old.replace(prop.encode(),b''))
+          cfg['plugins']['SystemBars']['hidden']=False
+          settings.write_text(json.dumps(cfg,indent=2,ensure_ascii=False)+'\n')
+          for path in (swift,settings):
+              print(path.name,'packaging',hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
       - name: Release simulator build and fresh install on iPhone and iPad
         timeout-minutes: 20
         working-directory: island54
