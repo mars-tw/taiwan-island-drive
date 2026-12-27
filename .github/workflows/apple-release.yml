@@ -170,30 +170,41 @@ jobs:
                   time.sleep(9)
                   sim('install',uid,str(app),limit=200)
                   import signal
-                  start=now()
-                  pid=sim('launch',uid,bundle,limit=260).rsplit(': ',1)[-1]
-                  assert pid.isnumeric()
-                  clock=time.monotonic()
-                  print('Capturing first ride',name,now(),flush=True)
-                  report.update(model=name,runtime=runtime,start=start,process=int(pid),outputs=[])
-                  time.sleep(8)
-                  movie=screens/'island-cab.mp4'
-                  record=subprocess.Popen(['xcrun','simctl','io',uid,'recordVideo','--codec=h264',str(movie)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                  time.sleep(max(0,54-(time.monotonic()-clock)))
-                  still=screens/'island-cab.png'
-                  photo=subprocess.Popen(['xcrun','simctl','io',uid,'screenshot',str(still)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                  try:
-                      record.wait(timeout=max(1,187-(time.monotonic()-clock)))
-                  except subprocess.TimeoutExpired:
-                      record.send_signal(signal.SIGINT)
-                      try: record.wait(timeout=210)
+                  ctl=invoke('xcrun','--find','simctl')
+                  movie=screens/'coast.mp4'
+                  still=screens/'coast.png'
+                  trace=Path(os.environ['RUNNER_TEMP'])/'capture-status.log'
+                  def recording():
+                      return (movie.is_file() and movie.stat().st_size>10) or 'recording started' in trace.read_text(errors='replace').lower()
+                  with trace.open('w') as output:
+                      record=subprocess.Popen([ctl,'io',uid,'recordVideo','--codec=h264',str(movie)],stdout=output,stderr=output,start_new_session=True)
+                      for _ in range(75):
+                          if recording() or record.poll() is not None:break
+                          time.sleep(2)
+                      live=record.poll() is None and recording()
+                      print('Video detected',live,'exit',record.poll(),now(),flush=True)
+                      start=now()
+                      pid=sim('launch',uid,bundle,limit=260).rsplit(': ',1)[-1]
+                      assert pid.isnumeric()
+                      clock=time.monotonic()
+                      print('Capturing first ride',name,now(),flush=True)
+                      report.update(model=name,runtime=runtime,start=start,process=int(pid),outputs=[],recordingBeforeLaunch=live)
+                      time.sleep(44)
+                      photo=subprocess.Popen([ctl,'io',uid,'screenshot',str(still)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                      try:
+                          record.wait(timeout=max(1,202-(time.monotonic()-clock)))
                       except subprocess.TimeoutExpired:
-                          record.kill()
-                          record.wait(timeout=15)
-                  try: photo.wait(timeout=320)
-                  except subprocess.TimeoutExpired:
-                      photo.kill()
-                      photo.wait(timeout=15)
+                          os.killpg(record.pid,signal.SIGINT)
+                          try: record.wait(timeout=180)
+                          except subprocess.TimeoutExpired:
+                              record.kill()
+                              record.wait(timeout=15)
+                      try: photo.wait(timeout=270)
+                      except subprocess.TimeoutExpired:
+                          photo.kill()
+                          photo.wait(timeout=15)
+                  log=trace.read_text(errors='replace').lower()
+                  print('Recording diagnostic',[tag for tag in ('error','failed','recording started','no such','recording completed','recorded','unsupported','invalid','usage','cannot','no device','timeout','stopping','encoding') if tag in log],flush=True)
                   report.update(movieExit=record.returncode,photoExit=photo.returncode,captured=now())
                   for f in [movie,still]:
                       if f.exists() and f.stat().st_size>4096:
@@ -204,7 +215,7 @@ jobs:
                           report['outputs'].append(dict(file=f.name,bytes=f.stat().st_size,sha256=digest))
                           print(f.name,f.stat().st_size,digest,flush=True)
                       elif f.exists(): f.unlink()
-                  (screens/'cabin.json').write_text(json.dumps(report,indent=2)+chr(10))
+                  (screens/'coast.json').write_text(json.dumps(report,indent=2)+chr(10))
                   assert report['outputs']
                   sim('terminate',uid,bundle,limit=210)
               finally:
