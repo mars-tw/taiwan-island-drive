@@ -67,9 +67,15 @@ jobs:
           test -c /dev/kvm
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           timeout 255 sdkmanager --install 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' >/dev/null
-          echo no | timeout 30 avdmanager create avd -f -n island56 -k 'system-images;android-35;google_apis;x86_64' -d 'pixel_5'
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | timeout 30 avdmanager create avd -f -n island56 -k 'system-images;android-35;google_apis;x86_64' -d 'pixel_5' -p "$ANDROID_AVD_HOME/island56.avd"
+          test -f "$ANDROID_AVD_HOME/island56.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/island56.avd" > "$ANDROID_AVD_HOME/island56.ini"
+          emulator -list-avds | grep -Fx island56
           adb start-server
-          emulator -avd island56 -no-window -no-audio -gpu swiftshader_indirect -no-metrics -no-snapshot -no-boot-anim -camera-front none -camera-back none -cores 2 -memory 3072 -feature -Vulkan >"$RUNNER_TEMP/emu.log" 2>&1 &
+          emulator -avd island56 -no-window -no-audio -gpu swiftshader -no-metrics -no-snapshot -no-boot-anim -camera-front none -camera-back none -cores 2 -memory 3072 -feature -Vulkan >"$RUNNER_TEMP/emu.log" 2>&1 &
           emu=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
           for i in $(seq 1 100); do
