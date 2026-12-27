@@ -123,8 +123,114 @@ jobs:
           for path in (swift,settings):
               print(path.name,'packaging',hashlib.sha256(path.read_bytes()).hexdigest())
           PY
+      - name: Sign, export and locally verify App Store IPA
+        id: sign
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_APP_STORE_PROFILE_BASE64: ${{ secrets.APPLE_APP_STORE_PROFILE_BASE64 }}
+        run: cd island54 && bash scripts/apple-sign-export.sh build
+      - name: Keep signed export and checks
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: apple-release-3.0.0-54
+          path: |
+            island54/output/apple-release/IslandTransport.ipa
+            island54/output/apple-release/verification.json
+          if-no-files-found: error
+          retention-days: 1
+  simulator:
+    if: github.ref == 'refs/heads/r1-fun-polish' && inputs.mode == 'build-only' && inputs.marketing_version == '3.0.0' && inputs.build_number == '54' && (inputs.runner_image == 'macos-26' || inputs.runner_image == 'macos-15' || inputs.runner_image == 'macos-15-intel')
+    runs-on: macos-26
+    timeout-minutes: 22
+    env:
+      APPLE_MARKETING_VERSION: ${{ inputs.marketing_version }}
+      APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: IslandTransport-3.0.0-54-source.zip
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: '24' }
+      - name: Verify frozen source, check current entry modules and all bundled resources
+        run: |
+          python3 - <<'PY'
+          import hashlib,pathlib,zipfile,os,sys
+          src=pathlib.Path('IslandTransport-3.0.0-54-source.zip')
+          if hashlib.sha256(src.read_bytes()).hexdigest()!='85193630aad9e1d7ec74d7dd592712415d282afdd147dd96fed5ae1b8f9c51eb':
+              raise SystemExit('Wrong source archive')
+          root=pathlib.Path('island54')
+          root.mkdir()
+          with zipfile.ZipFile(src) as z:
+              assert len(z.namelist())==844
+              z.extractall(root)
+          p=root/'scripts/apple-sign-export.sh'
+          s=p.read_text()
+          old="'car/index.html','train/index.html','flight/index.html'"
+          files=[k.relative_to(root/'dist-native').as_posix() for k in sorted((root/'dist-native/assets').glob('*.js')) if k.name.split('-',1)[0] in ('car','train','flight','home')]
+          assert all(any(f.startswith('assets/'+t+'-') for f in files) for t in ('car','train','flight','home'))
+          assert s.count(old)==1
+          s=s.replace(old,','.join(map(repr,files)))
+          marker="config=json.loads((app/'capacitor.config.json').read_text())"
+          assert s.count(marker)==1
+          s=s.replace(marker,"""import zipfile
+          with zipfile.ZipFile('../IslandTransport-3.0.0-54-source.zip') as z:
+              names=[n for n in z.namelist() if n.startswith('dist-native/')]
+              if len(names)!=802: raise SystemExit('Source file count')
+              for n in names:
+                  if (app/'public'/n[12:]).read_bytes()!=z.read(n): raise SystemExit('Bundled content mismatch '+n)
+          """+marker)
+          line=next(l for l in s.splitlines() if l.startswith('xcodebuild -project ') and 'archive.log' in l)
+          diagnostic='''|| {
+              python3 - "$TASK_TMP/archive.log" <<'CHECK'
+          import pathlib,re,sys
+          log=pathlib.Path(sys.argv[1]).read_text(errors='replace')
+          for desc in ['Package.resolved','CompileSwift','SwiftCompile','SwiftEmitModule','SwiftDriver','CompileAssetCatalog','CompileStoryboard','CodeSign','No such file or directory','Failed to clone','error: failed to download','could not resolve package dependencies','No profiles for','requires a provisioning profile','No signing certificate','multiple commands produce','build input file cannot be found','framework not found','no such module','failed to emit','cannot find','does not conform','could not build','permission denied','invalid asset','linker command failed','unable to load','unexpectedly found nil','no space left','network connection was lost','timed out','resource fork','Command PhaseScriptExecution','error: unable','requires a development team','does not support','requires a higher minimum deployment target','does not contain','asset validation failed','unable to read','missing package product']:
+              if desc.lower() in log.lower(): print('Archive category: '+desc)
+          for m in re.finditer(r'([A-Za-z0-9_]+[.]swift:[0-9]+:[0-9]+): error:',log):
+              print('Archive Swift file: '+m[1])
+          CHECK
+              fail 'signed archive command failed'
+          }'''
+          assert line.endswith("|| fail 'signed archive command failed'")
+          s=s.replace(line,line.rsplit('||',1)[0]+diagnostic)
+          p.write_text(s)
+          PY
+          cd island54
+          bash scripts/apple-sign-export.sh select-xcode
+      - name: Prepare identical offline bundle using the supplied Capacitor configuration
+        working-directory: island54
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          node scripts/verify-native-package.mjs
+          cp -R dist-native ios/App/App/public
+      - name: Match native Home indicator policy through Capacitor SystemBars
+        working-directory: island54
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json
+          swift=Path('ios/App/App/SafeAreaBridgeViewController.swift')
+          settings=Path('ios/App/App/capacitor.config.json')
+          old=swift.read_bytes()
+          text=old.decode('utf8')
+          prop='    override var prefersHomeIndicatorAutoHidden: Bool { false }'
+          assert text.count(prop)==1 and 'override var prefersStatusBarHidden: Bool { true }' in text
+          assert 'override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }' in text
+          cfg=json.loads(settings.read_bytes())
+          assert cfg['plugins']['SystemBars']=={'insetsHandling':'disable','hidden':True}
+          # Use Capacitor's public setting for the Home indicator. The status bar remains hidden by the host override.
+          swift.write_bytes(old.replace(prop.encode(),b''))
+          cfg['plugins']['SystemBars']['hidden']=False
+          settings.write_text(json.dumps(cfg,indent=2,ensure_ascii=False)+'\n')
+          for path in (swift,settings):
+              print(path.name,'packaging',hashlib.sha256(path.read_bytes()).hexdigest())
+          PY
       - name: Release simulator build and fresh install on iPhone and iPad
-        timeout-minutes: 20
+        timeout-minutes: 14
         working-directory: island54
         run: |
           xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/I5Sim" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" build
@@ -159,15 +265,20 @@ jobs:
               name=device['name']
               print('Run',runtime,name,flush=True)
               try:
-                  sim('bootstatus',uid,'-b',limit=280)
+                  sim('boot',uid)
+                  sim('bootstatus',uid,'-b',limit=240)
+                  print('Simulator booted',name,now(),flush=True)
+                  time.sleep(9)
                   sim('install',uid,str(app),limit=110)
-                  for label,pause in [('first',23),('reopen',17)]:
+                  for label,pause in [('first',32),('reopen',26)]:
                       start=now()
                       pid=sim('launch',uid,bundle).rsplit(': ',1)[-1]
                       assert pid.isnumeric()
+                      print('Launch',name,label,pid,now(),flush=True)
                       time.sleep(pause)
                       target=screens/(family+'-'+label+'.png')
-                      sim('io',uid,'screenshot','--type=png',str(target))
+                      sim('io',uid,'screenshot',str(target),limit=80)
+                      assert target.stat().st_size>5000
                       entry=dict(family=family,model=name,runtime=runtime,action=label,start=start,process=int(pid),captured=now(),file=target.name,sha256=hashlib.sha256(target.read_bytes()).hexdigest())
                       sim('terminate',uid,bundle)
                       report['launches'].append(entry)
@@ -184,21 +295,4 @@ jobs:
           name: launch-3.0.0-54
           path: island54/output/launch
           if-no-files-found: warn
-          retention-days: 1
-      - name: Sign, export and locally verify App Store IPA
-        id: sign
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
-          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
-          APPLE_APP_STORE_PROFILE_BASE64: ${{ secrets.APPLE_APP_STORE_PROFILE_BASE64 }}
-        run: cd island54 && bash scripts/apple-sign-export.sh build
-      - name: Keep signed export and checks
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: apple-release-3.0.0-54
-          path: |
-            island54/output/apple-release/IslandTransport.ipa
-            island54/output/apple-release/verification.json
-          if-no-files-found: error
           retention-days: 1
