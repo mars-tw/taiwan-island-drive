@@ -89,6 +89,7 @@ jobs:
           adb shell svc data disable
           adb shell svc wifi disable
           adb shell wm dismiss-keyguard
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put system user_rotation 1
           adb shell wm size 1080x1920
@@ -100,7 +101,20 @@ jobs:
           adb shell settings get global airplane_mode_on | grep -q 1
           start() {
             adb shell am start -W -n "$app/.MainActivity"
-            sleep 9
+            sleep 13
+            adb shell uiautomator dump /sdcard/sys.xml >/dev/null 2>&1 || true
+            adb exec-out cat /sdcard/sys.xml > "$RUNNER_TEMP/sys.xml" || true
+            python3 - <<'PY'
+          import xml.etree.ElementTree as ET,os,re,pathlib,subprocess,time
+          xml=pathlib.Path(os.environ['RUNNER_TEMP'])/'sys.xml'
+          if xml.stat().st_size:
+              for node in ET.parse(xml).iter('node'):
+                  if node.get('package')=='com.android.systemui' and node.get('text','').casefold()=='got it':
+                      x,y,w,h=map(int,re.findall(r'[0-9]+',node.get('bounds')))
+                      subprocess.run(['adb','shell','input','tap',str((x+w)//2),str((y+h)//2)],check=True,timeout=12)
+                      time.sleep(1)
+                      break
+          PY
             adb shell pidof "$app" >>shots/pids.txt
           }
           snap() {
@@ -116,7 +130,7 @@ jobs:
           u=min(w/1280,h/720) if l else min(w/720,h/1280)
           def tap(x,y):
               subprocess.run(['adb','shell','input','tap',str(round(x)),str(round(y))],check=True,timeout=15)
-              time.sleep(4)
+              time.sleep(6)
           tap(w/2-100*u if l else w/2,75*u)
           pathlib.Path('shots/team.png').write_bytes(subprocess.check_output(['adb','exec-out','screencap','-p'],timeout=20))
           tap(w*(.625 if l else .25), h*(.625 if l else .735))
