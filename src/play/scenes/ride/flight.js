@@ -33,7 +33,7 @@ export async function create(ctx) {
     left: { land: ['L', 'B', 200, -190], port: ['L', 'B', 125, -200], w: { land: 222, port: 206 } },
     right: { land: ['R', 'B', -200, -190], port: ['R', 'B', -125, -200], w: { land: 222, port: 206 } }, onTouch: () => { touched = true; } });
   const thrust = createLever({ layer: desk, input, base: 'ride-flight/controls#thrust-base', ball: 'ride-flight/controls#thrust-knob', name: 'thrust', label: '推力桿', land: ['R', 'C', -110, -72], port: ['R', 'B', -105, -520], w: { land: 112, port: 130 }, ballWidth: 128, travel: { land: 112, port: 130 }, stops: [0, 1], start: 1, z: 24, onRest(i) { if (i === 0) takeOff(); } });
-  const alu = peekingCoach({ stage, coach, voice }, { layer: behind, land: ['C', 'B', -250, -262], port: ['C', 'B', -60, -440], w: { land: 270, port: 230 }, sink: 290 });
+  const alu = peekingCoach({ stage, coach, voice }, { layer: behind, land: ['C', 'B', -168, -262], port: ['C', 'B', -60, -440], w: { land: 270, port: 230 }, sink: 290 });
   const jar = hud.stars(0, { small: true }), clouds = createClouds({ stage, curtain });
   // 羅盤蓋在操縱桿正中間，指針一直指著下一顆星星
   const compass = desk.actor('ride-flight/controls#compass', { land: ['C', 'B', 0, -112], port: ['C', 'B', 0, -134], w: { land: 190, port: 170 }, z: 21, name: 'compass' }), needle = desk.actor('ride-flight/controls#compass-needle', { land: ['C', 'B', 0, -102], port: ['C', 'B', 0, -125], w: { land: 56, port: 50 }, z: 22, live: true, name: 'compass-needle' }); void compass;

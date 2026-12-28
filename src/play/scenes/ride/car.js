@@ -31,7 +31,7 @@ export async function create(ctx) {
   const wheel = createWheel({ layer: desk, input, small, land: ['L', 'B', real ? 181 : 225, -195], port: ['L', 'B', 190, real ? -174 : -200], w: real ? { land: 324, port: 319 } : { land: 410, port: 375 }, onTouch: () => { idle = 0; } });
   const brake = createPedal({ layer: desk, input, id: 'brake', land: ['R', 'B', real ? -256 : -370, -135], port: ['R', 'B', -266, -150], w: { land: real ? 149 : 190, port: 158 }, small, label: '煞車', onDown: () => { idle = 0; gas.release(); if (!real && game().running && left() < 95) { parking = true; plan(true); } } });
   const gas = createPedal({ layer: desk, input, id: 'gas', land: ['R', 'B', real ? -88 : -150, -165], port: ['R', 'B', -92, -175], w: { land: real ? 169 : 235, port: 190 }, small, latch: true, label: '油門', onDown: () => { idle = 0; plan(true); } });
-  const alu = real ? null : peekingCoach({ stage, coach, voice }, { layer: behind, land: ['L', 'B', 540, -262], port: ['L', 'B', 140, -400], w: { land: 270, port: 230 }, sink: 290 });
+  const alu = real ? null : peekingCoach({ stage, coach, voice }, { layer: behind, land: ['L', 'B', 594, -262], port: ['L', 'B', 140, -400], w: { land: 270, port: 230 }, sink: 290 });
   const jar = hud.stars(0, { small: true });
   const pro = real ? createCarPanel(ctx, consolePanel(ctx, 'car'), ride, wheel) : null;
   const keys = driveKeys({ enabled: () => input.enabled && !stage.frozen && !stage.dead && !over, camera: pro?.mirror });

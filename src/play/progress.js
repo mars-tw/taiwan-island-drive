@@ -89,6 +89,20 @@ export function earned(world = worldFor()) {
 const saveAlbum = value => { try { progressStorage.setItem('island-transport:rail-album:v1', JSON.stringify(value)); } catch { /* 存不進去，這次玩還是記得 */ } };
 
 export const progress = {
+  studio: () => readStudent().sections.studio,
+  saveStudio: value => updateStudentSection('studio',value),
+  decal: team => plain(readStudent().sections.crewStickers)[team],
+  applyDecal(team, sticker) {
+    const old = plain(readStudent().sections.crewStickers);
+    return updateStudentSection('crewStickers', { ...old, [team]: sticker });
+  },
+  routes: () => plain(readStudent().sections.routes),
+  stopDone(team, stop, count, misses) {
+    const old = progress.routes();
+    const saved = updateStudentSection('routes', { ...old, [team]:{count} });
+    progress.log(`crew:${team}:${stop}`, misses);
+    return saved;
+  },
   init() { try { syncLegacy(); } catch (error) { console.warn('舊紀錄接不回來', error); } subscribeStudent(() => bus.emit('progress')); },
   level: () => roomLevel(), setLevel(level) { setAgeBand(level); bus.emit('progress'); }, pilot: () => pilotOf(readSettings(), roomLevel()), setPilot: pilot => updateSettings({ pilot }),
   stars() { const r = readRewards(); return { car: r.car, train: r.train, flight: r.flight, total: totalStars(r) }; },

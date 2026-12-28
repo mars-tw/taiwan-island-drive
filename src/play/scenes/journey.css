@@ -3,7 +3,8 @@
 #app #academy-lobby .island-hike button,#app #academy-lobby .safe-dock button{background:none;box-shadow:none;border:0;padding:0;filter:drop-shadow(0 5px 4px #46280b55)}
 .hike-choices{display:flex;align-items:flex-end;justify-content:center;gap:2vw;width:100%}
 .hike-choices button{position:relative;display:flex;align-items:center;justify-content:center}
-.island-hike[data-stop="0"] .hike-choices{margin-top:34vh}
+.island-hike[data-stop="0"] .hike-choices{margin-top:34vh;padding-right:var(--alu-side)}
+.island-hike[data-stop="0"] .hike-choices button{min-width:44px;min-height:44px}
 .island-hike[data-stop="0"] button img:first-child{height:min(32vh,32vw);width:auto}
 .island-hike[data-stop="0"] button img+img{position:absolute;width:77%;top:52%;right:0;filter:drop-shadow(0 4px 2px #6f420766)}
 .island-hike[data-stop="1"] img{width:4.2vw;max-width:52px;height:13vmin}

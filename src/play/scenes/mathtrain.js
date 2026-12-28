@@ -80,9 +80,9 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, progre
       if (!car.kidsBuilt) return;
       const put = (a, x, y, width, height) => { a.opts.x = x; a.opts.y = y; if (width) a.resize(width, height); a.set({ x, y }); a.loose = false; };
       // 下半節：地板對到最下面那排玩具的腳，輪子露一點點。上半節：窗戶在最上面，牆往下接到下半節的欄杆後面。
-      const S = SPOTS[land ? 'land' : 'port'], wide = Math.max(land ? 1340 : 1250, w + 60), tall = wide * 2 / 3, foot = land ? top + 618 : h / 2 - safe.b - 150, low = foot - tall * FLOOR;
+      const S = SPOTS[land ? 'land' : 'port'], wide = Math.max(land ? 1340 : 1250, w + 60), tall = wide * 2 / 3, foot = land ? top + 618 : h / 2 - safe.b - 150, low = foot - tall * FLOOR, lowH = Math.max(tall, (h / 2 + 1 - foot) / (1 - FLOOR));
       const over = Math.max(wide, (low + tall * .42 + h / 2 + (land ? 150 : 0)) * 1.5), high = over * 2 / 3;
-      put(car.lower, 0, low + tall / 2, wide); put(car.upper, 0, -h / 2 - (land ? 150 : 0) + high / 2, over);
+      put(car.lower, 0, foot + lowH * (.5 - FLOOR), wide, lowH); put(car.upper, 0, -h / 2 - (land ? 150 : 0) + high / 2, over);
       const spots = S[car.toys.length], size = land ? 215 : 240;
       car.toys.forEach((a, k) => put(a, spots[k][0], top + spots[k][1], size));
       car.shelves.forEach((a, k) => { const row = S.shelves[k]; a.set({ alpha: row ? 1 : 0 }); if (row) put(a, row[0], top + row[1] + size * .44 + row[2] * SHELF / 2 - 14, row[2]); });
@@ -91,7 +91,7 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, progre
   }
   arrange(); stage.look(at * span(), 0);
   stage.onLayout(() => { arrange(); stage.look(at * span(), 0); });
-  const alu = coach.stand({ land: ['R', 'T', -140, 458], port: ['R', 'B', -150, -318], w: 300 });
+  const alu = coach.stand({ land: ['R', 'B', -129, -168], port: ['R', 'B', -150, -318], w: { land: 250, port: 272 } });
 
   /** 拖到哪一節：放開時往手指的方向換一節，車廂接頭喀噠一下。 */
   async function ride(to) {
@@ -111,7 +111,11 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, progre
     input.tap(a, () => { if (!leaving) void ride(at + d); }, { sound: null, priority: .4 });
     return a;
   });
+  const page = newcomer ? null : tabs.actor('common/hud#sign', {
+    land: ['C','T',0,70], port: ['C','B',0,-70], w:186, h:83, name:'wagon-page',
+  });
   function edges() {
+    page?.text(`${at+1} / ${cars.length}`, {size:36,color:'#542708'});
     if (newcomer) return;
     // 左上角是回家的房子，上一節靠左側中段。
     arrows[0].set({ alpha: at > 0 ? 1 : 0 });

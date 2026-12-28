@@ -1,0 +1,63 @@
+/* 小火車先停在拼圖外，最後一格的右邊才是終點。三格題的車、月台跟著格子大小排。 */
+#app #academy-lobby#academy-lobby[data-game=tracks] #math-room .room-body {
+  padding:calc(var(--st) + 16dvh) calc(var(--sr) + var(--alu-side)) calc(var(--sb) + 2dvh) calc(var(--sl) + 2vw)!important;
+}
+#app #academy-lobby#academy-lobby[data-game=tracks] #math-room .question-head {
+  position:absolute;top:calc(var(--st) + 3dvh);left:calc(var(--sl) + 15vw);
+  max-width:24vw;z-index:1;border-width:10px!important;border-image-width:10px!important;
+}
+#app #academy-lobby#academy-lobby[data-game=tracks] #math-room #room-question-title {
+  font-size:clamp(14px,min(2vw,3.5vmin),30px)!important;line-height:1.15;
+}
+#app #academy-lobby#academy-lobby[data-game=tracks] #math-room .game-stage {
+  max-width:none;
+}
+#app #academy-lobby#academy-lobby[data-game=tracks] #math-room .tracks-stage {
+  --size:min(55vw,calc(80dvh - var(--st) - var(--sb)));
+  --half-tile:calc(var(--size) / var(--columns) / 2);
+  position:relative;max-width:min(78vw,153dvh);width:100%;
+}
+#app #academy-lobby[data-game=tracks] #math-room .rail-puzzle {
+  width:var(--size);margin:auto;overflow:visible;border:0;
+  filter:drop-shadow(0 6px 5px #51290573);
+}
+#app #academy-lobby[data-game=tracks] #math-room .rail-tile {
+  opacity:1;min-height:0;min-width:0;
+}
+#app #academy-lobby[data-game=tracks] #math-room .rail-tile:disabled:not(.scenery-tile){box-shadow:none}
+#app #academy-lobby[data-game=tracks] #math-room .rail-tile:active:not(:disabled){transform:none}
+#math-room .rail-entry,#math-room .rail-destination {
+  position:absolute;width:calc((100% - var(--size)) / 2);
+  height:calc(var(--half-tile) * .78);
+  background:url('/art/r54/rail-strip.webp') center / auto 100% repeat-x;
+  filter:drop-shadow(0 4px 3px #51290573);
+}
+#math-room .rail-entry {left:0;top:calc(var(--half-tile) * .61)}
+#math-room .rail-destination {right:0;bottom:calc(var(--half-tile) * .61)}
+#math-room .rail-entry .rk,#math-room .rail-destination .rk {
+  position:absolute;width:min(100%,calc(var(--half-tile) * 1.22));right:0;bottom:86%;
+}
+#math-room .rail-entry .rk {left:0;right:auto;bottom:auto;top:100%}
+#math-room .track-vehicle {
+  z-index:4;left:0;top:0;width:100%;height:100%;position:absolute;
+}
+#math-room .track-vehicle i {
+  position:absolute;left:calc(17% / var(--columns));top:calc(50% / var(--columns));
+  width:calc(39% / var(--columns));aspect-ratio:240/118;translate:-50% -50%;
+  background:url('/art/r54/top-blue.webp') 100% 50% / 200% 100% no-repeat;
+  filter:drop-shadow(0 4px 2px #143b6166);
+}
+#math-room .track-vehicle .rail-coach {left:calc(-22% / var(--columns));background-position:0 50%}
+@media(orientation:portrait){
+  #app #academy-lobby#academy-lobby[data-game=tracks] #math-room .room-body {
+    padding:calc(var(--st) + 19vw) calc(var(--sr) + 2vw) calc(var(--sb) + 34vw) calc(var(--sl) + 2vw)!important;
+    gap:3vmin!important;
+  }
+  #app #academy-lobby#academy-lobby[data-game=tracks] #math-room .question-head {position:static;max-width:90vw}
+  #app #academy-lobby#academy-lobby[data-game=tracks] #math-room .tracks-stage {
+    --size:min(72vw,calc(88dvh - 53vw - var(--st) - var(--sb)));
+    max-width:96vw;
+  }
+  #app #academy-lobby#academy-lobby[data-game=tracks] #math-room .game-stage {flex:0 0 auto!important}
+  #math-room .track-vehicle .rail-coach {display:none}
+}

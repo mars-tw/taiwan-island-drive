@@ -4,7 +4,7 @@ import { place, stand } from './place.js';
 import { act, roundGuide } from '../../games/math/room-play.js';
 import { isNumberTrip, spokenNumberQuestion } from '../../games/math/number-trips.js';
 import { tx } from '../../games/math/room-text.js';
-import { t } from '../../shared/i18n.js';
+import { t, isEnglish } from '../../shared/i18n.js';
 import { kit } from '../../games/math/room-art.js';
 import { scene, choices, DATA_ACTIONS, ID_ACTIONS, PRIMARY, DOCK_RESET } from '../../games/math/scene-parts.js';
 import { evaluateProgram, weightTotal } from '../../games/math/workshop.js';
@@ -91,7 +91,7 @@ export function demonstrate(game, q, r, find) {
   return data('answer',q.answer);
 }
 
-export function lessonBoard(ctx, game, layout) {
+export function lessonBoard(ctx, game, layout, playArrival) {
   const { root } = place(ctx, 'play/places/' + game + '.webp');
   root.dataset.layout = layout;
   stand(ctx);
@@ -110,6 +110,11 @@ export function lessonBoard(ctx, game, layout) {
       page.dataset.game = game; page.dataset.solved = String(r.solved);
       const sign = find('#room-question-title');
       sign.textContent = title;
+      if (game === 'tracks') {
+        sign.textContent = r.solved
+          ? (isEnglish() ? 'Off we go!' : '小火車出發！')
+          : (isEnglish() ? 'Tap to turn' : '點軌道，轉一轉');
+      }
       // 尋寶樣本放到題目牌上，和下面真的可以拿起來的物品分開。
       if (game === 'treasure') {
         const sample = find('.treasure-toolbar .rk');
@@ -203,10 +208,13 @@ export function lessonBoard(ctx, game, layout) {
         return interacted && auto[game]?.(q,r) ? {right:()=>submit(PRIMARY[game]),ms:game === 'boarding' ? 1350 : 730} : {};
       },
       help:demo, hint:demo,
-      async win() {
+      async win(q) {
         serial++; box.dataset.success = '';
         if (game === 'balance') sfx.play('scale-ding');
-        ctx.buzz('tap'); await stage.wait(850); delete box.dataset.success;
+        ctx.buzz('tap');
+        if (playArrival) await playArrival({ stage, box, q, sfx });
+        else await stage.wait(850);
+        delete box.dataset.success;
       },
       leave() { window.removeEventListener('keydown',keys); if (r.programRunning) act(r,{type:'program-stop'}); coach.quiet(); voice.stop(); },
     };

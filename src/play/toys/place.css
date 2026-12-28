@@ -17,7 +17,7 @@
 #academy-lobby#academy-lobby#academy-lobby .question-head{background:none!important;border:16px solid transparent!important;border-image:var(--plank) 34 fill/16px stretch!important;padding:0 10px!important;max-width:min(560px,calc(100vw - 40px));box-shadow:none!important}
 #academy-lobby#academy-lobby#academy-lobby #room-question-title{font-size:clamp(19px,2.9vmin,32px)!important;color:#4a2a0c!important;text-shadow:none}
 #academy-lobby#academy-lobby#academy-lobby .game-stage{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;flex:1 1 auto;min-height:0;justify-content:center;width:100%;max-width:900px}
-#academy-lobby#academy-lobby#academy-lobby .room-dock{position:absolute!important;left:0;right:0;bottom:calc(var(--sb) + 10px);background:none!important;border:0!important;box-shadow:none!important;padding:0 calc(var(--h)*1.15 + 14px) 0 14px!important;display:flex!important;flex-direction:column;gap:8px;pointer-events:none}
+#academy-lobby#academy-lobby#academy-lobby .room-dock{position:absolute!important;left:0;right:0;bottom:calc(var(--sb) + 10px);background:none!important;border:0!important;box-shadow:none!important;padding:0 calc(var(--sr) + var(--alu-side)) 0 14px!important;display:flex!important;flex-direction:column;gap:8px;pointer-events:none}
 #academy-lobby .room-dock>*{pointer-events:auto}
 #academy-lobby#academy-lobby#academy-lobby :is(.room-coach,.room-hint,.workshop-note,.tickets-instruction,.explorer-instruction,.discovery-help,.treasure-help,.number-caption,.maze-status,.balance-status,.mosaic-brush-status,.program-status,.program-pad-label,.track-signs,.luggage-selection,.luggage-empty,.ticket-empty,.wallet-heading,.room-save-note,.rp-coach,.rp-level,.stage-label,.count-status,.track-instruction,.cargo-order small,.closed-carriage,#arithmetic-instruction,#arithmetic-keyboard,.arithmetic-answer label,.clock-key,.treasure-message,.dispatch-route,.dispatch-instruction,.dispatch-completed,.dispatch-feedback,.dispatch-coach,.math-save,.island-instruction small,.safety-work>p,.safety-work>h2,.safety-coach,.safety-scene-caption,.safety-signal,#safety-paused,#safety-begin,#safety-next,#safety-replay,#safety-finish,#content-rest,#content-save,#content-controls [data-action=listen],#content-controls [data-action=begin],#content-controls [data-action=next],#content-controls [data-action=picker],#content-controls [data-action=practice]){display:none!important}
 /* 看答案不用按：排好、放好以後停一下，自己會看 */
@@ -38,24 +38,25 @@
 /* ---- 五種鐵道題 */
 #academy-lobby#academy-lobby#academy-lobby #rail-play{background:transparent!important}
 #academy-lobby#academy-lobby#academy-lobby .rp-page{--rp-top:0px;grid-template-areas:'stage' 'controls'!important;grid-template-rows:minmax(0,1fr) auto!important;padding:calc(var(--st) + var(--h) + 14px) 6px calc(var(--sb) + 8px)}
-#academy-lobby#academy-lobby#academy-lobby .rp-controls{background:none!important;border:0!important;padding:6px calc(var(--h)*1.15 + 16px) 4px 6px!important;min-height:calc(var(--h)*1.5)}
+#academy-lobby#academy-lobby#academy-lobby .rp-controls{background:none!important;border:0!important;padding:6px calc(var(--sr) + var(--alu-side)) 4px 6px!important;min-height:calc(var(--h)*1.5)}
 #academy-lobby#academy-lobby#academy-lobby .rp-overlay{inset:0;background:none!important}#academy-lobby#academy-lobby#academy-lobby .rp-card{display:none!important}
 #academy-lobby#academy-lobby#academy-lobby :is(.rp-queue,.rp-dispatch-card,.rp-meet-legend,.rp-ride-route){background:none!important;border:12px solid transparent!important;border-image:var(--plank) 34 fill/12px stretch!important;border-radius:0!important;padding:0 8px!important;color:#4a2a0c}
 @media(orientation:landscape){
  #academy-lobby#academy-lobby#academy-lobby .rp-page{grid-template-areas:'stage controls'!important;grid-template-columns:minmax(0,1fr) 190px!important;grid-template-rows:minmax(0,1fr)!important;padding:calc(var(--st) + 6px) calc(var(--sr) + 10px) calc(var(--sb) + 6px) calc(var(--sl) + var(--h) + 16px)}
- #academy-lobby#academy-lobby#academy-lobby .rp-controls{flex-direction:column;flex-wrap:nowrap;justify-content:center;padding:0 0 calc(var(--h)*1.55) 8px!important}#academy-lobby#academy-lobby#academy-lobby .rp-controls button{flex:0 0 auto}
+ #academy-lobby#academy-lobby#academy-lobby .rp-controls{flex-direction:column;flex-wrap:nowrap;justify-content:center;padding:0 0 var(--alu-top) 8px!important}#academy-lobby#academy-lobby#academy-lobby .rp-controls button{flex:0 0 auto}
 }
 
 /* ---- 拆合車廂 */
 #academy-lobby#academy-lobby#academy-lobby #math-lesson{background:transparent!important}
-#academy-lobby#academy-lobby#academy-lobby .dispatch-page{display:flex!important;flex-direction:column;padding:calc(var(--st) + 8px) 10px calc(var(--sb) + 8px)}
+#academy-lobby#academy-lobby#academy-lobby .dispatch-page{display:flex!important;flex-direction:column;padding:calc(var(--st) + 8px) calc(var(--sr) + 10px) calc(var(--sb) + 8px) calc(var(--sl) + 10px)}
 #academy-lobby#academy-lobby#academy-lobby .dispatch-body{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden!important;background:none!important;border:0!important;box-shadow:none!important}
 #academy-lobby#academy-lobby#academy-lobby #dispatch-title{align-self:center;border:14px solid transparent;border-image:var(--plank) 34 fill/14px stretch;padding:0 10px;color:#4a2a0c;background:none!important;font-size:clamp(18px,3vmin,30px)!important}
-#academy-lobby#academy-lobby#academy-lobby .dispatch-controls{background:none!important;border:0!important;padding:4px calc(var(--h)*1.15 + 14px) 4px 4px!important}
+#academy-lobby#academy-lobby#academy-lobby .dispatch-controls{background:none!important;border:0!important;padding:4px var(--alu-side) 4px 4px!important}
 #academy-lobby#academy-lobby#academy-lobby .dispatch-controls [data-dispatch]:not([data-dispatch^=answer]){font-size:0!important}
-#academy-lobby .dispatch-controls [data-dispatch]:not([data-dispatch^=answer])::before{font:900 34px/1 'Microsoft JhengHei','PingFang TC',sans-serif;content:'➜'}
-#academy-lobby .dispatch-controls [data-dispatch=add]::before{content:'＋1'!important}#academy-lobby .dispatch-controls [data-dispatch=remove]::before{content:'−1'!important}
-#academy-lobby .dispatch-controls [data-dispatch=to-front]::before{content:'◀ 1'!important}#academy-lobby .dispatch-controls [data-dispatch=to-rear]::before{content:'1 ▶'!important}
+#academy-lobby .dispatch-controls [data-dispatch]:not([data-dispatch^=answer])::before{font:900 34px/1 'Microsoft JhengHei','PingFang TC',sans-serif;content:''}
+#academy-lobby .dispatch-controls [data-dispatch=check]::before{display:inline-block;width:38px;height:38px;vertical-align:middle;background:url('/play/ride-flight/controls.webp') 70% 100% / 600% 400% no-repeat;transform:rotate(90deg)}
+#academy-lobby .dispatch-controls [data-dispatch=add]::before{content:'＋1'!important}#academy-lobby .dispatch-controls [data-dispatch=remove]::before{content:'－1'!important}
+#academy-lobby .dispatch-controls [data-dispatch=to-front]::before{content:'左 1'!important}#academy-lobby .dispatch-controls [data-dispatch=to-rear]::before{content:'右 1'!important}
 @media(orientation:landscape){#academy-lobby#academy-lobby#academy-lobby .dispatch-page{padding-left:calc(var(--sl) + var(--h) + 14px);padding-right:calc(var(--sr) + 10px)}}
 
 /* ---- 海岸三課 */
@@ -128,7 +129,7 @@
 #app #academy-lobby [data-success]{filter:drop-shadow(0 0 9px #ffd344)}
 @media(orientation:portrait){
  #app #academy-lobby#academy-lobby #math-room .room-body{padding-top:calc(var(--st) + 25vw)!important;padding-bottom:calc(var(--sb) + 34vw)!important}
- #app #academy-lobby#academy-lobby #math-room .room-dock{padding:0 calc(var(--sr) + 26vw) 0 calc(var(--sl) + 2vw)!important;bottom:calc(var(--sb) + 6vw)}
+ #app #academy-lobby#academy-lobby #math-room .room-dock{padding:0 calc(var(--sr) + max(26vw,var(--alu-side))) 0 calc(var(--sl) + 2vw)!important;bottom:calc(var(--sb) + 6vw)}
  #app #academy-lobby#academy-lobby #math-room .answers{width:100%}
  #app #academy-lobby#academy-lobby#academy-lobby #math-room .answers .answer-number{padding:0!important;border-width:9px!important}
  #app #academy-lobby#academy-lobby#academy-lobby #math-room .answers .answer-number .rk{max-width:100%}
@@ -140,7 +141,7 @@
 }
 @media(orientation:landscape){
  #app #academy-lobby#academy-lobby #math-room .room-body{padding-top:calc(var(--st) + 14vh)!important;padding-right:calc(var(--sr) + min(24vw,218px))!important}
- #app #academy-lobby#academy-lobby #math-room .room-dock{width:min(22vw,192px);bottom:calc(var(--sb) + 33vh)}
+ #app #academy-lobby#academy-lobby #math-room .room-dock{width:min(22vw,192px);bottom:calc(var(--sb) + max(33vh,var(--alu-top)))}
  #app #academy-lobby#academy-lobby #math-room .answers{height:100%;width:100%;max-height:330px;align-items:stretch}
  #app #academy-lobby#academy-lobby#academy-lobby #math-room .answers .answer-number{flex:1 1 0;min-block-size:44px!important;padding:0!important;border-width:7px!important}
  #app #academy-lobby#academy-lobby #math-room .room-play[data-game=pattern] .pattern-stage{width:100%;zoom:1}

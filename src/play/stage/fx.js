@@ -12,14 +12,15 @@ const KINDS = {
   leaf: { g: 190, v: 170, life: 1.3, size: 22, spin: 5, colors: ['#6fbf4a', '#93d25e', '#4e9c3c'], leaf: true },
   spark: { g: 240, v: 330, life: .45, size: 14, colors: ['#ffe071', '#fff6bf'] },
 };
-const PAPER = ['#ff6f61', '#ffc93a', '#43b8a3', '#4aa8e8', '#ff9a3d', '#8fd069'];
+const BITS = art.frames('party/bits','bit');
+const LEAVES = art.frames('island/acts','leaf');
 
 export function createFx(stage) {
   const canvas = document.createElement('canvas'); canvas.className = 'fx'; canvas.style.zIndex = 700; canvas.style.display = 'none'; stage.root.append(canvas);
   const ctx = canvas.getContext('2d'), list = []; let stop = null, dpr = 1;
   const fit = () => { const v = stage.view; dpr = Math.min(1.5, devicePixelRatio || 1); canvas.width = Math.round(v.px.w * dpr); canvas.height = Math.round(v.px.h * dpr); };
   const sprite = (id, i = 0) => { const names = Array.isArray(id) ? id : art.frames('common/puffs', id), key = names[Math.min(i, names.length - 1)]; if (!key) return null; const f = art.lookup(key); if (!f?.ready) return null; const item = art.use(f.src, stage.owner); return item.ok ? { img: item.img, f } : null; };
-  const names = { dust: 'dust', smoke: 'smoke', splash: 'splash', spark: 'glint' };
+  const names = { dust: 'dust', smoke: 'smoke', splash: 'splash', spark: 'spark' };
   function draw(dt) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); const k = stage.view.unit * dpr;
     for (let i = list.length - 1; i >= 0; i--) {
@@ -29,10 +30,7 @@ export function createFx(stage) {
       ctx.setTransform(k, 0, 0, k, p.x * k, p.y * k); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, a);
       const count = p.pic ? 1 : art.frames('common/puffs', names[p.kind] || p.kind).length, pic = p.pic ? sprite(p.pic) : count ? sprite(names[p.kind] || p.kind, Math.floor(q * count)) : null;
       if (pic) { const [bx, by, bw, bh] = pic.f.box, h = size * bh / bw; ctx.drawImage(pic.img, bx, by, bw, bh, -size / 2, -h / 2, size, h); continue; }
-      ctx.fillStyle = p.color; ctx.strokeStyle = '#16375f'; ctx.lineWidth = 3;
-      if (p.paper) { const w = size * Math.abs(Math.cos(p.t * 9 + p.seed)); ctx.fillRect(-w / 2, -size / 2, w, size * .7); }
-      else if (p.leaf) { ctx.beginPath(); ctx.ellipse(0, 0, size / 2, size / 4, 0, 0, 7); ctx.fill(); }
-      else { ctx.beginPath(); ctx.arc(0, 0, size / 2 * (p.kind === 'splash' ? 1 - q * .6 : 1), 0, 7); ctx.fill(); }
+      // 圖集解碼中略過這一幀，下一幀照原本的時間取樣。
     }
     if (!list.length) { stop?.(); stop = null; canvas.style.display = 'none'; }
   }
@@ -44,8 +42,8 @@ export function createFx(stage) {
     burst(kind, x, y, n = 12, { spread = Math.PI * 2, dir = -Math.PI / 2, power = 1 } = {}) {
       const K = KINDS[kind] || KINDS.star; if (x && typeof x === 'object') { const p = x.point ? x.point() : x; n = typeof y === 'number' ? y : n; x = p.x; y = p.y; }
       for (let i = 0; i < Math.min(n, 80) && list.length < 220; i++) {
-        const a = dir + (Math.random() - .5) * spread, v = K.v * power * (.45 + Math.random() * .75), colors = K.colors || PAPER;
-        list.push({ kind, x: x + (Math.random() - .5) * 16, y: y + (Math.random() - .5) * 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: K.g, life: K.life * (.75 + Math.random() * .5), size: K.size * (.7 + Math.random() * .6), r: Math.random() * 6, spin: (K.spin || 0) * (Math.random() - .5) * 2, grow: K.grow, t: 0, color: colors[i % colors.length], pic: K.art, paper: K.paper, leaf: K.leaf, seed: Math.random() * 6 });
+        const a = dir + (Math.random() - .5) * spread, v = K.v * power * (.45 + Math.random() * .75), bits = K.paper ? BITS : K.leaf ? LEAVES : null;
+        list.push({ kind, x: x + (Math.random() - .5) * 16, y: y + (Math.random() - .5) * 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: K.g, life: K.life * (.75 + Math.random() * .5), size: K.size * (.7 + Math.random() * .6), r: Math.random() * 6, spin: (K.spin || 0) * (Math.random() - .5) * 2, grow: K.grow, t: 0, pic: bits?.length ? [bits[i % bits.length]] : K.art });
       }
       wake();
     },

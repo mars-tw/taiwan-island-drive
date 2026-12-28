@@ -64,7 +64,7 @@ export async function create({ stage, input, sfx, voice, hand, coach, go, troubl
   let office = null;
   async function enterOffice() {
     if (opened) return; opened = true; stopIdle?.(); hand.stop(); sfx.play('door-open'); input.only([]); for (const p of parts) if (!p.parent) void p.to({ alpha: 0 }, 180); void lock.to({ alpha: 0 }, 180);
-    const { openOffice } = await import('../office.js'); if (stage.dead) return; back.actor('grownups/office', { fill: 'cover', z: 5, name: 'office' }); office = await openOffice({ stage, sfx, troubles }); input.only(null); front.el.style.zIndex = 1;
+    const { openOffice } = await import('../office.js'); if (stage.dead) return; back.actor('grownups/office', { fill: 'cover', z: 5, name: 'office' }); office = await openOffice({ stage, sfx, go, troubles }); input.only(null); front.el.style.zIndex = 1;
   }
   if (!locked) { done = true; lock.hide(); }
   return {

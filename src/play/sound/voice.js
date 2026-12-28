@@ -110,7 +110,7 @@ async function narrate({ key, text, lang, paths, options }) {
     const started = performance.now(), timeout = { ...quiet, reason: 'speech-timeout' };
     const { demo, ...speech } = options;
     const result = text
-      ? await wait(job, ms + 4500, speakNative(text, { rate: .86, pitch: 1.12, ...speech }), timeout)
+      ? await wait(job, ms + 4500, speakNative(text, { rate: .88, pitch: 1.02, volume: .84, ...speech }), timeout)
       : { ...quiet, reason: 'recording-unavailable' };
     if (current !== job) return quiet;
     if (result === timeout) void stopNativeSpeech();

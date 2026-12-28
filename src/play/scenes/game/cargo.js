@@ -17,7 +17,6 @@ const SIZE = {
   large: { w: 98, dx: 106, dy: 74 },
 };
 const RIM = -61;                                   // 前板上緣離台車中心多高；箱子露出六成，最下面一排也數得到
-const WAGON = { land: ['C', 'B', 65, -228], port: ['C', 'B', 0, -680] };
 // 箱子堆：旁邊有五箱一綁的時候，往上挪一點、墊低一點。
 const PILE = {
   alone: { at: { land: ['L', 'B', 175, -218], port: ['C', 'B', 82, -262] }, pad: 46, backdrop: [[-76, 116], [76, 116]] },
@@ -30,11 +29,21 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
   const size = SIZE[level], { front } = scenery(stage, 'game-cargo', {
     line: .228, land: { up: 150, w: 1600 }, port: { up: 602, w: 1640 },
   });
-  coach.stand({ land: ['R', 'B', -112, -192], port: ['L', 'B', 112, -205], w: 300 });
+  coach.stand({ land: ['R', 'B', -110, -145], port: ['L', 'B', 112, -205], w: { land: 204, port: 265 } });
 
   // 台車是一整組：裡面的牆、箱子、前板、木牌，開走時一起走。
+  const WAGON = { land: ['C', 'B', 65, -228], port: ['C', 'B', 0, -680] };
   const wagon = front.actor('', { ...WAGON, w: { land: 700, port: 670 }, h: { land: 160, port: 153 }, z: 4, live: true, name: 'wagon', label: t.voice.text('thing/wagon') });
-  wagon.measure();
+  // 寬螢幕才放大。以前板下緣為基準，車輪仍在軌道上，左右留給貨堆和阿路。
+  const fit = v => {
+    const sw = v.w - v.safe.l - v.safe.r;
+    const scale = v.land ? Math.max(1, Math.min(1.29, sw * .55 / 700, (sw - 580) / 700)) : 1;
+    WAGON.land[3] = -228 - 80 * (scale - 1);
+    wagon.set({ scale });
+    if (!wagon.where || wagon.where === WAGON) wagon.set({ at: WAGON });
+  };
+  fit(stage.view);
+  stage.onLayout(fit);
   const wide = { land: 700, port: 670 };
   wagon.add(front.actor('game-cargo/wagon#wagon-back', { x: 0, y: -88, w: wide, z: 1, name: 'wagon-back' }));
   wagon.add(front.actor('game-cargo/wagon#wagon-front', { x: 0, y: 0, w: wide, z: 60, name: 'wagon-front' }));
@@ -50,7 +59,7 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
   const slot = (i, need) => { const p = stack(i, { per: 5, dx: size.dx, dy: size.dy, n: need }); return { x: p.x, y: RIM - size.w * .12 + p.y, w: size.w }; };
   const bin = createBin(t, wagon, { slot, ghost: `${PROPS}#slot`, z: 10 });
   const rows = () => Math.max(1, Math.ceil(Math.max(bin.count, t.q?.answer || 1) / 5));
-  const mouth = () => { const p = wagon.point(), up = size.dy * (rows() - 1) + 90; return { x: p.x, y: p.y - up / 2, w: 640, h: 150 + up }; };
+  const mouth = () => { const p = wagon.point(), scale = wagon.state.scale, up = (size.dy * (rows() - 1) + 90) * scale; return { x: p.x, y: p.y - up / 2, w: 640 * scale, h: 150 * scale + up }; };
 
   const seen = t.progress.shown('game/cargo') > 0;
   let kind = 1, tugged = -1, helped = 0, lifting = false, queue = Promise.resolve();
@@ -99,7 +108,7 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
     void hook.to({ x, y: y - 98 }, 240);
     await item.to({ x, y, rot: 0, scale: 1 }, 240);
     sfx.play('clunk');
-    const landing = wagon.goal().y + slot(Math.min(bin.count + 2, 19), t.q.answer).y - 20;
+    const landing = wagon.goal().y + slot(Math.min(bin.count + 2, 19), t.q.answer).y * wagon.state.scale - 20;
     void hook.to({ y: landing - 98 }, 260, 'inOut');
     await item.to({ y: landing }, 260, 'inOut');
     void hook.to({ y: -200 }, 360, 'in').then(() => { hook.remove(); void idleHook.to({ alpha: 1 }, 200); });
@@ -125,8 +134,8 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
     }).then(() => { t.miss(wagon, 'cargo/few'); void bin.blink(); });
   }
   async function fetchLoco() {
-    const p = stage.resolve(offset(room())[stage.view.land ? 'land' : 'port']), x = p.x - wagon.size.w / 2 - loco.size.w / 2 + 16;
-    loco.show(); loco.set({ x: -260, y: p.y - 28 }); loco.clip('loco', { fps: 8 });
+    const p = stage.resolve(offset(room())[stage.view.land ? 'land' : 'port']), x = p.x - wagon.size.w * wagon.state.scale / 2 - loco.size.w / 2 + 16;
+    loco.show(); loco.set({ x: -260, y: p.y + 80 * (wagon.state.scale - 1) - 28 }); loco.clip('loco', { fps: 8 });
     sfx.play('whistle-short');
     void wagon.to({ at: offset(room()) }, 520, 'inOut'); await loco.to({ x }, 520, 'out');
     sfx.play('couple'); fx.burst('smoke', Math.max(60, x - 60), p.y - 150, 5);
@@ -152,7 +161,7 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
       if (resume && t.round.cargo) {
         await Promise.all(Array.from({ length: t.round.cargo }, () => bin.add(front.actor(art, { x: wagon.goal().x, y: wagon.goal().y - 200, w: size.w, z: 400, name: 'crate-out' }), { ms: 1, quiet: true })));
       }
-      if (!first) { wagon.set({ x: stage.view.w + 460 }); sfx.play('steam'); await wagon.to({ at: WAGON }, 620); sfx.play('clunk'); }
+      if (!first) { wagon.set({ x: stage.view.w + 460 * wagon.state.scale }); sfx.play('steam'); await wagon.to({ at: WAGON }, 620); sfx.play('clunk'); }
       return { say: 'cargo/ask', params: { n: q.answer }, look: pile.top, demo: () => hand.drag(pile.top, mouth()), help: 'cargo/help' };
     },
     /** 剛好就過；少了等五秒，讓他看到拉不走。同一個數量只拉一次。 */
@@ -181,12 +190,12 @@ export const create = ctx => playGame(ctx, 'cargo', t => {
       void tarp.to({ y, alpha: 1 }, 260, 'back');
       const gull = front.actor(`${PROPS}#gull-0`, { x: stage.view.w + 120, y: 90, w: 120, z: 430, live: true, name: 'gull' }), seat = stage.resolve(offset(room())[stage.view.land ? 'land' : 'port']);
       gull.clip('gull', { fps: 9 });
-      void gull.to({ x: seat.x + mid + 40, y: seat.y + y - tarp.size.h * .42 - 50 }, 760, 'inOut').then(() => { gull.clip(`${PROPS}#gull-stand`); sfx.play('gull'); });
+      void gull.to({ x: seat.x + mid * wagon.state.scale + 40, y: seat.y + (y - tarp.size.h * .42) * wagon.state.scale - 50 }, 760, 'inOut').then(() => { gull.clip(`${PROPS}#gull-stand`); sfx.play('gull'); });
       await fetchLoco();
       fx.burst('star', seat.x, seat.y - 120, 10);
       await stage.wait(420);
       sfx.play('whistle-long');
-      const away = -(wagon.goal().x + 460);
+      const away = -(wagon.goal().x + 460 * wagon.state.scale);
       void loco.to({ x: loco.goal().x + away }, 900, 'in'); void gull.to({ x: gull.goal().x + away }, 900, 'in').then(() => gull.remove());
       await wagon.to({ x: wagon.goal().x + away }, 900, 'in');
       loco.hide(); tarp.remove();

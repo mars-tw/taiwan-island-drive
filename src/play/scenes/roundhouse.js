@@ -48,7 +48,7 @@ export async function create({ stage, input, sfx, fx, voice, coach, hand, hud, p
   const en = getLanguage() === 'en', nameOf = x => titleOf(x, getLanguage());
   const wall = back.actor('roundhouse/back', { w: 1600, name: 'wall' });
   let layout = layoutFor(stage.view), at = -1, cars = [], index = 0, big = null, turning = false;
-  coach.stand({ land: ['R', 'B', -112, -116], port: ['R', 'B', -112, -155], w: { land: 206, port: 256 } });
+  coach.stand({ land: ['R', 'B', -93, -91], port: ['R', 'B', -119, -151], w: { land: 143, port: 224 } });
 
   const pit = front.actor('', { land: ['C', 'B', 0, -78], port: ['C', 'B', -100, -146],
     w: 420, h: 420, name: 'pit' });

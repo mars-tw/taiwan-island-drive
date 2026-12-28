@@ -35,7 +35,7 @@ export function createDirector(root) {
   const modules = new Map(), covers = createTransitions(root);
   const rest = createRest(root, { voice });
   const load = id => { if (!modules.has(id)) modules.set(id, files[`./scenes/${id}.js`]().catch(error => { modules.delete(id); throw error; })); return modules.get(id); };
-  const packsOf = (mod, params) => ['common/hud', 'common/hand', 'common/puffs', 'common/digits', ...((typeof mod.packs === 'function' ? mod.packs(params) : mod.packs) || []).flatMap(p => (p === 'coach' ? ['coach/coach-idle', 'coach/coach-talk', 'coach/coach-point', 'coach/coach-think'] : [p]))];
+  const packsOf = (mod, params) => ['common/hud', 'common/hand', 'common/puffs', 'common/digits', 'party/bits', 'island/acts', ...((typeof mod.packs === 'function' ? mod.packs(params) : mod.packs) || []).flatMap(p => (p === 'coach' ? ['coach/coach-idle', 'coach/coach-talk', 'coach/coach-point', 'coach/coach-think','coach/coach-cheer'] : [p]))];
 
   async function build(id, params) {
     const mod = await load(id), stage = createStage(root, { name: id, index: 10 }); stage.hide(true);

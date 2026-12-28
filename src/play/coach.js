@@ -11,16 +11,30 @@ const FILE = { idle: 'coach/coach-idle#idle', blink: 'coach/coach-idle#blink', e
 export function createAlu(layer, { land, port, at, w = 290, h, z = 50, flip = false, name = 'alu', drive = false } = {}, voice) {
   const stage = layer.stage, base = drive ? 'coach/coach-drive#ahead' : FILE.idle, has = art.has('coach/coach-idle'), a = new Actor(layer, has || art.has('coach/coach-drive') ? `${base}-0` : 'coach/coach-idle', { land, port, at, w, h, z, flip, live: true, name, label: '阿路' });
   let mood = 'idle', busy = 0;
-  const play = (key, opt) => a.clip(FILE[key] || key, opt);
+  const play = (key, opt) => { a.el.dataset.pose = key; return a.clip(FILE[key] || key, opt); };
   const rest = () => { if (a.gone) return; mood = 'idle'; if (drive) return play(base, { fps: 3 }); play('idle', { fps: 5 }); };
   const loop = () => { if (a.gone) return; if (mood === 'idle' && !drive && has) { const mine = busy; play(Math.random() < .7 ? 'blink' : 'ear', { fps: 9, loop: false, then: () => { if (mine === busy && mood === 'idle') rest(); } }); } stage.after(2600 + Math.random() * 3200, loop); };
   rest(); stage.after(1800, loop);
+  Object.defineProperty(a, 'mood', {get:()=>mood});
   Object.assign(a, {
-    rest, get mood() { return mood; },
-    act(key, { ms = 0, fps = 9, loop: again = true } = {}) { busy++; const mine = busy; mood = key; play(key, { fps, loop: again, then: () => { if (mine === busy) rest(); } }); if (ms) stage.after(ms, () => { if (mine === busy) rest(); }); return a; },
+    rest,
+    act(key, { ms = 0, fps = 9, loop: again = true } = {}) { busy++; const mine = busy; mood = key;
+      // 同一手勢再做一次，從頭播放並更新收尾回呼。
+      if (a.clipName === (FILE[key] || key)) { a.clipTimer?.(); a.clipTimer = null; }
+      play(key, { fps, loop: again, then: () => { if (mine === busy) rest(); } }); if (ms) stage.after(ms, () => { if (mine === busy) rest(); }); return a; },
     /** 指著一樣東西：在左邊就翻過來。 */
     point_to(target, ms = 2600) { const p = a.point(), q = target?.point ? target.point() : target; if (!q) return a; const dx = q.x - p.x, dy = q.y - p.y; a.set({ flip: dx < 0 }); return a.act(dy < -Math.abs(dx) * 1.3 ? 'up' : 'right', { ms, fps: 8 }); },
-    cheer(ms = 1500) { void a.nod(46); return a.act('cheer', { ms, fps: 10 }); }, think: (ms = 1500) => a.act('think', { ms, fps: 7 }), sleep: () => a.act('nap', { fps: 3 }), wake: () => a.act('wake', { fps: 7, loop: false }),
+    cheer(ms = 1500) { if (drive) return a.act('coach/coach-drive#clap',{ms,fps:6});
+      const mine=++busy;
+      a.clipTimer?.(); a.clipTimer=null;
+      mood='cheer';
+      play('cheer',{fps:9,loop:false,then:()=>{
+        if (mine!==busy) return;
+        play('land',{fps:5,loop:false,then:()=>{
+          if (mine===busy) { mood='happy'; stage.after(Math.max(50,ms-1067),()=>{if (mine===busy) rest();}); }
+        }});
+      }});
+      return a; }, think: (ms = 1500) => a.act('think', { ms, fps: 7 }), sleep: () => a.act('nap', { fps: 3 }), wake: () => a.act('wake', { fps: 7, loop: false }),
   });
   const off = voice?.onChange(on => { if (a.gone || stage.frozen) return; if (on && (mood === 'idle' || mood === 'talk') && !drive) { busy++; mood = 'talk'; play('talk', { fps: 9 }); } else if (!on && mood === 'talk') rest(); }); if (off) (a.onRemove ||= []).push(off);
   return a;
@@ -39,11 +53,14 @@ export function createCoach({ stage, input, voice, hand, progress, sfx, id = '' 
     if (key) void voice.say(key, step.params, options);
     else void voice.read(step.text, options);
   }
-  const demo = () => { if (!plan?.demo || mute || stage.frozen) return; if (hand.busy) return; demos++; void plan.demo(); };
+  const demo = () => { if (!plan?.demo || mute || stage.frozen) return; if (hand.busy) return;
+    demos++;
+    if (demos===2 && alu?.mood==='idle') alu.act('come',{ms:1300,fps:6});
+    void plan.demo(); };
   function mark(on) { const list = [plan?.look].flat().filter(a => a?.glow && !a.gone); for (const a of list) a.glow(on); }
   function idle() {
     clear(); if (!plan || mute) return;
-    const tick = n => () => { demo(); if (n % 2 === 1) say(); later(AGAIN, tick(n + 1)); };
+    const tick = n => () => { demo(); if (n === 1 && !voice.busy()) say(); later(AGAIN, tick(n + 1)); };
     later(demos ? AGAIN : first1, tick(0)); watch();
   }
   // 20 秒沒進展、示範也看過兩次才代勞；一直亂點、小手沒機會演的，最多等 45 秒。手指還按著就再等一下。
@@ -66,7 +83,7 @@ export function createCoach({ stage, input, voice, hand, progress, sfx, id = '' 
     },
     /** 做錯一次。回傳第幾段（1～4），東西彈回去由場景自己做。 */
     miss(target) {
-      misses++; const step = Math.min(4, misses); hand.stop(); sfx.play('boing'); alu?.think?.(1400); void alu?.wiggle?.(1, 4); progress?.miss?.(id);
+      misses++; const step = Math.min(4, misses); hand.stop(); sfx.play('boing'); if (step === 1) alu?.think?.(1400); else alu?.act?.('come',{ms:1400,fps:6}); progress?.miss?.(id);
       if (step === 2) { const step = plan; stage.after(350, () => { if (step === plan) say(true, true); }); if (target?.glow) { target.glow(true); stage.after(2600, () => { if (target !== plan?.look) target.glow(false); }); } }
       if (step >= 3) stage.after(900, demo); idle(); return step;
     },

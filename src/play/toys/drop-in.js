@@ -97,7 +97,9 @@ export function createBin(t, host, opts) {
       const i = items.length; items.push(item); shade();
       const p = slot(i, need), w = item.size.w || p.w;
       item.z(400);
-      await item.to({ at: [host, p.x, p.y], scale: item.state.scale * p.w / w }, ms, 'bounce');
+      // 掛上台車前要從車內座標換算成舞台座標。
+      const scale = host.state.scale;
+      await item.to({ at: [host, p.x * scale, p.y * scale], scale: item.state.scale * p.w * scale / w }, ms, 'bounce');
       if (item.gone || !items.includes(item)) return;
       settle(item, items.indexOf(item));
       if (!quiet) { sfx.play('thud', { rate: 1 + Math.min(i, 12) * .03 }); buzz('snap'); }

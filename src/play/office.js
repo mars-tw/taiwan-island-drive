@@ -1,5 +1,7 @@
 // 大人的辦公室：一面木板公布欄，釘著牛皮紙。這裡是給大人看的，字可以多，可以上下捲。
 import './office.css';
+import { TEAMS, JOURNALS } from './toys/routes.js';
+import { workshop } from './toys/studio.js';
 import { getLanguage, loadEnglish, setLanguage } from '../shared/i18n.js';
 import { readSettings, updateSettings } from '../shared/settings.js';
 import { importTrainBackup } from '../shared/academy.js';
@@ -15,12 +17,14 @@ import { buzz } from './sound/haptics.js';
 import { bus } from './bus.js';
 import { art } from './stage/art.js';
 
-const VERSION = '3.0.0（55）', en = () => getLanguage() === 'en', say = (zh, other) => (en() ? other : zh);
+const VERSION = '3.1.0（57）', en = () => getLanguage() === 'en', say = (zh, other) => (en() ? other : zh);
 const make = (tag, cls = '', text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 /** 玩過的東西叫什麼名字。 */
 export function nameOf(id) {
   const [kind, key = ''] = id.split(':'), journey = journeyById(key); if (journey) return t(journey.name);
+  if (kind === 'studio') return say('自由玩','Workshop');
+  if (kind === 'crew' && Object.hasOwn(JOURNALS,key)) return say(...TEAMS[key]);
   if (kind === 'math') { if (key === 'dispatch') return say('拆合車廂', 'Split the Train'); const game = mathGame(key) || RAIL_CATALOG.find(g => g.id === key); return game ? t(game.name) : key; }
   return { album: say('火車圖鑑', 'Train album'), trip: say('小島旅程', 'Island trip'), safety: say('安全課', 'Safety class'), cake: say('送蛋糕', 'Cake delivery'), crossing: say('過馬路', 'Crossing the road'), shapes: say('形狀車票', 'Shape tickets') }[kind] || id;
 }
@@ -32,7 +36,7 @@ async function cut(id, owner) {
   const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1; o.getContext('2d').drawImage(c, -l, -t); return `url("${o.toDataURL('image/png')}")`;
 }
 
-export async function openOffice({ stage, sfx, troubles = [] }) {
+export async function openOffice({ stage, sfx, go, troubles = [] }) {
   await loadEnglish(); const pieces = await Promise.all(['paper', 'pin', 'plank', 'plank-on', 'switch-off', 'switch-on'].map(async n => [n, await cut(`grownups/props#${n}`, stage.owner)]));
   const offsLayout = [], root = make('div', 'office'), wall = make('div', 'wall'); for (const [n, url] of pieces) if (url) stage.root.style.setProperty(`--${n}`, url); root.dataset.paper = ''; root.append(wall); stage.root.append(root);
   // 房子疊在紙上面：那一角留一個洞，手指才碰得到房子。
@@ -57,7 +61,19 @@ export async function openOffice({ stage, sfx, troubles = [] }) {
       lever(say('火車輔助', 'Train helper'), say('開太快會自己收油門', 'Eases off when too fast'), s.trainAssist, on => { updateSettings({ trainAssist: on }); draw(); }), lever(say('飛機穩定輔助', 'Flight helper'), say('放手就會回正', 'Levels out when you let go'), s.flightAssist, on => { updateSettings({ flightAssist: on }); draw(); }),
       lever(say('拿手機當方向盤', 'Tilt to steer'), tiltText, s.tilt, turnTilt));
     note(say('畫面', 'Picture'), row(plank(say('精緻', 'Best'), '', s.quality !== 'low', () => { updateSettings({ quality: 'high' }); draw(); }), plank(say('省電', 'Battery saver'), say('手機發燙就選這個', 'If the phone gets hot'), s.quality === 'low', () => { updateSettings({ quality: 'low' }); draw(); })));
-    const list = make('ul', 'rows'); for (const r of progress.report().slice(0, 8)) { const li = make('li'); li.append(make('span', '', nameOf(r.id)), make('b', '', `${say(`${r.times} 次`, `${r.times}×`)}${r.misses >= r.times * 3 && r.misses > 4 ? say('・常想很久', ' · thinks hard') : ''}`)); list.append(li); }
+    const recent=progress.report(), lessons=make('div');
+    for (const id of Object.keys(TEAMS)) {
+      const done=JOURNALS[id].filter((_,i)=>recent.some(row=>row.id===`crew:${id}:${i}`));
+      if (!done.length) continue;
+      lessons.append(make('p','',say(...TEAMS[id])+' · '+done.map(d=>en()?d.skill:d.learned).join(en()?', ':'、')));
+    }
+    if (recent.some(row=>row.id==='studio')) lessons.append(make('p','',say('自由玩 · 鋪軌道、排車廂、搭配顏色','Workshop · Planning tracks, ordering cars and combining colors')));
+    const works = workshop(progress.studio()).gallery.length;
+    const replay=works?open(say('看孩子的作品','Show the train'),()=>void go('studio',{show:true})):null;
+    if (replay) replay.dataset.gallery='';
+    note(say('這星期練了什麼','This week’s practice'),lessons.childElementCount ? lessons :
+      make('p','',say('和孩子一起到小小車隊，選輛車出發吧。','Pick a ride together in Island crew.')),replay);
+    const list = make('ul', 'rows'); for (const r of recent.filter(r=>!r.id.startsWith('crew:')).slice(0, 8)) { const li = make('li'); li.append(make('span', '', nameOf(r.id)), make('b', '', `${say(`${r.times} 次`, `${r.times}×`)}${r.misses >= r.times * 3 && r.misses > 4 ? say('・常想很久', ' · thinks hard') : ''}`)); list.append(li); }
     note(say('這星期玩了什麼', 'Played this week'), list.childElementCount ? list : make('p', '', say('還沒有紀錄。', 'Nothing yet.')), make('small', '', say('只存在這台手機，不會傳出去。', 'Stays on this device. Never sent anywhere.')));
     note(say('隱私和支援', 'Privacy and support'), make('p', '', say('沒有廣告、沒有內購、沒有追蹤。', 'No ads. No purchases. No tracking.')), open(say('隱私說明', 'Privacy policy'), () => page('privacy.html')), open(say('支援與聯絡', 'Support'), () => page('support.html')));
     note(say('火車資料', 'Train facts'), make('p', '', say('和孩子一起看 59 張圖，找找車頭、車窗和輪子有什麼不同。', 'Explore 59 pictures together. What is different about the noses, windows and wheels?')), open(say('打開火車資料', 'Open train facts'), trains));

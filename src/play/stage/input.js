@@ -140,14 +140,14 @@ export function createInput(stage) {
       } });
     },
 
-    turn(a, { min = -Infinity, max = Infinity, step = 0, spring = false, start = 0, move = true, onTurn, onEnd, sound = 'tap', buzz: shake = 'tap', priority = 0, area, tap: byTap = step || 90 } = {}) {
+    turn(a, { min = -Infinity, max = Infinity, step = 0, spring = false, start = 0, move = true, onTurn, onEnd, sound = 'tap', buzz: shake = 'tap', priority = 0, area, cancelRestores = false, tap: byTap = step || 90 } = {}) {
       let deg = start; const clamp = v => Math.min(max, Math.max(min, v)), put = (v, ms = 0) => { deg = v; if (move) { if (ms) void a.to({ rot: v }, ms, 'back'); else a.set({ rot: v }); } };
       const rest = tapped => { const end = spring ? start : step ? clamp(Math.round(deg / step) * step) : deg; if (end !== deg || tapped) put(end, 180); onTurn?.(end); onEnd?.(end); };
       const off = add(a, { sound, buzz: shake, priority, keep: true, pop: false, area, begin(f) {
-        const c = a.rect(), ang = q => Math.atan2(q.y - c.y, q.x - c.x) * 180 / Math.PI; let last = ang(f), raw = deg, tick = Math.round(deg / (step || 45));
+        const c = a.rect(), ang = q => Math.atan2(q.y - c.y, q.x - c.x) * 180 / Math.PI; const initial = deg; let last = ang(f), raw = deg, tick = Math.round(deg / (step || 45));
         return {
           move(q) { let d = ang(q) - last; last += d; if (d > 180) d -= 360; if (d < -180) d += 360; if (Math.hypot(q.x - c.x, q.y - c.y) < 24) return; raw = clamp(raw + d); put(raw); const n = Math.round(raw / (step || 45)); if (n !== tick) { tick = n; sfx.play('click-latch'); buzz('snap'); } onTurn?.(raw); },
-          up(q, tap, lost) { if (lost) return rest(false); if (tap && q.moved < 14) { let next = deg + (Math.abs(byTap) || 90) * Math.sign(byTap || 1); if (next > max || next < min) next = clamp(deg - byTap); if (next > max || next < min) next = start; put(spring ? next : clamp(next), 200); onTurn?.(deg); if (spring) void stage.wait(260).then(() => rest(true)); else onEnd?.(deg); return; } rest(false); },
+          up(q, tap, lost) { if (lost && cancelRestores) { put(initial, 120); return; } if (lost) return rest(false); if (tap && q.moved < 14) { let next = deg + (Math.abs(byTap) || 90) * Math.sign(byTap || 1); if (next > max || next < min) next = clamp(deg - byTap); if (next > max || next < min) next = start; put(spring ? next : clamp(next), 200); onTurn?.(deg); if (spring) void stage.wait(260).then(() => rest(true)); else onEnd?.(deg); return; } rest(false); },
         };
       } });
       off.set = (v, ms) => put(clamp(v), ms); Object.defineProperty(off, 'value', { get: () => deg }); return off;

@@ -13,9 +13,20 @@ export function createSideView({ stage, z = 5 }) {
   const group = (z2, name) => { const g = layer.actor('', { land: ['C', 'C', 0, 0], port: ['C', 'C', 0, 0], w: 4, h: 4, z: z2, name }); root.add(g); return g; };
   const wide = { land: 1680, port: 1700 }, drop = w => w * 896 / 1536 * (0.5 - EDGE);
   const ground = (z2, name) => { const g = layer.actor(`${P}side`, { land: ['C', 'C', 0, drop(wide.land)], port: ['C', 'C', 0, drop(wide.port)], w: wide, z: z2, name }); root.add(g); return g; };
-  ground(0, 'platform'); const train = group(1, 'side-train'), floor = ground(2, 'floor'), people = group(3, 'people');
+  const platform=ground(0, 'platform'), train = group(1, 'side-train'), floor = ground(2, 'floor'), people = group(3, 'people');
   floor.el.style.clipPath = `inset(${EDGE * 100}% 0 0 0)`;                       // 月台蓋住車輪
-  const size = () => { const k = stage.view.land ? 0.92 : 0.8; train.set({ scale: k }); people.set({ scale: k }); }; size(); stage.onLayout(size);
+  const size = () => {
+    const v=stage.view, k=v.land ? .92 : .8;
+    train.set({ scale:k }); people.set({ scale:k });
+    // 同時放大月台的前後兩層，地面接到儀表板下方，門檻和乘客腳底維持在同一條線上。
+    const edge=v.safe.t+(v.land?402:830);
+    const width=Math.max(v.land?1680:1700, v.w+8, (v.h-edge-(v.land?193:225)) / (1-EDGE) * 1536 / 896);
+    for (const tile of [platform,floor]) {
+      tile.resize(width);
+      tile.opts.land[3]=tile.opts.port[3]=drop(width);
+      void tile.to({x:0,y:drop(width)},0);
+    }
+  }; size(); stage.onLayout(size);
   // 車身左右各再接一節，寬螢幕才看不到車尾
   for (const n of [-1, 0, 1]) { const b = layer.actor(`${P}side-train#body`, { land: ['C', 'C', n * 1238, BODY], w: 1240, z: 0, name: 'side-body' }); train.add(b); }
   const doors = [-1, 1].map(sign => { const d = layer.actor(`${P}side-train#door-${sign < 0 ? 'l' : 'r'}`, { land: ['C', 'C', DOOR.x + sign * DOOR.w / 2, DOOR.y], w: DOOR.w, z: 2, live: true, name: 'side-door' }); train.add(d); d.sign = sign; return d; });

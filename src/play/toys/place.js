@@ -50,5 +50,15 @@ export function place(ctx, path) {
 }
 
 export function stand(ctx) {
-  return ctx.coach.stand({ land: ['R','B',-102,-127], port: ['R','B',-100,-148], w: 206 });
+  const actor = ctx.coach.stand({ land: ['R','B',-106,-132], port: ['R','B',-106,-148], w: 206 });
+  // 舞台按安全區縮放。直接把阿路的左右與上下邊界換成點，讓木牌和乘客都能避開他。
+  const reserve = ({ unit, land }) => {
+    const [, , x, y] = land ? actor.opts.land : actor.opts.port;
+    const style = ctx.stage.root.style;
+    style.setProperty('--alu-side', Math.ceil((actor.size.w / 2 - x) * unit + 8) + 'px');
+    style.setProperty('--alu-top', Math.ceil((actor.size.h / 2 - y) * unit + 8) + 'px');
+  };
+  reserve(ctx.stage.view);
+  ctx.stage.onLayout(reserve);
+  return actor;
 }

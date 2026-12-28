@@ -7,7 +7,7 @@ import { ANIMALS, BESIDE, BRIDGES, DECOR, HOUSES, HOUSE_W, ORDER, PLACES, PLANTS
 import { getLanguage } from '../../shared/i18n.js';
 
 const FILES = ['sky', 'sea', 'far', 'ground-station', 'ground-airport', 'ground-harbor', 'station', 'station-lit', 'places-1', 'places-1-lit', 'places-2', 'places-2-lit', 'garage-open', 'vehicles', 'backpack', 'rail', 'rail-bits', 'train-toy', 'houses', 'plants', 'rewards', 'acts', 'zebra', 'stickers-s', 'clouds'];
-export const packs = () => ['coach', ...FILES.map(f => `island/${f}`)], house = false;
+export const packs = () => ['coach', 'routes/fire', ...FILES.map(f => `island/${f}`)], house = false;
 
 /** 點了去哪裡。沒寫的只有小反應，不換場。 */
 const GO = { station: 'hub/train', carpark: 'hub/car', airport: 'hub/flight', garage: 'roundhouse', cake: 'lesson/cake', booth: 'lesson/shapes', pier: 'trip', ferry: 'trip', signal: 'safety', zebra: 'lesson/crossing', backpack: 'backpack', stop: 'mathtrain' };
@@ -135,7 +135,7 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, hud, p
   const puff = () => { const p = cars[0]?.point(); if (p) fx.burst('smoke', p.x - 34, p.y - 42, 4, { spread: 1 }); };
 
   // ---------------------------------------------------------------- 阿路、背包、點了就去
-  const home = BESIDE[params.at || today.spot] || BESIDE.station, aluW = 296, aluAt = (spot, isL) => { const b = BESIDE[spot] || home, p = onPlate(b[0], isL ? b[1] : b[3] ?? b[1], isL ? b[2] : b[4] ?? b[2], isL); return [p.x, p.y - aluW * .599]; };
+  const home = BESIDE[params.at || today.spot] || BESIDE.station, aluW = 208, aluAt = (spot, isL) => { const b = BESIDE[spot] || home, p = onPlate(b[0], isL ? b[1] : b[3] ?? b[1], isL ? b[2] : b[4] ?? b[2], isL); return [p.x, p.y - aluW * .599]; };
   const alu = coach.stand({ layer: near, land: aluAt(today.spot, true), port: aluAt(today.spot, false), w: aluW, z: 9000 });
   const pack = at('backpack'); if (art.has('island/backpack#open')) input.tap(pack, () => visit('backpack'), { sound: 'paper', down: a => { a.art('island/backpack#open'); void preload('backpack'); } });
   let leaving = false;
@@ -159,6 +159,18 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, hud, p
 
   // ---------------------------------------------------------------- 固定在角落的：星星罐、大人鎖牌
   const jar = hud.stars(progress.stars().total, { land: ['L', 'T', 88, 88], port: ['L', 'T', 88, 88] }); input.tap(jar, () => { sfx.play('star-2'); fx.burst('star', jar, 8); void voice.say('home/stars', { n: jar.count() }, { force: true }); });
+  const en = getLanguage() === 'en';
+  const team = hud.layer.actor('common/hud#sign', {
+    land:['C','T',-100,72], port:['C','T',0,78], w:348, h:140,
+    name:'team',label:en?'Island crew':'小小車隊', z:4,
+  });
+  team.text(en?'Island crew':'小小車隊',{size:en?33:41,color:'#552804'});
+  team.words.style.paddingLeft='26%';
+  team.add(hud.layer.actor('routes/fire',{x:-130,y:2,w:111,z:5}));
+  input.tap(team,()=>{
+    if (leaving) return;
+    leaving=true;coach.quiet();void go('team').then(ok=>{if (!ok) leaving=false;});
+  },{sound:'bell',priority:.45,down:()=>void preload('team')});
   const lock = new Actor(hud.layer, art.has('common/hud#lock-tag') ? 'common/hud#lock-tag' : 'common/hud#sign', { land: ['R', 'T', -88, 88], port: ['R', 'T', -88, 88], w: 140, name: 'grownups', label: '大人' }); input.tap(lock, () => { if (leaving) return; leaving = true; coach.quiet(); void go('grownups').then(ok => { if (ok === false) leaving = false; }); }, { sound: 'clunk', priority: .3, down: () => void preload('grownups') });
 
   // ---------------------------------------------------------------- 鏡頭

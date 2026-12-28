@@ -1,31 +1,34 @@
 # 島嶼交通學院
 
-和阿路一起開火車接朋友、開車送蛋糕，再搭小飛機穿過星星圈。
+選一輛車，和阿路到島上出任務。開地勤車送點心，搭救護車送毛毯，還能自己鋪鐵軌、幫小火車塗色。
 
-![阿路在島上的車站前等你](docs/images/island.webp)
+![小小車隊的六種車輛和自由玩工坊](docs/images/team.webp)
 
 ## 下載
 
-[iPhone 與 iPad 版](https://apps.apple.com/tw/app/id6819605203)　·　[Android 安裝檔 3.0.0](https://github.com/mars-tw/taiwan-island-drive/releases/download/v3.0.0/taiwan-island-drive-3.0.0.apk)　·　[遊戲介紹](https://mars-tw.github.io/taiwan-island-drive/)
+[iPhone 與 iPad 版](https://apps.apple.com/tw/app/id6819605203)　·　[Android 安裝檔 3.1.0](https://github.com/mars-tw/taiwan-island-drive/releases/download/v3.1.0/taiwan-island-drive-3.1.0.apk)　·　[遊戲介紹](https://mars-tw.github.io/taiwan-island-drive/)
 
 不用註冊，離線也能玩。沒有廣告、內購或訂閱。進度存在裝置上。
 
-Android 安裝檔使用測試簽章，無法覆蓋簽章不同的版本。移除原本的 App 會清除進度，請保留舊版。開源版保留遊戲音效、環境聲和朗讀，未收錄商店版配樂。
+本站 3.0.0 與 3.1.0 的 APK 使用相同的測試簽章，請直接更新。若原本的 App 簽章不同，請保留原來的 App。移除後會遺失進度。
+
+開源版保留音效、環境聲和語音，未收錄商店版配樂。小小車隊跑完五站後，由裝置朗讀數字。
 
 ## 手機畫面
 
-![看著海岸，把火車停在月台旁](docs/images/train.webp)
-![沿著海邊開車](docs/images/drive.webp)
-![駕著小飛機穿過星星圈](docs/images/flight.webp)
-![照著數字把貨物裝上車](docs/images/count.webp)
-![轉彎時別讓蛋糕倒下來](docs/images/cake.webp)
+![三節藍色車廂上貼著花朵、小鴨和星星](docs/images/studio.webp)
+![地勤車在停機坪的紅燈前等候](docs/images/airport.webp)
+![海邊的綠色垃圾車和向左轉的提示](docs/images/recycle.webp)
+![雨中慢行的救護車和候車亭](docs/images/medic.webp)
+![夜裡的小島上，阿路站在背包旁邊](docs/images/night.webp)
 
 ## 來島上玩什麼？
 
-- 點車站、停車場或機場，換你開火車、汽車或飛機。
-- 走進數學小火車，左右滑動換車廂。幫乘客排隊、數箱子，再把貨物裝上車。
-- 到車庫看 59 張列車插圖。放大看看車窗和輪子，點亮星星收藏喜歡的車。
-- 按住銅鎖三秒，再算出答案，就能替孩子選年齡、調整駕駛台，或切換繁體中文和英文。
+- 開捷運和公車接乘客，或是跟消防車、地勤車、垃圾車和救護車出任務。每輛車都有五站，跑完挑一張貼紙貼在車上。
+- 在「自由玩」鋪鐵軌、接車廂、選顏色。作品簿可以存三列小火車。
+- 到車站開火車，去停車場開車送蛋糕，或是搭小飛機穿過星星圈。
+- 走進數學小火車，幫乘客排隊、數箱子，把貨物裝上車。
+- 家長按住銅鎖三秒，算出答案後就能查看孩子這星期的練習和作品，也能依年齡調整駕駛台。
 
 ## 自己編譯
 
@@ -53,7 +56,7 @@ npm run native:check
 
 ## 舊進度
 
-曾在原來的網址玩過，請在原裝置打開[介紹頁](https://mars-tw.github.io/taiwan-island-drive/)。找到紀錄時，可以複製進度碼自行保存。3.0.0 尚不能匯入這段碼。家長設定裡的「小小列車長的舊紀錄」只接受該作的備份檔。
+曾在原來的網址玩過，請在原裝置打開[介紹頁](https://mars-tw.github.io/taiwan-island-drive/)。找到紀錄時，可以複製進度碼自行保存。3.1.0 尚不能匯入這段碼。家長設定裡的「小小列車長的舊紀錄」只接受該作的備份檔。
 
 ## 授權和聯絡
 

@@ -44,7 +44,7 @@ export async function create(ctx) {
   const body = lot.actor(skin(), { land: ['C', 'B', -20, -158], port: ['C', 'T', 0, 822], w: { land: 384, port: 450 }, z: 5, live: true, name: 'car', label: '車子' });
   const bucket = lot.actor('hub-car/props#bucket-0', { land: ['L', 'B', 120, -150], port: ['L', 'B', 115, -150], w: { land: 200, port: 200 }, z: 6, live: true, name: 'bucket', label: '油漆桶' }); if (more < 1) bucket.hide();
   const garage = lot.actor('hub-car/props#garage-0', { land: ['R', 'B', -145, -176], port: ['R', 'B', -130, -170], w: { land: 256, port: 230 }, z: 3, name: 'garage', label: '換一台車' }); if (more < 2) garage.hide();
-  coach.stand({ layer: lot, land: ['C', 'B', 282, -176], port: ['C', 'B', 30, -170], w: { land: 240, port: 230 }, z: 4 });
+  coach.stand({ layer: lot, land: ['C', 'B', 321, -176], port: ['C', 'B', 30, -170], w: { land: 240, port: 230 }, z: 4 });
 
   // 計時旗是可取下的挑戰，不會把還沒輪到的旅程當成通關。
   const flag = lot.actor('hub-car/props#timer', {

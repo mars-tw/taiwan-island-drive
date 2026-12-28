@@ -20,7 +20,7 @@ export const PORT = { signal: [1262, 452], zebra: [1105, 520], alu: [850, 566], 
 
 /** 阿路站在今天要去的地方旁邊（[地塊, x, y, 直向 x, 直向 y]）。 */
 export const BESIDE = {
-  station: ['station', 880, 560], carpark: ['station', 700, 560], airport: ['airport', 560, 440], math: ['station', 900, 560], garage: ['airport', 800, 430], cake: ['station', 610, 560], signal: ['station', 1190, 580, 1060, 572], zebra: ['station', 940, 566], booth: ['harbor', 760, 400], pier: ['harbor', 800, 620],
+  station: ['station', 904, 573], carpark: ['station', 899, 568], airport: ['airport', 560, 440], math: ['station', 900, 560], garage: ['airport', 800, 430], cake: ['station', 880, 578], signal: ['station', 913, 580, 869, 572], zebra: ['station', 903, 566], booth: ['harbor', 760, 400], pier: ['harbor', 800, 620],
 };
 
 /** 數學小火車的路：每塊地一條，兩頭鑽進山洞。y 是軌道中央。 */
@@ -51,7 +51,7 @@ export const ANIMALS = {
 };
 /** 不能玩、但是碰了有反應的：樹、路燈、花、石頭。 */
 export const PLANTS = [
-  ['station', 455, 575, 'lamp', 46], ['station', 95, 470, 'flower', 84], ['station', 1350, 560, 'flower', 84], ['station', 1015, 600, 'grass', 80], ['station', 560, 250, 'bench', 96],
+  ['station', 455, 575, 'lamp', 46], ['station', 95, 470, 'flower', 84], ['station', 1350, 560, 'flower', 84], ['station', 1140, 594, 'grass', 80], ['station', 560, 250, 'bench', 96],
   ['airport', 1270, 250, 'palm', 104], ['airport', 80, 330, 'cherry', 170], ['airport', 930, 590, 'flower', 80], ['airport', 520, 560, 'rock', 78],
   ['harbor', 180, 330, 'banyan', 190], ['harbor', 1240, 400, 'cherry', 160], ['harbor', 640, 560, 'fence', 90], ['harbor', 250, 600, 'palm', 110], ['harbor', 1180, 470, 'bench', 92],
 ];

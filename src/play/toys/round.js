@@ -115,6 +115,7 @@ export function playGame(ctx, game, build) {
     progress.keepRound(round);
     solved++;
     lamps.light(at);
+    if (!last) coach.alu?.cheer(1080);
     await toy.win(done, { last });
     if (!last) return open(lay({ first: false, resume: false }));
     await celebrate({ game, stamps: reward.stamps });

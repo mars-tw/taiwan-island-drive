@@ -51,8 +51,10 @@ export function openDispatch({ root, guide: showHint, done: onDone }, sfx){
     const {total,title,cue,nextStep}=dispatchGuide(dispatch,getLanguage(),retry);
     delete dialog.dataset.inTransit;
     dialog.innerHTML=dispatchMarkup(dispatch);
+    dialog.lang=getLanguage()==='en'?'en':'zh-Hant';
     dialog.querySelectorAll('.dispatch-wheels').forEach(wheels => wheels.remove());
     dialog.dataset.phase=phase;
+    dialog.dataset.classSize=q.level;
     dialog.querySelector('#dispatch-title').textContent=title;
     if(!cast||cast.front.length!==q.front||cast.rear.length!==q.rear||cast.front.length+cast.rear.length+cast.queue.length!==total)cast={front:Array.from({length:q.front},(_,i)=>i),rear:Array.from({length:q.rear},(_,i)=>q.front+i),queue:Array.from({length:total-q.front-q.rear},(_,i)=>q.front+q.rear+i)};
     const passenger=(id,seated=true)=>{const figure=document.createElement('span');figure.className='passenger-figure';figure.dataset.passenger=id;figure.append(artImage(`passenger-${id%6+1}-0`,'',seated?'passenger-face':'passenger-wait'),artImage(`passenger-${id%6+1}-1`,'','passenger-step'));return figure;};
@@ -65,7 +67,13 @@ export function openDispatch({ root, guide: showHint, done: onDone }, sfx){
       if(move) carriage.append(shortcut(move, dialog.querySelector(`[data-dispatch="${move}"]`).textContent));
     });
     const body=dialog.querySelector('.dispatch-body'),equation=dialog.querySelector('.dispatch-equation'),train=dialog.querySelector('.dispatch-train');
-    if(phase==='load')equation.textContent=t('{n}／{total} 位朋友上車',{n:q.front,total});
+    if(phase==='load'){
+      equation.textContent=t('{n}／{total} 位朋友上車',{n:q.front,total});
+      if(retry) {
+        const left=total-q.front;
+        dialog.querySelector('#dispatch-title').textContent=getLanguage()==='en' ? left+' still waiting' : '還有 '+left+' 位在等車';
+      }
+    }
     if(['split','subtract'].includes(phase))body.insertBefore(equation,train);
     if(phase==='load'){
       const queue=document.createElement('div');
@@ -79,13 +87,31 @@ export function openDispatch({ root, guide: showHint, done: onDone }, sfx){
       }
       body.insertBefore(queue,train);
     }
+    if (phase !== 'done') {
+      // 讓月台上的小貓每送一位乘客就往前走。座位和移動中的人仍由同一張調度單更新。
+      const platform=document.createElement('div');
+      platform.className='dispatch-platform';
+      platform.setAttribute('aria-hidden','true');
+      platform.innerHTML='<span class="yard-flowers"></span><span class="yard-bench"></span><span class="yard-cat"></span>';
+      const cat=platform.lastElementChild;
+      const at=70 - 46*(q.front+q.rear)/total;
+      cat.style.left=at+'%';
+      body.append(platform);
+      if (['add','remove'].includes(action) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const goBack=action==='remove';
+        cat.classList.add('walking');
+        if(goBack)cat.classList.add('returning');
+        const stride=(goBack?-1:1)*46/total;
+        cat.animate([{left:(at+stride)+'%'},{left:at+'%'}],{duration:700,easing:'ease-in-out'});
+      }
+    }
     if(phase==='subtract') drawAnswers(dialog,q.level==='small');
     dialog.querySelector('.dispatch-top').remove();
     if(phase==='done'){
       // 舞台自動發貼紙、回車廂，這段時間不再顯示無法按的「再開一班」。
       dialog.querySelector('.dispatch-controls').hidden=true;
       train.replaceWith(artImage('train-platform','','departure-train'));
-      equation.textContent=`${total} − ${q.rear} ＝ ${q.front}`;
+      equation.textContent=`${total} － ${q.rear} ＝ ${q.front}`;
     }
     const note=document.createElement('p');note.className='math-save';note.setAttribute('role','status');note.hidden=studentSaved();note.textContent=t(studentSaved()?'學生證記下來囉！':'這次無法儲存，關閉後可能不會保留。');dialog.querySelector('.dispatch-body').append(note);
     if(!studentSaved()){note.classList.add('save-failed');const completed=dialog.querySelector('.dispatch-completed');if(completed)completed.textContent=t('已完成 {n} 班調度；本次尚未儲存。',{n:dispatch.completed});}
