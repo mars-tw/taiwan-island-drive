@@ -1,4 +1,4 @@
-// R50: text helpers for Coast Practice and the scene rounds (content-r*).
+
 // Lesson and scene modules keep returning the Chinese sentence: later rounds compare and rewrite
 // those sentences (replace, startsWith, name swaps), and the tests read them. Screens translate the
 // finished sentence last with tx(). Sentences with values are written as one key with {names}, so

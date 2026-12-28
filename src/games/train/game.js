@@ -1,7 +1,7 @@
 import {ROUTES,LESSONS,VEHICLES,clamp} from './config.js';
 import {createPhysics,stepTrain,stoppingDistance} from './physics.js';
 import {t} from '../../shared/i18n.js';
-// R50: hints are built with t() each time (Chinese mode returns the exact old text). Toasts keep
+
 // the Chinese key and are translated in getState(); infractions stay Chinese (compared in tests).
 const FINISHED='課程完成。你已把乘客平穩送到車站。';
 export class TrainGame{
@@ -14,7 +14,7 @@ export class TrainGame{
   }
   pause(){this.paused=true;} resume(){if(!this.completed)this.paused=false;} reset(){return this.start(this.lessonId);}
   notify(text){this.toast=text;this.toastUntil=this.elapsed+5;}
-  /** R50: after a language switch, rebuild the hint in the new language (the toast follows by itself). */
+  
   relocalize(){this.hint=this.completed?t(FINISHED):this.buildHint();}
   togglePower(){if(Math.abs(this.physics.v)>.2)return this.notify('行駛中保持主電源開啟。先停好再關電源。');this.controls.power=!this.controls.power;}
   prepare(){if(this.controls.emergency)return this.releaseEmergency();if(Math.abs(this.physics.v)>.15)return this.notify('先慢慢停下來，再準備出發。');if(this.serviced){this.toggleDoors();if(this.completed)return;}this.controls.power=true;this.controls.doors=false;this.controls.direction=1;this.controls.brake=0;this.controls.throttle=0;this.stopAssist=false;this.notify('準備好了！按綠色的「開始前進」。');}

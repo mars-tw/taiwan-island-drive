@@ -1,8 +1,8 @@
 // Ported from Taiwan Train Math 1.11.0 (src/train-images.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
 // Changed for the academy: header added, line endings normalised; logic unchanged.
-// See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
-// R50 (academy): photoLabel() is a caption, so it returns text in the current language
+// See public/licenses/taiwan-train-math/NOTICE.txt.
+
 // (Chinese output unchanged).
 import { t } from "../../shared/i18n.js";
 

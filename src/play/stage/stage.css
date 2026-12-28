@@ -1,0 +1,25 @@
+/* 手機遊戲的底：整個畫面一塊，不能捲、不能選字、不能放大、點了沒有灰底。 */
+:root{--sl:max(env(safe-area-inset-left,0px),var(--sai-left,0px));--st:max(env(safe-area-inset-top,0px),var(--sai-top,0px));--sr:max(env(safe-area-inset-right,0px),var(--sai-right,0px));--sb:max(env(safe-area-inset-bottom,0px),var(--sai-bottom,0px))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#7fd0f4;position:fixed;inset:0;-webkit-text-size-adjust:100%;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif}
+#app{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:default}
+#app *{pointer-events:none}
+#app [data-paper],#app [data-paper] *{pointer-events:auto}
+#app [data-paper]{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.stage{position:absolute;inset:0;overflow:hidden;contain:strict}
+.stage.back{visibility:hidden}
+.layer{position:absolute;left:0;top:0;width:0;height:0}
+.layer.moving{will-change:translate}
+.a{position:absolute;left:0;top:0;transform-origin:50% 50%}
+.a.live{will-change:translate}
+.a.kid{left:50%;top:50%}
+.a>.s{position:absolute;left:0;top:0;width:100%;height:100%;display:block;background-repeat:no-repeat;-webkit-user-drag:none}
+.a.wait>.s{opacity:0}
+.a>.ph{border:3px solid #16375f;border-radius:18px;font:700 12px/1.2 sans-serif;color:#16375f;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.a>.t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1}
+.a>.glow{position:absolute;inset:-26%;border-radius:50%;background:radial-gradient(closest-side,#fff6bfee 0%,#ffe27acc 38%,#ffd04a66 62%,#ffc93a00 100%)}
+.a>.shade{position:absolute;left:12%;right:12%;bottom:-22%;height:26%;border-radius:50%;background:radial-gradient(closest-side,#0c2a4a66,#0c2a4a00)}
+.fx{position:absolute;left:0;top:0;width:100%;height:100%}
+.view3d{position:absolute;left:0;width:100%;display:block}
+.veil{position:absolute;inset:0;background:#0b2f57;opacity:0}

@@ -1,6 +1,6 @@
-// R48 B line math 1: 海風站上下車. DOM-free trip generator and checker.
+
 // Each stop: some passengers get off, then some get on. Station names come from the train routes.
-// R50: every sentence here stays Chinese (zh() only fills in values); the screen shows it through tx().
+
 import { normalizeAge, createRng, randInt, numberChoices, stationNames } from '../puzzles/common.js';
 import { zh } from './room-text.js';
 

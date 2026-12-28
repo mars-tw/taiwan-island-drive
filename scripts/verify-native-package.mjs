@@ -28,11 +28,14 @@ check('native-version-matches-source',project.includes(`MARKETING_VERSION = ${ve
 const support=await readFile(join(root,'public/support.html'),'utf8');
 check('support-never-opens-external-app',!support.includes('window.open(')&&!support.match(/href=["'](?:https?:|mailto:|tel:)/i));
 const build=join(root,'dist-native');
-for(const file of ['index.html','car/index.html','train/index.html','flight/index.html','privacy.html','support.html','models/aircraft.glb','models/train.glb','models/coupe.glb'])check('bundled-'+file,(await stat(join(build,file))).size>0);
+for(const file of ['index.html','privacy.html','support.html','models/aircraft.glb','models/train.glb','models/coupe.glb'])check('bundled-'+file,(await stat(join(build,file))).size>0);
 const top=await readdir(build);check('no-web-worker-or-source-archive',!top.some(x=>['sw.js','precache.json','downloads','textures'].includes(x)));
 for(const file of ['licenses/taiwan-train-math/LICENSE.txt','licenses/taiwan-train-math/NOTICE.txt'])check('math-attribution-'+file,(await readFile(join(build,file),'utf8'))===(await readFile(join(root,'public',file),'utf8')));
 const native=await readFile(join(root,'src/shared/native.js'),'utf8');
 check('local-only-voices',native.includes('localService===true')&&!native.includes('.openInstall('));
-const guard=await readFile(join(root,'src/shared/parent-gate.js'),'utf8');
-check('parent-gate-and-native-external-block',guard.includes('createGateSession')&&guard.includes('nativeBlocked')&&guard.includes('event.stopImmediatePropagation()'));
+
+const office=await readFile(join(root,'src/play/office.js'),'utf8'),entry=await readFile(join(build,'index.html'),'utf8');
+check('no-links-in-game',!/<a\b/.test(entry)&&!/window\.open\(|location\.(?:assign|href)\s*[(=]/.test(office)&&office.includes("replaceWith(make('span'"));
+const shell=await readFile(join(root,'ios/App/App/SafeAreaBridgeViewController.swift'),'utf8'),activity=await readFile(join(root,'android/app/src/main/java/tw/mars/islandtransport/MainActivity.java'),'utf8');
+check('full-screen-shells',shell.includes('prefersStatusBarHidden: Bool { true }')&&shell.includes('isScrollEnabled = false')&&activity.includes('WindowInsetsCompat.Type.systemBars()'));
 console.log(JSON.stringify({status:'PASS',checks:checks.length,appId:config.appId,binarySigningVerifiedByThisCheck:false,submissionReady:false}));

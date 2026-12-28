@@ -1,0 +1,31 @@
+/* 大人的辦公室：木板公布欄上釘著牛皮紙。給大人看的，可以有字、可以上下捲。 */
+.office{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(var(--st) + 10px) calc(var(--sr) + 22px) calc(var(--sb) + 30px) var(--house,96px);z-index:20;scrollbar-width:none;color:#3f2a14;font-size:16px;line-height:1.55}
+.office::-webkit-scrollbar{display:none}
+.office .wall{columns:300px;column-gap:22px;max-width:1180px;margin:0 auto}
+@media (orientation:portrait) and (max-width:700px){.office{top:var(--house-top,96px);-webkit-mask-image:linear-gradient(transparent 0,#000 16px);mask-image:linear-gradient(transparent 0,#000 16px);padding:0 calc(var(--sr) + 14px) calc(var(--sb) + 30px) calc(var(--sl) + 14px)}}
+.slot{break-inside:avoid;padding:30px 0 4px}
+.note{position:relative;margin:0;padding:8px 2px 2px;border:26px solid transparent;border-image:var(--paper) 46 fill/26px stretch;filter:drop-shadow(0 6px 5px #3a210a55)}
+.slot:nth-child(odd) .note{transform:rotate(-.7deg)}.slot:nth-child(even) .note{transform:rotate(.6deg)}
+#app .note:before{content:'';position:absolute;left:50%;top:-44px;width:34px;height:44px;margin-left:-14px;background:var(--pin) center/contain no-repeat;pointer-events:none}
+.note h2{margin:0 0 10px;font-size:20px;line-height:1.25;font-weight:900;color:#5a3411}
+.note p{margin:0 0 8px}.note small{color:#6d4f2c}
+.planks{display:flex;flex-wrap:wrap;gap:12px}.planks.tall .plank{flex-basis:100%}
+.plank{flex:1 1 90px;min-height:64px;min-width:84px;padding:8px 12px;border:0;font-family:inherit;font-size:17px;font-weight:800;line-height:1.25;color:#5a3411;background:none;border:16px solid transparent;border-image:var(--plank) 40 fill/16px stretch;padding:2px 4px;position:relative;transition:transform .09s}
+.plank:active{transform:translateY(3px) scale(.98)}
+.plank small{display:block;font-weight:600;font-size:13px;color:#6b451c}
+.plank.on{color:#16375f;border-image-source:var(--plank-on)}.plank.on small{color:#28507f}
+.pull{display:flex;align-items:center;gap:14px;min-height:64px;width:100%;padding:4px 0;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.pull b{flex:1;font-size:17px}.pull b small{display:block;font-weight:500;font-size:13px}
+.pull i{flex:none;width:96px;height:62px;background:var(--switch-off) center/contain no-repeat}
+.pull.on i{background-image:var(--switch-on)}
+.heights{display:flex;gap:12px;align-items:flex-end}.heights .plank{flex:1 1 70px;min-width:0;border-width:16px 9px;border-image-width:16px 12px;white-space:nowrap;font-size:16px}.heights .plank:nth-child(1){min-height:70px}.heights .plank:nth-child(2){min-height:92px}.heights .plank:nth-child(3){min-height:114px}
+.open{display:block;width:100%;min-height:64px;text-align:left;margin:10px 0 0}
+.rows{margin:0;padding:0;list-style:none}.rows li{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:2px dotted #a8793f66}.rows li:first-child{border:0}
+.sheet{position:absolute;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;padding:calc(var(--st) + 26px) calc(var(--sr) + 24px) calc(var(--sb) + 30px) var(--house,104px);background:#4a2b10cc;color:#3f2a14;font-size:16px;line-height:1.7}
+.sheet::-webkit-scrollbar{display:none}
+.sheet .note{max-width:760px;margin:0 auto;transform:none;padding:34px 28px 30px}
+.sheet h1{font-size:25px;line-height:1.3;margin:0 0 10px;color:#5a3411}.sheet h2{font-size:19px;margin:20px 0 6px}.sheet h3{font-size:17px;margin:16px 0 4px}
+.sheet a{color:#1f5c8f}.sheet .addr{word-break:break-all;-webkit-user-select:text;user-select:text}
+@media (orientation:portrait) and (max-width:700px){.sheet{padding:calc(var(--house-top,96px) + 24px) 14px calc(var(--sb) + 24px)}}
+#app .hole{position:absolute;z-index:60;pointer-events:auto}
+.ring{pointer-events:none}

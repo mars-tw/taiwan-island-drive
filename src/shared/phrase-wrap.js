@@ -1,4 +1,4 @@
-// R49 修正輪：中文說明與提示只在「詞和詞之間」或標點後換行（學院新程式，MIT）。
+
 // 搭配 CSS `word-break: keep-all`：中文字之間預設不能斷，只有標點、空格和這裡插入的 <wbr> 可以斷。
 // 瀏覽器內建的斷詞（Intl.Segmenter）常把「分車」「月台」「代幣」切成單字，所以單字段一律黏住左右鄰居，
 // 只在兩個至少兩字的詞中間放 <wbr>。沒有 Segmenter 的環境就只靠標點斷行。
@@ -22,7 +22,7 @@ const PUNCT = /[，、。！？；：,.!?;:\s「」『』（）]/;
 /** Escaped HTML for one line of child-facing Chinese text, with <wbr> only between two real (2+ character) words. */
 export function phraseHtml(text, { segment = segmenter } = {}) {
   const value = String(text ?? '');
-  // R50：英文（沒有中文字的句子）不套中文黏詞規則，照一般單字在空格處換行。
+
   if (!segment || !CJK.test(value)) return esc(value);
   const inside = new Set(), before = new Set();
   for (const word of KEEP) for (let at = value.indexOf(word); at >= 0; at = value.indexOf(word, at + 1)) for (let i = 1; i < word.length; i++) inside.add(at + i);

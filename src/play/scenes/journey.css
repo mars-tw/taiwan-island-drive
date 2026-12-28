@@ -1,0 +1,59 @@
+.island-hike,.safe-world{position:absolute;inset:0;overflow:hidden}
+.island-hike{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8vh;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#app #academy-lobby .island-hike button,#app #academy-lobby .safe-dock button{background:none;box-shadow:none;border:0;padding:0;filter:drop-shadow(0 5px 4px #46280b55)}
+.hike-choices{display:flex;align-items:flex-end;justify-content:center;gap:2vw;width:100%}
+.hike-choices button{position:relative;display:flex;align-items:center;justify-content:center}
+.island-hike[data-stop="0"] .hike-choices{margin-top:34vh}
+.island-hike[data-stop="0"] button img:first-child{height:min(32vh,32vw);width:auto}
+.island-hike[data-stop="0"] button img+img{position:absolute;width:77%;top:52%;right:0;filter:drop-shadow(0 4px 2px #6f420766)}
+.island-hike[data-stop="1"] img{width:4.2vw;max-width:52px;height:13vmin}
+.island-hike[data-stop="1"] .gap img{width:7vw;max-width:85px;height:18vmin}
+.landing-plane{display:flex;align-items:center;justify-content:center;gap:2vw}
+.landing-plane>img{width:30vmin}
+.lane-lights{display:grid;grid-template-columns:repeat(3,min(5vw,5.6vh));gap:4px}
+.lane-lights img{width:100%}
+#app #academy-lobby .island-hike[data-stop="2"] button{background:url('/art/r54/trip-lane.webp') center/100% 100%;padding:4vmin 5vmin}
+.starlit img{width:20vmin}
+#app #academy-lobby .island-hike button:active,#app #academy-lobby .safe-dock button:active{filter:brightness(1.27)}
+.safe-world .safety-view{position:absolute;inset:0;width:100%;height:100%;border:none;box-shadow:none;border-radius:0}
+.safe-world .ss-stage{--keep:.15}
+.safe-world .ss-lamp{left:21%;top:13%;width:14%}
+.safe-world .ss-look::after{display:none}
+.safe-world .ss-stage[data-look=light] .ss-lamp,.safe-world .ss-stage[data-look=go] .ss-lamp,.safe-world .ss-stage[data-look=door] .ss-door{filter:drop-shadow(0 0 12px #fff380)}
+.safe-dock{position:absolute;bottom:calc(var(--sb) + 3vmin);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;z-index:6}
+#app #academy-lobby .safe-dock button{background:url('/play/places/plank-on.webp') center/100% 100% no-repeat;width:30vmin;height:22vmin;display:grid;place-items:center}
+.safe-dock img{width:75%;height:16vmin;object-fit:contain}
+@media(orientation:portrait){
+ .island-hike[data-stop="0"] .hike-choices{margin-top:20vh;display:grid;grid-template-columns:repeat(2,32vw);gap:2vh 8vw}
+ .island-hike[data-stop="0"] button img:first-child{height:39vw}
+ .island-hike[data-stop="1"] .hike-choices,.island-hike[data-stop="2"] .hike-choices{flex-direction:column;align-items:center;gap:3vh}
+ .island-hike[data-stop="1"] img{width:8vw;height:14vw}
+ .island-hike[data-stop="1"] .gap img{width:12.5vw;height:22vw}
+ .island-hike[data-stop="2"] .lane-lights{grid-template-columns:repeat(4,7vw)}
+ .safe-world .safety-view{height:100%;inset:0}
+ .safe-world .ss-stage{width:100%;height:100%;aspect-ratio:auto;top:0;left:0;transform:none;background-size:auto 100%;overflow:visible}
+ .safe-world .ss-stage[data-mode=car]{background-size:100% 100%}
+ .safe-world .ss-stage[data-mode=flight]{background-size:100% 100%}
+ .safe-world .ss-stage[data-mode=train]{background-size:100% 100%}
+ .safe-world .ss-lamp,.safe-world .ss-stage[data-mode=flight] .ss-lamp{left:9%;top:21%;width:24%}
+ .safe-world .ss-stage .ss-stop{width:22%;right:9%}
+ .safe-world .ss-stage .ss-walker{width:15%}
+ .safe-world .ss-stage .ss-plane{width:35%}
+ .safe-world .ss-stage .ss-friend{width:20%;bottom:21%}
+ .safe-world .ss-stage .ss-roller{width:33%}
+ .safe-dock{bottom:calc(var(--sb) + 8vw)}
+ #app #academy-lobby .safe-dock button{width:40vw;height:30vw}
+ .safe-dock img{height:20vw}
+}
+/* 寬螢幕原本裁掉月台底部。讓候車的孩子站在門的兩側，保留腳下空間。 */
+#app #academy-lobby .safe-world .ss-stage:is([data-look=brake],[data-look=wait]) .ss-stop {animation:none}
+#app #academy-lobby .safe-world .ss-stage:is([data-look=brake],[data-look=wait]) .ss-stop,
+#app #academy-lobby .safe-world .ss-stage[data-look=door] :is(.ss-door,.ss-ring),
+#app #academy-lobby .safe-world .ss-stage[data-look=go] .ss-lamp {pointer-events:auto;touch-action:none;cursor:pointer}
+@media (orientation:landscape) {
+ .safe-world .ss-stage[data-mode=train]{--keep:.72}
+ .safe-world .ss-stage .ss-friend:not(.is-aboard){width:min(11%,19cqh);bottom:max(11%,calc((100% - 100cqh) * .28 + 4cqh))}
+ .safe-world .ss-stage[data-mode=train] .ss-stop{top:41%;width:min(14%,24cqh);right:20%}
+ .safe-world .ss-stage[data-mode=flight] .ss-stop{width:min(14%,24cqh)}
+ .safe-world .ss-stage .ss-lamp{width:min(14%,22cqh)}
+}

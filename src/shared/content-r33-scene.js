@@ -1,4 +1,4 @@
-import {cakeView as oldCake,crossingView as oldCrossing,boardingScene as oldBoarding,boardingCue as oldCue,holdFeedback as oldHold,roadPicture as oldPicture,CROSSING_ROADS} from './content-r32-scene.js';
+import {cakeView as oldCake,crossingView as oldCrossing,boardingScene as oldBoarding,boardingCue as oldCue,holdFeedback as oldHold,roadPicture as oldPicture,cakeLean,CROSSING_ROADS} from './content-r32-scene.js';
 import {queueFrame} from './content-r10-scene.js';
 import {PASSENGER_NAMES} from './content-r33.js';
 import {t,translateText} from './i18n.js';
@@ -16,7 +16,7 @@ export function cakeView(g){
  const fill=Math.min(v.fill,Math.round(100-Math.abs(v.shift)/32*96)),tone=fill<30?'red':fill<80?'yellow':'green';
  return Object.freeze({...v,fill,tone,pose:Object.freeze(pose),ground:pose,roofShift:v.shift*1.8,roadArt:roadPicture(g),bayExit:exit,bayPan:(1-main)*100,
   text:exit>0&&exit<1?t('沿出口慢慢離灣。'):exit===1?t('回到主路了，慢慢前進。'):v.text,
-  speedText:t('車速：{speed}・傾角 {deg}°',{speed,deg:Math.abs(v.angle)}),status:'',mirrored:roadPicture(g).mirror});
+  speedText:t('車速：{speed}・蛋糕{lean}',{speed,lean:cakeLean(v.angle)}),status:'',mirrored:roadPicture(g).mirror});
 }
 export function crossingView(g){
  const v=oldCrossing(g),tr=v.traffic;

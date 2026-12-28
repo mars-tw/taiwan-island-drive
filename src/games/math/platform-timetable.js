@@ -1,6 +1,6 @@
-// R48 B line math 2: 月台時刻表. DOM-free timetable generator and checker on a 12-hour clock.
+
 // Times are minutes after midnight, always between 1:00 and 12:55, so no board ever wraps past 12.
-// R50: every sentence here stays Chinese (zh() only fills in values); the screen shows it through tx().
+
 import { normalizeAge, createRng, randInt, pickOne, shuffled, stationNames, RAIL_COLORS } from '../puzzles/common.js';
 import { zh } from './room-text.js';
 

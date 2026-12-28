@@ -33,7 +33,7 @@ export function crossingView(g){
  const p=clamp(time/total),travel=yielding?clamp(time/.3)*.16:clamp((p-.09)/.91)*.84+.16;
  const x=side==='left'?4+92*travel:96-92*travel;
  const traffic=Object.freeze({...old.traffic,x,top:CROSSING_ROADS[g.stage].center-5,yielding,motion:yielding?'讓行':p<.28?'接近':p>.78?'離開':'通過'});
- // R50: motion stays a Chinese code word (data-motion); the road line is one whole sentence.
+
  const moving={接近:'車正在接近',通過:'車正在通過',離開:'車正在離開',讓行:'車正在讓行'};
  const sides=Object.freeze(Object.fromEntries(Object.entries(old.sides).map(([s,v])=>[s,Object.freeze({...v,road:!v.observed?v.road:t(v.car?(yielding?'車停在線前':moving[traffic.motion]):'路面淨空')})])));
  let text=old.text;

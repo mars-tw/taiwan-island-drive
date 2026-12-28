@@ -1,4 +1,4 @@
-// R48 B line puzzle 2: 調車場排車廂. DOM-free rules, levels and a tiny breadth-first solver.
+
 // Each track is a stub siding: index 0 is the buffer stop, the last car is next to the shunting engine.
 import { normalizeAge, createRng, shuffled, randInt, RAIL_COLORS } from './common.js';
 import { zh } from '../math/room-text.js';

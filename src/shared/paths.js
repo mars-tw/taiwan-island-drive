@@ -1,4 +1,3 @@
-export const APP_REPOSITORY = 'https://github.com/mars-tw/taiwan-island-drive';
 export function resolveAppBase(pageUrl, relativeRoot = './') {
   return new URL(relativeRoot, pageUrl).href;
 }

@@ -1,6 +1,7 @@
 // Procedural celebration feedback shared by all modes: confetti burst, a big
 // sticker pop and a short major-chord chime. No image or audio files needed.
 import { readSettings } from './settings.js';
+import { appUrl } from './paths.js';
 
 export const CHIMES = Object.freeze({
   star: [[784, 0, 0.12], [1047, 0.08, 0.18]],
@@ -52,7 +53,7 @@ const CSS = `.academy-celebrate{position:fixed;inset:0;pointer-events:none;z-ind
 .academy-confetti.round{border-radius:50%;width:11px;height:11px}
 @keyframes academy-confetti{0%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1)}}
 .academy-sticker{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:flex;align-items:center;gap:.35em;padding:.42em .9em .42em .55em;border-radius:999px;background:#fff8d6;color:#5a3b00;border:4px solid #ffc23d;box-shadow:0 10px 0 rgba(120,70,0,.18),0 18px 34px rgba(0,0,0,.18);font:900 clamp(20px,4.6vmin,34px)/1.1 'Microsoft JhengHei','PingFang TC',sans-serif;white-space:nowrap;animation:academy-sticker 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
-.academy-sticker b{font-size:1.35em;line-height:1;filter:drop-shadow(0 2px 0 #c98a00)}
+.academy-sticker img{width:1.7em;height:1.7em;object-fit:contain;margin:-.3em 0}
 .academy-sticker.big{font-size:clamp(26px,6.4vmin,46px);background:#fff;border-color:#3ec7a7;color:#0f4d43}
 @keyframes academy-sticker{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.92)}}
 @media (prefers-reduced-motion:reduce){.academy-confetti{display:none}.academy-sticker{animation:academy-fade 1.6s linear forwards}@keyframes academy-fade{0%,80%{opacity:1}100%{opacity:0}}}`;
@@ -93,7 +94,7 @@ export function celebrate({ text = '', kind = 'star', x = 0.5, y = 0.42, pieces 
     const sticker = document.createElement('div');
     sticker.className = `academy-sticker${big ? ' big' : ''}`;
     sticker.style.cssText = `--x:${px};--y:${py}`;
-    sticker.innerHTML = `<b>${kind === 'station' ? '🎉' : kind === 'finish' ? '🏆' : '⭐'}</b><span></span>`;
+    sticker.innerHTML = `<img src="${appUrl(`art/${kind === 'station' ? 'r5/flag' : kind === 'finish' ? 'r6/badge' : 'r8/coast-star'}.png`)}" alt=""><span></span>`;
     sticker.querySelector('span').textContent = text;
     created.push(sticker);
   }

@@ -2,7 +2,7 @@ import { FEET,KNOTS,G } from './physics.js';
 import { RUNWAY,MAP_EXTENT } from './config.js';
 import { NAVIGATION_POINTS,getFlightTargets,getFlightTarget } from './flight-plans.js';
 export const WAYPOINTS=NAVIGATION_POINTS;
-// R50: messages stay Chinese in the mission state (tests and rules read them); the screen
+
 // translates them when drawn. fill() builds a message from its dictionary key.
 const fill=(key,params)=>key.replace(/\{(\w+)\}/g,(whole,name)=>params[name]??whole);
 export function newMission(mode,map='coast',options={}){

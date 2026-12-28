@@ -2,9 +2,9 @@
 import {progressStorage} from './student-save.js';
 export const SAFETY_KEY = 'island-transport:safety:v1';
 export const SAFETY_STOPS = Object.freeze([
-  {mode:'car', name:'路口停看走', rule:'停穩後等綠燈，路口空了再走。'},
-  {mode:'train', name:'月台接朋友', rule:'停穩、開門、等候上車，關門後才出發。'},
-  {mode:'flight', name:'跑道先看清', rule:'跑道使用中，先等一等；空了再確認出發。'},
+  {mode:'car', name:'路口停看走', rule:'停好等綠燈，路口空了再走。'},
+  {mode:'train', name:'月台接朋友', rule:'停好開門，等大家上車再關門。'},
+  {mode:'flight', name:'跑道先看清', rule:'有飛機就先等，跑道空了再出發。'},
 ].map(Object.freeze));
 export function normalizeSafety(value) {
   return {completed:Number.isInteger(value?.completed) && value.completed >= 0 && value.completed <= 3 ? value.completed : 0};
@@ -61,7 +61,7 @@ export class SafetyLesson {
     }
     if(action==='wait'&&this.stage===2){this.waiting=true;return true;}
     if(action==='depart'){
-      if(!this.ready){this.message=this.stage===0?'先停穩，再等綠燈和路口清空。':this.stage===1?'先停穩接客，等朋友上車後關門。':'跑道使用中，先按「等一等」觀察。';return false;}
+      if(!this.ready){this.message=this.stage===0?'先停好，再等綠燈，等車和人都過去。':this.stage===1?'先停好、開門，等大家上車再關門。':'跑道上有飛機，先按「等一等」。';return false;}
       this.braking=false;this.completed=Math.max(this.completed,this.stage+1);
       this.phase=this.stage===2?'done':'checkpoint';this.checkpoint({completed:this.completed});return true;
     }

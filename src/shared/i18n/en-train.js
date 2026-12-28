@@ -1,6 +1,6 @@
-// R50 English dictionary — owner: L3. Scope: 火車課：train/index.html 內文、src/games/train/.
-// Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
-// Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
+
+
+
 // Already in other dictionaries and reused here as is: 準備出發, 開門接客, 幼兒模式, 下一站, 再練一次,
 // 關閉, 車門開啟, 阿路教練, 海風站接朋友 (en-core); 停穩了, 慢慢開, 前進, 海風站, 城市兩站行, 紅燈等一等,
 // 森林三站遊, 煞車 (en-scenes); 行車速度, 台灣風景路線, {n} 顆星評等 (en-car).
@@ -62,7 +62,7 @@ export default Object.freeze({
   '解除煞車': 'Release brake',
   '關門出發': 'Close and go',
   '3～5 歲幼兒模式 · 看顏色、聽教練': 'Ages 3–5 · Watch the colors, listen to the coach',
-  '家長／進階操作 ⌄': 'Grown-up controls ⌄',
+  '進階操作 ⌄': 'Advanced controls ⌄',
   '收起進階操作 ⌃': 'Hide controls ⌃',
   '火車停穩了，再按「解除」。': 'The train has stopped. Tap "Release brake".',
   '跟著亮起的按鈕，準備出發！': 'Follow the glowing button. Get ready!',
@@ -132,7 +132,7 @@ export default Object.freeze({
   '繼續課程': 'Resume lesson',
   '關閉語音教練': 'Turn off voice coach',
   '開啟語音教練': 'Turn on voice coach',
-  '3D 火車駕駛視野': '3D train view',
+  '從駕駛座看出去的風景': "The view from the driver's seat",
   '外部視角 ↗': 'Outside view ↗',
   '駕駛艙 ↙': 'Cab view ↙',
   '路段限速': 'Speed limit',
@@ -143,10 +143,10 @@ export default Object.freeze({
   '路線暢通': 'Track clear',
   '正在準備駕駛艙': 'Getting the cab ready',
   '正在準備列車與風景': 'Getting the train and scenery ready',
-  '這台瀏覽器無法啟動 3D 畫面': "This browser can't show 3D",
-  '請在 Safari 或 Chrome 重新開啟。': 'Please open it again in Safari or Chrome.',
-  '模型載入未完成': "The models didn't finish loading",
-  '請重新整理，或確認網路連線後再試。': 'Reload the page, or check the internet and try again.',
+  '這台瀏覽器無法啟動 3D 畫面': 'The view is not ready yet',
+  '請在 Safari 或 Chrome 重新開啟。': 'Close the game and open it again.',
+  '模型載入未完成': 'The train is still on its way',
+  '請重新整理，或確認網路連線後再試。': 'Open it again later, or check the internet.',
   '課程暫停': 'Lesson paused',
   '繼續駕駛 ▶': 'Keep driving ▶',
   '重新開始這一課': 'Restart this lesson',
@@ -211,7 +211,7 @@ export default Object.freeze({
   '停穩後可解除': 'Release after you stop',
   '鳴笛 ♬': 'Horn ♬',
   '先收動力，再平順煞車': 'Ease off the power, then brake smoothly',
-  '兒童教學模擬 · 操作參數為原創設定': "A kids' learning game · Original controls",
+  '給小朋友玩的開火車遊戲': 'A train driving game for kids',
   '操作說明': 'How to drive',
 
   // ---- route and lesson picker (settings dialog)
@@ -225,7 +225,7 @@ export default Object.freeze({
   '教練顯示煞車距離，超速協助減速': 'The coach shows the stopping distance and slows you down if you go too fast',
   '大按鈕、中文語音；進階操作可展開': 'Big buttons and a voice coach. More controls inside.',
   '開始這一課 ▶': 'Start this lesson ▶',
-  '原創台灣風景路線；課程不採用真實路線圖。': 'Original Taiwan scenic routes. The lessons do not use real rail maps.',
+  '路線照著台灣的風景畫，跟真的鐵路不一樣喔。': "These routes are drawn from Taiwan's scenery. They are not the real railways.",
 
   // ---- lesson results (result dialog)
   '課程完成': 'Lesson done',
@@ -251,5 +251,5 @@ export default Object.freeze({
   '超過站牌時，停穩後選後退，用第 1 段動力回到停車區。遇到狀況先按緊急煞車，停穩再解除。': 'If you pass the station sign, stop, pick Reverse and use power 1 to go back. If something goes wrong, use the emergency brake first and release it after you stop.',
   '鍵盤：P 電源 · D 車門 · F 前進 · R 後退 · N 中立': 'Keys: P power · D doors · F forward · R reverse · N neutral',
   '↑↓ 動力 · ←→ 煞車 · Space 緊急煞車 · Esc 暫停': '↑↓ power · ←→ brake · Space emergency brake · Esc pause',
-  '學習慣性、煞車與號誌判斷的兒童模擬。列車外觀與操作參數為原創設定；實車有更多檢查、設備與規章。': "A kids' game for learning about speed, brakes and signals. The train look and controls are made up for this game. Real trains have more checks, equipment and rules.",
+  '這是給小朋友練習煞車、看燈號的遊戲。真的火車還有更多檢查和規定，要由司機員來開。': 'This game lets kids practice braking and reading signals. Real trains have many more checks and rules, and a real driver.',
 });

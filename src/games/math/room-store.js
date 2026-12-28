@@ -1,4 +1,4 @@
-// R48 數學遊戲室存檔：學生證 sections.mathRoom（學院新程式，MIT）。
+
 // 年齡級距、各玩法的集章數、最近題目（避免重複）與接回的小小列車長舊紀錄都放這裡。
 import { readStudent, updateStudentSection } from '../../shared/student-save.js';
 import { readSettings } from '../../shared/settings.js';

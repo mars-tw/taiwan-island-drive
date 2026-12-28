@@ -3,7 +3,7 @@ import {queueFrame} from './content-r10-scene.js';
 export {FRIEND_NAMES,PASSENGER_NAMES,FRIEND_NUMBERS} from './content-r32.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const BOARDING_STOPS=Object.freeze([.69,.86]);
-// R50: the hint stays Chinese in the lesson state; the screen translates it. fill() builds it from its dictionary key.
+
 const fill=(key,name)=>key.replace('{name}',name);
 
 export class ContentLesson extends PreviousLesson {

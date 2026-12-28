@@ -1,5 +1,5 @@
-// R48 B line math 1 screen: the train stops station by station; friends get off, then on.
-// R50: sentences stay Chinese in the game state. The shell translates what it is handed (say, win, button
+
+
 // labels); this file's own text goes through show(), which keeps the Chinese and redraws after a language switch.
 import { openRailGame, htmlEl, wait, reducedMotion } from '../puzzles/rail-shell.js';
 import { appUrl } from '../../shared/paths.js';
@@ -118,7 +118,7 @@ function mount(ctx) {
   function ask(i) {
     const q = trip.questions[qIndex];
     ctx.say(questionText(trip, qIndex));
-    const buttons = ctx.setControls(q.choices.map(value => ({ label: zh('{n} 人', { n: value }), className: 'rp-answer', onClick: () => answer(i, value) })));
+    const buttons = ctx.setControls(q.choices.map(value => ({ label: zh('{n} 人', { n: value }), className: 'rp-answer' + (value === q.answer ? ' is-match' : ''), onClick: () => answer(i, value) })));
     // The shell translates the label, so answers are matched by value, not by the text on the button.
     buttons.forEach((b, k) => { if (b) b.dataset.value = String(q.choices[k]); });
     buttons[0]?.focus();

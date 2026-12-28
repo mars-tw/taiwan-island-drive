@@ -3,7 +3,6 @@ import {queueFrame} from './content-r10-scene.js';
 export {FRIEND_NAMES,PASSENGER_NAMES,FRIEND_NUMBERS} from './content-r27.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-// The live R28 simulation is separate from the preserved historical contracts.
 export class ContentLesson extends PreviousLesson {
  constructor(kind,saved={},options={}){
   super(kind,saved,options);

@@ -1,8 +1,8 @@
 // Ported from Taiwan Train Math 1.11.0 (src/engine.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
-// R51 adds explicit number practices to the academy. Original mixed trips keep their own pool.
-// R50: sentences with numbers or names use zh() (same Chinese output) so the room can show them in English.
-// See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
+
+
+// See public/licenses/taiwan-train-math/NOTICE.txt.
 import { createAdventureQuestion, SOUVENIRS } from "./adventure.js";
 import { createPuzzleQuestion } from "./puzzle.js";
 import { createLuggageQuestion, createMazeQuestion } from "./explorers.js";

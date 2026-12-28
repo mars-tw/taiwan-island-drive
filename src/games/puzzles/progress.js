@@ -1,4 +1,4 @@
-// R48 B line: per-game, per-age progress in the shared student record (section railPlayR48).
+
 // Unknown or damaged data is ignored, never thrown; levels unlock one after another.
 import { readStudent, updateStudentSection } from '../../shared/student-save.js';
 import { AGE_BANDS } from './common.js';

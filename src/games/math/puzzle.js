@@ -1,8 +1,8 @@
 // Ported from Taiwan Train Math 1.11.0 (src/puzzle.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
 // Changed for the academy: header added, line endings normalised; logic unchanged.
-// See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
-// R50 (academy): Chinese/English switch. Questions keep Chinese text (filled with zh()); the
+// See public/licenses/taiwan-train-math/NOTICE.txt.
+
 // scene translates at display time with t()/tx(). Chinese output is unchanged.
 import { t } from "../../shared/i18n.js";
 import { zh, tx } from "./room-text.js";

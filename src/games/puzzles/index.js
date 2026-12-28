@@ -1,4 +1,4 @@
-// R48 B line: one registry for the five games. Puzzles belong to 「拼搭與方向」, math to 「數學」.
+
 // Each entry opens in the shared #rail-play dialog: open({ age: '3-4' | '5-6' | '7-8', level, onClose, onWin }).
 import { openSwitchPlatform } from './switch-platform-ui.js';
 import { openShuntingYard } from './shunting-yard-ui.js';

@@ -1,6 +1,6 @@
 // Names of the 59 Taiwan Train Math 1.11.0 catalogue entries, taken from data/trains.json
 // (displayCardLabel, else cardLabel, else name). Copyright 2026 mars-tw; original text CC-BY-4.0.
-// Only used to label stamps brought back from an old passport; tests/math/room.test.js keeps it in sync.
+
 export const LEGACY_TRAIN_NAMES = Object.freeze({
   "700t": "台灣高鐵 700T",
   "emu3000": "新自強號 EMU3000",

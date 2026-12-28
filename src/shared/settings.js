@@ -1,10 +1,12 @@
 import {progressStorage,readStudent} from './student-save.js';
 export const SETTINGS_KEY = 'island-transport:settings:v1';
-export const DEFAULT_SETTINGS = Object.freeze({ childMode: true, muted: false, quality: 'high' });
+export const DEFAULT_SETTINGS = Object.freeze({ childMode: true, muted: false, quality: 'high', voice: true, haptics: true, pilot: '', trainAssist: true, flightAssist: true, tilt: false });
 const subscribers = new Set();
 let memory = { ...DEFAULT_SETTINGS };
 function normalize(value = {}) {
-  return { childMode: value.childMode !== false, muted: value.muted === true, quality: value.quality === 'low' ? 'low' : 'high' };
+  // voice、haptics 沒有值就當開啟；pilot（只用簡單 simple／孩子自己選 kid／只用真的 real）空的就照年齡，見 play/progress.js。
+  return { childMode: value.childMode !== false, muted: value.muted === true, quality: value.quality === 'low' ? 'low' : 'high', voice: value.voice !== false, haptics: value.haptics !== false, pilot: ['simple', 'kid', 'real'].includes(value.pilot) ? value.pilot : '',
+    trainAssist: value.trainAssist !== false, flightAssist: value.flightAssist !== false, tilt: value.tilt === true };
 }
 export function readSettings() {
   try { const saved = progressStorage.getItem(SETTINGS_KEY); memory = normalize(saved ? JSON.parse(saved) : {}); }

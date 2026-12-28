@@ -1,7 +1,6 @@
 import {CROSSING_ROADS,cakeView as previousCakeView} from './content-r35-scene.js';
 import {t} from './i18n.js';
 
-// Measured on the full-frame R24 paintings, in percent. These strips are
 // paving, between the traffic kerb and the mouth of the player's side road.
 export const PAVEMENTS=Object.freeze([
  Object.freeze({near:[67.5,73],far:[35,39]}),
@@ -30,7 +29,7 @@ export function wrongSupportText(view,input){
  return t(lean?(push?'推錯邊了，蛋糕往左歪，要往左扶。':'推錯邊了，蛋糕往左歪，要往右扶。'):push?'推錯邊了，蛋糕往右歪，要往左扶。':'推錯邊了，蛋糕往右歪，要往右扶。');
 }
 export function cakeHint(view,input){
- // R50: reword the Chinese sentence (textKey), then show it in the chosen language.
+
  return wrongSupportText(view,input)||t((view.textKey??view.text).replace('亮起的手，','看蛋糕歪哪邊，').replace('亮起的手','看蛋糕歪哪邊，').replace('快到托盤邊，','歪得很大，').replace('推回托盤中央','慢慢扶回正').replace('推回中央','慢慢扶回正'));
 }
 export function cakeView(g){

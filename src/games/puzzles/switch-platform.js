@@ -1,4 +1,4 @@
-// R48 B line puzzle 1: 轉轍器分月台. DOM-free rules, levels and track geometry.
+
 // Coordinates are abstract: u runs along the travel direction (0..1000), v runs across (0..600).
 import { normalizeAge, createRng, shuffled, RAIL_COLORS, RAIL_SHAPES } from './common.js';
 import { zh } from '../math/room-text.js';
@@ -91,7 +91,7 @@ export const isSwitchRoundDone = round => round.current >= round.trains.length;
 export const currentTrain = round => round.trains[round.current] || null;
 
 export const plateLabel = (plate, attrs) => `${RAIL_COLORS[plate.color].name}${attrs === 'both' ? RAIL_SHAPES[plate.shape].name : ''}`;
-// R50: whole labels are dictionary keys (「藍色圓形列車」→ "blue circle train"), so no short {x}列車 pattern is needed.
+
 export const trainLabel = (train, attrs) => plateLabel(train, attrs) + '列車';
 export const platformLabel = (platform, attrs) => plateLabel(platform, attrs) + '月台';
 

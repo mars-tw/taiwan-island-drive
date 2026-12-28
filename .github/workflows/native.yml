@@ -1,18 +1,6 @@
 name: Build native Android and iOS packages
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'android/**'
-      - 'ios/**'
-      - 'public/**'
-      - 'resources/**'
-      - 'capacitor.config.json'
-      - 'package*.json'
-      - 'scripts/build-native.mjs'
-      - '.github/workflows/native.yml'
 permissions:
   contents: read
 concurrency:

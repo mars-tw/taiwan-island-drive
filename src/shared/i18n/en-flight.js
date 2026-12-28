@@ -1,27 +1,29 @@
-// R50 English dictionary — owner: L3. Scope: 飛機課：flight/、src/games/flight/.
-// Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
-// Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
+
+
+
 export default Object.freeze({
+  '按住滑動，往上爬升，左右轉彎':'Drag to steer. Slide up to climb.',
+  '滑動操控':'Drag to fly',
   // ---- page and menu (flight/index.html, main.js)
-  '三維飛行練習場': '3D flight practice area',
+  '三維飛行練習場': 'Flight practice area',
   '交通學院・飛機課': 'Transport Academy · Plane Class',
   '今天，飛去哪裡？': 'Where shall we fly today?',
   '選一趟旅程，按出發。': 'Pick a trip, then tap Go.',
   '一起飛過台灣的山、海與城市。': "Let's fly over Taiwan's hills, sea and cities.",
   '飛機正在準備中…': 'Getting the plane ready…',
   '飛機已準備好': 'Plane ready',
-  '素材載入失敗，請重新整理': 'Loading failed. Please reload.',
-  '飛機素材沒有載入。請確認網路並重新整理頁面。': 'The plane did not load. Check the internet and reload the page.',
+  '素材載入失敗，請重新整理': 'The plane is not ready',
+  '飛機素材沒有載入。請確認網路並重新整理頁面。': 'The plane is not ready. Close the game and open it again.',
   '小小飛行員': 'Little Pilot',
   '3～5 歲・親子一起玩': 'Ages 3–5 · Play with a grown-up',
   '想看哪裡的風景？': 'Which place do you want to see?',
   '選你的飛機': 'Pick your plane',
   '想玩什麼？': 'What do you want to play?',
   '更多飛行練習': 'More flight practice',
-  '家長設定與儀表說明': 'Parent settings and instrument guide',
+  '遊戲設定與儀表說明': 'Game settings and instrument guide',
   '操作方式': 'Controls',
   '孩子點一下・自動助飛': 'Child taps · Auto-pilot helps',
-  '家長手動・完整操控': 'Grown-up flies · Full controls',
+  '手動飛行・完整操控': 'Manual flight · Full controls',
   '台灣練習場': 'Taiwan practice area',
   '你的飛機': 'Your plane',
   '穩定輔助': 'Steady help',
@@ -29,7 +31,7 @@ export default Object.freeze({
   '第一次飛？先認識儀表': 'First flight? Meet the instruments',
   '空速是飛機相對空氣的速度，KT 是「節」。姿態儀讓你看見機頭高低、機翼傾斜；高度用 FT（呎），升降率是每分鐘升降幾呎。航向 000° 向北、090° 向東。襟翼能增加低速升力，也會增加阻力。':
     'Airspeed is how fast the plane moves through the air; KT means knots. The attitude indicator shows the nose up or down and the wings tilting. Altitude is in FT (feet), and climb rate is feet per minute. Heading 000° is north and 090° is east. Flaps add lift at low speed, but also add drag.',
-  '教學遊戲採簡化飛行模型。真實操作請由合格教練指導。': 'This learning game uses a simple flight model. Real flying needs a qualified instructor.',
+  '教學遊戲採簡化飛行模型。真實操作請由合格教練指導。': 'This is flying practice just for fun. Real planes need a real pilot.',
   '出發': 'Go',
   '出發 · {name}': 'Go · {name}',
   '{name}，按出發就開始。': '{name}. Tap Go to start.',
@@ -122,9 +124,9 @@ export default Object.freeze({
   '收起儀表': 'Hide gauges',
   '空速、姿態、高度、航向、升降率及引擎儀表': 'Gauges for airspeed, attitude, altitude, heading, climb rate and engine',
   '操縱桿': 'Stick',
-  '推桿：機頭下降': 'Push: nose down',
-  '拉桿：機頭抬起': 'Pull: nose up',
-  '操縱桿，左右傾斜，往下拉會抬頭': 'Control stick. Tilt left or right. Pull down to lift the nose.',
+  '上推：爬升': 'Up: climb',
+  '下拉：下降': 'Down: descend',
+  '操縱桿，左右傾斜，上推爬升，下拉下降': 'Control stick. Tilt left or right. Slide up to climb, down to descend.',
   '油門': 'Gas',
   '油門百分比': 'Gas percent',
   '襟翼 0°': 'Flaps 0°',

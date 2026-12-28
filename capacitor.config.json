@@ -3,7 +3,8 @@
   "appName": "島嶼交通學院",
   "webDir": "dist-native",
   "loggingBehavior": "none",
-  "android": { "allowMixedContent": false, "backgroundColor": "#edf4ec", "captureInput": true, "webContentsDebuggingEnabled": false },
-  "ios": { "contentInset": "automatic", "backgroundColor": "#edf4ec", "preferredContentMode": "mobile", "limitsNavigationsToAppBoundDomains": true },
-  "server": { "hostname": "localhost", "androidScheme": "https" }
+  "android": {"allowMixedContent": false, "backgroundColor": "#7fd0f4", "captureInput": true, "webContentsDebuggingEnabled": false},
+  "ios": {"contentInset": "never", "backgroundColor": "#7fd0f4", "preferredContentMode": "mobile", "limitsNavigationsToAppBoundDomains": true, "scrollEnabled": false, "allowsLinkPreview": false},
+  "server": {"hostname": "localhost", "androidScheme": "https"},
+  "plugins": {"SystemBars": {"insetsHandling": "disable", "hidden": true}}
 }

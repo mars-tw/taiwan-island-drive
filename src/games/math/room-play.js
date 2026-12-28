@@ -1,4 +1,4 @@
-// R48 數學遊戲室：一輪的出題、作答與回饋（不碰畫面，方便測試）。
+
 // 作答規則改寫自 Taiwan Train Math 1.11.0 src/app.js 的點擊處理（Copyright 2026 mars-tw，Apache-2.0）；
 // 改動：拆成純函式、答錯時直接給「方法提示」、整輪結束交給遊戲室集章。其餘學院新程式為 MIT。
 import { createTrip, isCorrect, LEVELS } from './engine.js';
@@ -11,12 +11,12 @@ import { learningGuide } from './learning-guide.js';
 import { parseArithmeticAnswer } from './arithmetic-ui.js';
 import { ROUND_GAMES, mathGame } from './room-registry.js';
 import { isNumberTrip, numberGuide } from './number-trips.js';
-// R50：回饋句子留在中文（測試與畫面都靠它），遊戲室畫面顯示時才翻成英文。
+
 import { zh } from './room-text.js';
 
 function questionState(q) {
   return {
-    solved: false, attempts: 0, assisted: false, feedback: '', tone: '',
+    solved: false, attempts: 0, countStep: 0, assisted: false, feedback: '', tone: '',
     order: [], cargo: 0, counted: new Set(), boardingInput: '', nativeKeyboard: false, programRunning: false,
     ...newAdventureState(q),
     explorer: ['luggage', 'maze'].includes(q.game) ? newExplorerState(q) : null,
@@ -49,6 +49,17 @@ function answer(round, value) {
     return result('correct', round);
   }
   round.attempts++;
+  if (isNumberTrip(q.game) && round.attempts >= 2) {
+    round.assisted = true;
+    const actions = {
+      'ticket-sum': '點車票，兩疊接著數。',
+      'empty-seats': '一格一格點空位。',
+      'bag-drop': '點留下來的書包。',
+      'missing-car': '看相鄰車號差多少，點一下看方向。',
+    };
+    say(round, 'retry', round.attempts === 2 ? actions[q.game] : '只剩兩個選項，試試看。');
+    return result('wrong', round);
+  }
   // 答錯只教方法：用玩法的「這樣想」提示，不出現答案。
   say(round, 'retry', zh('再想一次。{text}', { text: roundGuide(round).help }));
   return result('wrong', round);
@@ -86,6 +97,15 @@ export function act(round, action = {}) {
   if (round.solved) return result('noop', round);
   if (round.programRunning && !['program-step', 'program-done', 'program-stop'].includes(type)) return result('noop', round);
   switch (type) {
+    case 'count-step': {
+      if (!isNumberTrip(q.game) || round.attempts < 2) return result('noop',round);
+      const train = q.game === 'missing-car';
+      const max = train ? 1 : q.answer;
+      round.countStep = round.countStep >= max ? 0 : round.countStep + 1;
+      const direction = q.numbers[1] > 0 ? '往上數。' : '往下數。';
+      say(round, 'hint', train ? direction : round.countStep ? String(round.countStep) : '從頭再數。');
+      return result('counted',round);
+    }
     case 'answer':
       if (isNumberTrip(q.game)) {
         if (!q.choices.some(choice => String(choice) === String(value))) return result('noop', round);

@@ -1,4 +1,4 @@
-// Playable short outings. Progress is separate from R1's collected-star wallet.
+
 import {progressStorage} from './student-save.js';
 export const PASSPORT_KEY = 'island-transport:passport:v1';
 export const MODE_NAMES = Object.freeze({car:'汽車',train:'火車',flight:'飛機'});

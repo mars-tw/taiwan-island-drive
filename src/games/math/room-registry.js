@@ -1,6 +1,6 @@
-// R48 數學遊戲室：分類、年齡級距與「註冊新玩法」介面（學院新程式，MIT）。
+
 // 原版 17 種不需實車照片的玩法用同一個 registerMathGame 登記；別的模組（例如 B 線火車謎題）
-// 也用它把自己的玩法放進四個分類之一。說明見 docs/MATH_ROOM.md。
+
 import { GAMES } from './engine.js';
 import { NUMBER_TRIPS } from './number-trips.js';
 
@@ -39,16 +39,7 @@ const registry = new Map();
 const ID = /^[a-z][a-z0-9-]{1,40}$/;
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && [...value].length <= max;
 
-/**
- * 註冊一種遊戲室玩法。回傳取消註冊的函式。
- * entry: { id, category, name, icon, description, levels, order?, open(ctx) }
- *  - id：小寫英數與連字號，例如 'harbor-boarding'；不可和現有玩法重複。
- *  - category：'math' | 'observe' | 'build' | 'life'。
- *  - levels：可玩的年齡級距，'small'（3～4 歲）、'medium'（5～6 歲）、'large'（7～8 歲）。
- *  - order：同一分類內的排序（越小越前面，預設 100；原版玩法是 10、20、30…）。
- *  - open(ctx)：小朋友點卡片時呼叫，ctx 說明見 docs/MATH_ROOM.md；可回傳清理函式。
- *  - status()：選填，回傳 { stamps?, note?, highlight? } 讓卡片顯示章數或「主線第 1 章」之類的小標。
- */
+
 export function registerMathGame(entry) {
   if (!entry || typeof entry !== 'object') throw new TypeError('registerMathGame needs an entry object');
   const { id, category, name, icon, description, levels, order = 100, open, status = null, kind = 'external' } = entry;

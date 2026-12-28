@@ -1,8 +1,9 @@
-// R48 B line math 2 screen: a departure board, two clocks and a little line the train runs along.
-// R50: sentences stay Chinese in the game state. The shell translates what it is handed (say, win, button
+
+
 // labels, aria labels); this file's own text goes through show(), which keeps the Chinese and redraws after a
 // language switch. The answer buttons are ready HTML, so their words are translated here.
-import { openRailGame, htmlEl, svgEl, wait, reducedMotion, artUrl } from '../puzzles/rail-shell.js';
+import { appUrl } from '../../shared/paths.js';
+import { openRailGame, htmlEl, wait, reducedMotion, artUrl } from '../puzzles/rail-shell.js';
 import { RAIL_COLORS } from '../puzzles/common.js';
 import { onLanguageChange, isEnglish, t } from '../../shared/i18n.js';
 import { zh, tx } from './room-text.js';
@@ -23,27 +24,30 @@ function textBook() {
   };
 }
 
-/** Analog clock face; returns { el, set(minutes), unknown(flag) }. Pass `book` to repaint the caption on a language switch. */
+// 題目和選項用同一組鐘面與指針。角度由題目的分鐘數決定。
+function dialImages(hour = 0, minute = 0) {
+  const img = (name, file, angle) =>
+    `<img class="${name}" src="${esc(appUrl('art/r54/' + file + '.webp'))}" alt="" draggable="false" style="transform:rotate(${angle}deg)">`;
+  return img('rp-face', 'clock', 0) + img('rp-hand-hour', 'hand-hour', hour) + img('rp-hand-minute', 'hand-minute', minute);
+}
+
 export function clockFace(parent, { label = '', small = false, book = textBook() } = {}) {
   const wrap = htmlEl('figure', { class: `rp-clock${small ? ' is-small' : ''}` }, parent);
-  const svg = svgEl('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' }, wrap);
-  svgEl('circle', { r: 94, class: 'rp-clock-face' }, svg);
-  for (let i = 0; i < 60; i++) {
-    const a = (i * 6 * Math.PI) / 180, r1 = i % 5 ? 84 : 78;
-    svgEl('line', { x1: Math.sin(a) * r1, y1: -Math.cos(a) * r1, x2: Math.sin(a) * 89, y2: -Math.cos(a) * 89, class: i % 5 ? 'rp-tick' : 'rp-tick is-hour' }, svg);
-  }
+  const frame = htmlEl('div', { class: 'rp-frame', 'aria-hidden': 'true' }, wrap);
+  const dial = htmlEl('div', { class: 'rp-dial' }, frame);
+  dial.innerHTML = dialImages();
+  const hour = dial.querySelector('.rp-hand-hour'), minute = dial.querySelector('.rp-hand-minute');
   if (!small) for (let n = 1; n <= 12; n++) {
-    const a = (n * 30 * Math.PI) / 180, t = svgEl('text', { x: Math.sin(a) * 62, y: -Math.cos(a) * 62 + 9, class: 'rp-clock-num', 'text-anchor': 'middle' }, svg);
-    t.textContent = String(n);
+    const a = n * Math.PI / 6;
+    const num = htmlEl('span', { class: 'rp-clock-num' }, dial, String(n));
+    num.style.left = `${50 + Math.sin(a) * 30}%`;
+    num.style.top = `${50 - Math.cos(a) * 30}%`;
   }
-  const hour = svgEl('line', { x1: 0, y1: 10, x2: 0, y2: -46, class: 'rp-hand-hour' }, svg);
-  const minute = svgEl('line', { x1: 0, y1: 14, x2: 0, y2: -74, class: 'rp-hand-minute' }, svg);
-  svgEl('circle', { r: 7, class: 'rp-clock-pin' }, svg);
-  const mark = svgEl('text', { x: 0, y: 26, class: 'rp-clock-unknown', 'text-anchor': 'middle' }, svg); mark.textContent = '？';
+  htmlEl('span', { class: 'rp-clock-unknown' }, dial, '？');
   const caption = label ? book.show(htmlEl('figcaption', {}, wrap), label) : null;
   const api = {
     el: wrap, value: null,
-    set(minutes) { api.value = minutes; const { hour: h, minute: m } = handAngles(minutes); hour.setAttribute('transform', `rotate(${h})`); minute.setAttribute('transform', `rotate(${m})`); wrap.classList.remove('is-unknown'); },
+    set(minutes) { api.value = minutes; const { hour: h, minute: m } = handAngles(minutes); hour.style.transform = `rotate(${h}deg)`; minute.style.transform = `rotate(${m}deg)`; wrap.classList.remove('is-unknown'); },
     unknown() { api.value = null; wrap.classList.add('is-unknown'); },
     caption(text) { if (caption) book.show(caption, text); },
   };
@@ -91,14 +95,13 @@ function mount(ctx) {
   const line = htmlEl('div', { class: 'rp-tt-line', 'aria-hidden': 'true' }, ctx.stage);
   show(htmlEl('span', { class: 'rp-tt-sign is-from' }, line), round.station);
   const toSign = htmlEl('span', { class: 'rp-tt-sign is-to' }, line, '');
-  const runner = htmlEl('img', { class: 'rp-tt-train-img', src: artUrl('train'), alt: '' }, line);
+  const runner = htmlEl('img', { class: 'rp-tt-train-img', src: artUrl('side-blue'), alt: '' }, line);
 
   function showRow(i) {
     const row = round.rows[i];
     rowEls.forEach((el, k) => { el.classList.toggle('is-current', k === i); el.toggleAttribute('aria-current', k === i); });
     show(toSign, row.to);
-    runner.style.filter = `url(#rp-tt-hue-${row.color})`;
-    runner.className = `rp-tt-train-img hue-${row.color}`; runner.getAnimations?.().forEach(a => a.cancel());
+    runner.src = artUrl(`side-${row.color}`); runner.getAnimations?.().forEach(a => a.cancel());
     if (ask === 'read') departClock.set(row.depart);
     else if (ask === 'arrive') { departClock.set(row.depart); arriveClock.unknown(); }
     else if (ask === 'ride') { departClock.set(row.depart); arriveClock.set(row.arrive); }
@@ -107,7 +110,7 @@ function mount(ctx) {
     arriveClock?.caption(ask === 'arrive' ? '到站：？' : zh('到站 {time}', { time: said(row.arrive) }));
     stepper.hidden = true; helper = null;
     ctx.say(rowQuestion(round, i));
-    const buttons = ctx.setControls(row.choices.map(value => ({ label: choiceLabel(value), html: true, className: 'rp-answer rp-time-answer', ariaLabel: choiceAria(value), onClick: () => answer(value) })));
+    const buttons = ctx.setControls(row.choices.map(value => ({ label: choiceLabel(value), html: true, className: 'rp-answer rp-time-answer' + (value === row.answer ? ' is-match' : ''), ariaLabel: choiceAria(value), onClick: () => answer(value) })));
     buttons.forEach((b, k) => { b.dataset.value = String(row.choices[k]); });
     choiceButtons = buttons;
   }
@@ -115,7 +118,7 @@ function mount(ctx) {
   function choiceLabel(value) {
     if (ask === 'ride') return `<b>${esc(tx(rideWords(value)))}</b>`;
     const { hour, minute } = handAngles(value);
-    return `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" class="rp-mini-face"/><line y2="-24" transform="rotate(${hour})" class="rp-mini-hour"/><line y2="-38" transform="rotate(${minute})" class="rp-mini-minute"/></svg><b>${esc(tx(said(value)))}</b>`;
+    return `<span class="rp-dial" aria-hidden="true">${dialImages(hour, minute)}</span><b>${esc(tx(said(value)))}</b>`;
   }
   /** Ready-HTML answer buttons cannot be re-translated by the shell: repaint them here. */
   function relabelChoices() {
@@ -183,9 +186,6 @@ function mount(ctx) {
     showRow(index);
   }
 
-  // Hue filters for the little runner train (shared ids with the boards are fine: same values).
-  const defs = svgEl('svg', { class: 'rp-defs', width: 0, height: 0, 'aria-hidden': 'true' }, ctx.stage);
-  for (const c of Object.values(RAIL_COLORS)) { const f = svgEl('filter', { id: `rp-tt-hue-${c.id}`, 'color-interpolation-filters': 'sRGB' }, defs); svgEl('feColorMatrix', { type: 'hueRotate', values: c.hue }, f); }
   showRow(0);
   const stopListening = onLanguageChange(() => { book.relabel(); relabelChoices(); paintTally(); });
   return { destroy() { stopListening(); }, get round() { return round; }, get row() { return round.rows[index] || null; } };

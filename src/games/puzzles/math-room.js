@@ -1,4 +1,4 @@
-// R48 B line → A line adapter: registerMathGame entries (docs/MATH_ROOM.md on isl-r48-a).
+
 // Integration (one line in installAcademy(), src/shared/academy-ui.js):
 //   import { registerRailGames } from '../games/puzzles/math-room.js';
 //   registerRailGames(registerMathGame);

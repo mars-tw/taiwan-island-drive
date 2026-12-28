@@ -1,10 +1,10 @@
 // Ported from Taiwan Train Math 1.11.0 (src/journeys.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
 // Changed for the academy: header added, line endings normalised; logic unchanged.
-// See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
+// See public/licenses/taiwan-train-math/NOTICE.txt.
 // Story places are imaginary. Keep this module independent of the game engine
 // so both journey generation and home rendering can read the same route data.
-// R50: the route data stays Chinese; journeyMarkup translates at render time (t/tx).
+
 import { t, joinList } from "../../shared/i18n.js";
 import { tx } from "./room-text.js";
 const routeData = [
@@ -118,7 +118,7 @@ export function journeyMarkup({ level = "small", completed = [], availableGames 
   const available = new Set(Array.isArray(availableGames) ? availableGames.filter(game => typeof game === "string") : []);
   const travelled = new Set(Array.isArray(completed) ? completed.filter(id => journeyById(id)) : []);
   const stops = STOPS[level];
-  // R50: the heading was plain markup before; escapeHtml (not the caller's esc) keeps the Chinese output identical.
+
   return `<section class="journeys-section" id="theme-journeys" aria-labelledby="journeys-title"><div class="journeys-heading"><div><small>${escapeHtml(t("選一趟故事旅程"))}</small><h2 id="journeys-title">${escape(t("今天想去哪裡？"))}</h2></div><p>${escape(t("每趟 {n} 站，沿途換個任務，幫小站完成一件事。", { n: stops }))}</p></div><p class="journeys-note">${escape(t("這些是想像的主題旅程，圖片是情境插圖。每站的任務會輪替，玩過也能再出發。"))}</p><div class="journey-grid">${JOURNEYS.map(route => {
     const games = journeyGames(route).filter(game => available.has(game));
     const playable = games.length >= stops, completed = travelled.has(route.id);

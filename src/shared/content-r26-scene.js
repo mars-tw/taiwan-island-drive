@@ -4,7 +4,6 @@ import {queueFrame} from './content-r10-scene.js';
 import {t} from './i18n.js';
 export * from './content-r25-scene.js';
 
-// R50: the rules below compare the Chinese status; stability() shows it in the chosen language.
 function leanStatus(g){
  const lean=Math.abs(g.balanceLean||0),fill=lean===0?100:Math.min(99,100-Math.round(Math.min(32,lean)/32*100));
  const direction=(g.input?.['recover-right']?1:0)-(g.input?.['recover-left']?1:0);

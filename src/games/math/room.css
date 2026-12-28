@@ -1,7 +1,5 @@
-/* R48 數學遊戲室：學院的海風月台底圖、藍框白卡、橘色主按鈕。
-   計數、排車廂、規律、裝箱、時鐘、軌道、點心、尋寶的版面參考 Taiwan Train Math 1.11.0
-   styles.css／immersive.css／story.css（Apache-2.0），顏色改成學院配色；其餘為學院新樣式（MIT）。 */
-#math-room{--room-blue:#1479b8;--room-navy:#143b61;--room-orange:#f46b27;--room-yellow:#ffd344;--room-paper:#fffaf0;--room-green:#198968;position:fixed;inset:0;box-sizing:border-box;margin:auto;width:min(1000px,calc(100vw - 12px));height:min(790px,calc(100dvh - 12px));max-width:none;max-height:calc(100dvh - 12px);padding:0;border:3px solid var(--room-blue);border-radius:18px;background:#d8f1ff url('/art/r5/platform.webp') center/cover!important;color:var(--room-navy);font-family:'Microsoft JhengHei','PingFang TC',sans-serif;overflow:hidden}
+
+#math-room{--room-blue:#1479b8;--room-navy:#143b61;--room-orange:#f46b27;--room-yellow:#ffd344;--room-paper:#fffaf0;--room-green:#198968;position:fixed;inset:0;box-sizing:border-box;margin:auto;width:min(1000px,calc(100vw - 12px));height:min(790px,calc(100dvh - 12px));max-width:none;max-height:calc(100dvh - 12px);padding:0;border:3px solid var(--room-blue);border-radius:18px;background:transparent;color:var(--room-navy);font-family:'Microsoft JhengHei','PingFang TC',sans-serif;overflow:hidden}
 /* !important: the art-r4 rule paints every other dialog plain white with three :not(#id) selectors. */
 #math-room::backdrop{background:#163d4fb8}
 #math-room *,#math-room *::before,#math-room *::after{box-sizing:border-box}
@@ -23,11 +21,11 @@
 .room-bar-step{display:none}
 .room-bar-title{flex:1;min-width:0;font-size:clamp(17px,2.4vw,22px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 #math-room .room-back{background:var(--room-yellow);border-color:#bd8c06;white-space:nowrap}
-/* R49：喇叭鈕改號誌黃底、墨藍粗框，看得出可以按（不用橘色，橘色留給主要動作） */
+
 #math-room .room-speak{padding:0;display:grid;place-items:center;background:var(--room-yellow);border:3px solid var(--room-navy);box-shadow:0 3px 0 var(--room-navy)}
 #math-room .room-speak svg{width:30px;height:30px;display:block}
 #math-room .room-speak:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--room-navy)}
-/* R49：遊戲與分頁的圓形徽章圖（方圖裁成圓） */
+
 .room-icon-img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .room-title-icon{display:inline-block;width:36px;height:36px;vertical-align:middle;border-radius:50%;border:2px solid var(--room-navy);overflow:hidden;margin-top:-4px}
 /* home */
@@ -44,7 +42,7 @@
 .room-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #math-room .room-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 4px;border-radius:14px 14px 6px 6px;background:#ffffffe6;font-size:15px}
 #math-room .room-tabs button span{font-size:18px}
-/* R49：分頁圖示放大到跟「123」一樣顯眼 */
+
 .room-tab-icon{display:block;flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--room-navy);overflow:hidden;background:#fff}
 #math-room .room-tabs button[aria-selected=true]{background:var(--room-yellow);border-color:#bd8c06;box-shadow:inset 0 -4px 0 #bd8c06}
 .room-panel{background:#fffffff2;border:3px solid var(--room-blue);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:10px}
@@ -56,7 +54,7 @@
 .room-card-icon.has-art{background:#fff;border-color:var(--room-navy);overflow:hidden}
 .room-card-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
 .room-card-copy strong{font-size:18px}.room-card-copy span{font-size:15px;font-weight:600;line-height:1.35;color:#28506b}
-/* R49 修正輪：中文只在詞和詞之間、標點後換行（<wbr> 由 phrase-wrap.js 放），行長平均，最後一行不會只剩一兩個字 */
+
 .room-card-copy span,.room-coach span,#room-question-title{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .room-card-copy small{font-size:13px;font-weight:700;color:#7a5a00}.room-card-copy small b{color:#b34400}
 .room-card-go{font-size:22px;color:var(--room-orange)}
@@ -68,7 +66,7 @@
 .room-later>summary::-webkit-details-marker{display:none}
 .room-later>summary::after{content:'打開看看 ▾';margin-left:auto;color:var(--room-blue);font-weight:900}
 .room-later[open]>summary::after{content:'收起 ▴'}
-/* R50：CSS 的 content 不會被翻譯，英文另外寫 */
+
 html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .room-later[open]>summary::after{content:'Hide ▴'}
 .room-notice{font-weight:800;color:#a2400b;min-height:1em}.room-notice:empty{display:none}
 .room-save-note{background:#fff0e5;border:2px solid #ce5d24;border-radius:12px;padding:6px 10px;font-weight:800}
@@ -95,7 +93,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
 #math-room .answers-compare .answer-number,#math-room .answers-clock .answer-number{font-size:20px}
 #math-room .answer-number small{font-size:12px;font-weight:700}
 .dot-card{display:grid;grid-template-columns:repeat(3,12px);gap:5px;justify-content:center;align-content:center}
-/* R49 修正輪：骰子排法，點點放在 3×3 格子的固定位置 */
+
 .dot-card.dice{grid-template-rows:repeat(3,12px)}
 .dot-p1{grid-area:1/1}.dot-p2{grid-area:1/2}.dot-p3{grid-area:1/3}.dot-p4{grid-area:2/1}.dot-p5{grid-area:2/2}.dot-p6{grid-area:2/3}.dot-p7{grid-area:3/1}.dot-p8{grid-area:3/2}.dot-p9{grid-area:3/3}
 .dot-card i{width:12px;height:12px;border-radius:50%;background:var(--room-green)}
@@ -110,7 +108,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
 .person>span{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:50%;background:var(--room-green);color:#fff;font-size:13px;line-height:22px}
 .person>span:empty{display:none}
 .room-person{width:44px;height:70px;object-fit:contain;pointer-events:none}
-/* R49 修正輪：6 位以內的乘客放大約 1.5 倍（手機橫放的矮畫面除外） */
+
 @media (min-height:501px){#math-room .passengers.few .person{width:78px;height:118px}.passengers.few .room-person{width:66px;height:105px}}
 .count-status{font-size:14px;font-weight:700;color:#0d6a4b}
 .no-passengers{font-size:18px;padding:20px}
@@ -119,12 +117,12 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
 .compare-stage>div{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:2px dashed #8bb8d2;border-radius:14px;padding:8px}
 .ticket-pile{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.tiny-ticket{font-size:28px}
 /* order */
-.sorting-stage{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+
 .sorting-track{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding-bottom:8px;border-bottom:5px double #5f7b8c}
 .toy-engine{font-size:40px}
 #math-room .carriage-slot,#math-room .number-carriage{width:64px;font-size:26px;border-radius:12px}
 #math-room .carriage-slot{border-style:dashed;background:#f6fbff}#math-room .carriage-slot.filled{border-style:solid;background:#d6f5e6;border-color:var(--room-green)}
-.sorting-bank{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
 #math-room .number-carriage{background:#fff6d4;border-color:#bd8c06}
 .sort-actions,.cargo-actions,.adventure-actions,.explorer-actions,.discovery-actions,.workshop-actions,.tickets-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 /* pattern */
@@ -137,14 +135,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
 .pattern-shape{font-size:32px;line-height:1}.pattern-number{font-size:26px;font-weight:900}
 .shape-circle{color:#d65a45}.shape-diamond{color:#1479b8}.shape-square{color:#198968}.shape-triangle{color:#c98a00}
 /* cargo */
-.cargo-stage{display:flex;flex-direction:column;gap:10px;width:100%;max-width:640px}
-.cargo-order{text-align:center}.cargo-order strong{display:block;font-size:20px}.cargo-order b{font-size:30px;color:#b34400}
-.cargo-wagon{background:#f0eddd;border:2px solid #a7b69a;border-bottom:8px solid #839372;border-radius:12px;padding:10px;text-align:center}
-.cargo-boxes{display:grid;grid-template-columns:repeat(5,minmax(60px,64px));justify-content:center;gap:8px;margin:8px auto}
-#math-room .cargo-box{min-height:60px;width:100%;background:#d5ad73;border:2px solid #a47b46;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;color:#594428;font-size:28px;padding:0}
-.cargo-box small{position:absolute;bottom:1px;right:4px;font-size:12px;background:#eddfb9;border-radius:3px;padding:0 3px}
-.cargo-box.target-box{display:inline-flex;min-height:40px;width:40px;font-size:22px}
-.cargo-counter{font-size:16px}.cargo-counter strong{font-size:26px;color:#0d6a4b}
+
 /* clock */
 .clock-stage{display:flex;flex-direction:column;align-items:center;gap:8px}
 .station-clock{width:min(240px,60vw);height:auto}
@@ -255,7 +246,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
  .room-play .game-stage{padding:10px 6px}
  .compare-stage{gap:6px}
  .number-keypad{grid-template-columns:repeat(5,60px)}
- .cargo-boxes{grid-template-columns:repeat(5,60px);gap:6px}
+
  #math-room .person{width:62px}
 }
 
@@ -281,8 +272,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
  #math-room .mosaic-tools{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column;width:auto;margin:0}
  #math-room .mosaic-stage>:not(.mosaic-tools){grid-column:2}
  #math-room .mosaic-paint-board{margin:0}
- .cargo-stage{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:12px}
- .cargo-wagon{margin:0}
+
  #math-room .maze-stage{grid-template-columns:auto auto;align-items:center;justify-content:center;gap:24px}
  #math-room .maze-board{width:min(340px,calc(100dvh - 380px))}
  .tracks-stage{max-width:min(440px,calc(100dvh - 450px))}
@@ -308,7 +298,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
  .room-home .room-panel{padding:8px;gap:8px}.room-home .room-panel-note{display:none}
  #math-room .room-card{min-height:72px;grid-template-columns:54px minmax(0,1fr) 22px;gap:8px;padding:6px 10px}
  .room-card-icon{width:52px;height:52px;font-size:20px}.room-card-copy>span{display:none}
- /* R49：分頁圖示在上、名稱在下，60px 高放得下，名稱不會被擠成兩行 */
+ 
  #math-room .room-tabs button{flex-direction:column;gap:1px;padding:2px 4px;font-size:13px;line-height:1.15}
  .room-tab-icon{width:42px;height:42px}
  .room-dock{padding:4px 8px}
@@ -346,7 +336,7 @@ html[lang=en] .room-later>summary::after{content:'Show me ▾'}html[lang=en] .ro
  .picnic-friend{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"face btn" "name btn" "plate plate";align-items:center;gap:2px 6px}
  .friend-face{grid-area:face;font-size:24px}.picnic-friend>strong{grid-area:name;font-size:13px}.picnic-plate{grid-area:plate;min-height:60px;margin:0}
  #math-room .picnic-friend>.secondary-btn{grid-area:btn;padding:2px 4px;font-size:13px}
- .cargo-stage{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.cargo-wagon{margin:0;padding:6px}
+
  #math-room .mosaic-stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
  #math-room .mosaic-tools{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column;width:auto;margin:0}
  #math-room .mosaic-stage>:not(.mosaic-tools){grid-column:2}

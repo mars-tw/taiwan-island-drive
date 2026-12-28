@@ -1,5 +1,5 @@
 /** Original Taiwan-inspired scaled sightseeing points; not geographical data. */
-// R50: labels stay Chinese (scenery matches words in them); fill() builds one from its dictionary key.
+
 const fill=(key,n)=>key.replace('{n}',n);
 export const NAVIGATION_POINTS=[{x:0,y:145,z:500},{x:150,y:145,z:1000},{x:260,y:145,z:1510}];
 const TOUR={

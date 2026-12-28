@@ -1,8 +1,8 @@
 // Ported from Taiwan Train Math 1.11.0 (src/adventure.js), Copyright 2026 mars-tw.
 // Code: Apache-2.0; original educational text: CC-BY-4.0.
 // Changed for the academy: header added, line endings normalised; logic unchanged.
-// See public/licenses/taiwan-train-math/NOTICE.txt and docs/r48-math-room-assets.json.
-// R50: questions stay Chinese (zh() fills the values); the room translates prompts, hints and souvenir text with tx() when it shows them.
+// See public/licenses/taiwan-train-math/NOTICE.txt.
+
 import { zh } from "./room-text.js";
 export const DIRECTIONS = ["上", "右", "下", "左"];
 export const SOUVENIR_THEMES = [

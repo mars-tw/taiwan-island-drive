@@ -20,7 +20,7 @@ export class ContentLesson extends PreviousLesson {
  }
  update(seconds){
   if(this.kind!=='cake'){super.update(seconds);return;}
-  // R15 keeps the safety stop and input contract. Lower the early outward
+
   // roll so a correct short press feels safe; only a sustained hold adds risk.
   const before=this.turnHold||0,old=this.balanceLean||0,active=this.phase==='playing'&&!this.paused;
   super.update(seconds);

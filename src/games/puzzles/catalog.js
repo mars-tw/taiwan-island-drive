@@ -1,4 +1,4 @@
-// R48 B line: the five new games as plain data (no screens, no CSS), shared by the registry,
+
 // the temporary trial entry and the math room adapter.
 import { SWITCH_GAME } from './switch-platform.js';
 import { SHUNTING_GAME } from './shunting-yard.js';
