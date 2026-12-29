@@ -14,7 +14,7 @@ const chineseScore=v=>v.lang==='zh-tw'?100:/hk|mo|yue/.test(v.lang)?10:v.lang.in
 
 export function rankLocalVoices(voices=[],lang='zh-TW'){
  const want=String(lang).toLowerCase(),base=want.split('-')[0],chinese=/^zh/.test(want);
- const score=chinese?chineseScore:v=>v.lang===want?100:v.lang==='en-us'?80:v.lang==='en-gb'?70:50;
+ const score=chinese?(want==='zh-cn'?v=>/cn|hans/.test(v.lang)?100:chineseScore(v)/2:chineseScore):v=>v.lang===want?100:v.lang==='en-us'?80:v.lang==='en-gb'?70:50;
  return voices.map((voice,index)=>({voice,index,lang:voiceLang(voice)}))
   .filter(v=>(chinese?/^(zh|cmn)/.test(v.lang):v.lang===base||v.lang.startsWith(base+'-'))&&v.voice.localService===true&&v.voice.networkConnectionRequired!==true)
   .sort((a,b)=>score(b)-score(a));
@@ -26,10 +26,9 @@ export function resolveCurrentGames(host=defaultHost()){
  const mode=host.document?.body?.dataset?.game;const entry=mode==='car'?host.__islandDrive:mode==='train'?host.__trainSchool:mode==='flight'?host.__flightSchool:null;
  return entry?.game?[{game:entry.game,tilt:entry.tilt,audio:entry.audio||entry.game.audio}]:[];
 }
-// Capacitor 的外掛是一個「什麼名字都答應」的Proxy 物件。直接從 Promise 回傳，JavaScript 會以為它也是 Promise，
 // 跑去呼叫 App.then()，然後永遠等不到（2.3.0 到 2.54.0 的手機版就是這樣，返回鍵、語音、備份、方向盤全部沒接上）。
 // 所以一律包一層 { plugin } 再回傳，也不要把裡面那個直接從 async 函式傳出去。
-
+// tests/native/real-bridge.test.js 用真的 Capacitor 橋接程式守住這件事。
 const loaders={
  App:()=>import('@capacitor/app').then(m=>({plugin:m.App})),
  Motion:()=>import('@capacitor/motion').then(m=>({plugin:m.Motion})),
@@ -114,7 +113,6 @@ export function createNativeRuntime({host=defaultHost(),loadPlugin=name=>loaders
  }
  async function speakOnce(text,{lang,rate=.8,pitch=1.06,volume=1}={}){
   if(!active||!text)return {spoken:false,backend:'none'};
-
   lang=resolveSpeechLanguage(text,lang,language());const chinese=/^zh/i.test(lang);
   const sequence=++speechSequence,current=()=>sequence===speechSequence&&active;
   if(status.native){

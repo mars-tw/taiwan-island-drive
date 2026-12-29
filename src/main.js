@@ -43,14 +43,39 @@ async function connectPhone() {
 function cutout(text) { const [l, t, r, b] = String(text || '').split(',').map(n => Number(n) || 0), s = document.documentElement.style; for (const [k, v] of Object.entries({ left: l, top: t, right: r, bottom: b })) s.setProperty(`--sai-${k}`, `${v}px`); director.layout(); }
 globalThis.__islandCutout = cutout; try { if (globalThis.IslandShell?.cutout) cutout(globalThis.IslandShell.cutout()); } catch { /* 不是 Android 外殼 */ }
 /** 告訴手機外殼第一格畫好了，啟動畫面可以拿掉。 */
-function firstFrame() { const first = document.getElementById('first'); if (first) { first.classList.add('off'); setTimeout(() => first.remove(), 200); } try { globalThis.webkit?.messageHandlers?.firstFrame?.postMessage('ready'); globalThis.IslandShell?.ready?.(); } catch { /* 網頁版沒有外殼 */ } }
+function releaseCover(status) {
+  try { globalThis.webkit?.messageHandlers?.firstFrame?.postMessage(status); globalThis.IslandShell?.ready?.(); } catch {  }
+}
+function firstFrame() {
+  const first = document.getElementById('first');
+  if (first) { first.classList.add('off'); setTimeout(() => first.remove(), 200); }
+  releaseCover('ready');
+}
+function bootFailed(error) {
+  console.error(error);
+  const first = document.getElementById('first');
+  if (!first || first.classList.contains('off')) return;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = ({ zh: '重新開啟', ja: 'もう一度開く', ko: '다시 열기' })[document.documentElement.lang.split('-')[0]] || 'Try again';
+  if (document.documentElement.lang.startsWith('zh-Hans')) retry.textContent = '重新打开';
+  retry.style.cssText = 'position:absolute;top:60%;left:50%;transform:translateX(-50%);padding:16px 24px;border-radius:16px;font-size:20px';
+  retry.addEventListener('click', () => location.reload());
+  first.removeAttribute('aria-hidden');
+  first.append(retry);
+  releaseCover('failed');
+}
 
 async function boot() {
-  const phone = connectPhone().catch(error => console.warn('手機外殼沒接上', error)); await Promise.race([phone, later(isNativeBuild() ? 900 : 0)]);
+  // 雲和列車是各語系共用的圖。讀取手機備份時就能載入，進度仍等原本的讀取流程完成。
+  const phone = connectPhone().catch(error => console.warn('手機外殼沒接上', error));
+  const covers = director.warmCovers().catch(error => console.warn('轉場圖尚未載入', error));
+  const warming = Promise.race([covers, later(1200)]);
+  await Promise.race([phone, later(isNativeBuild() ? 900 : 0)]);
   progress.init(); const direct = query.get('scene');
   if (query.get('level')) progress.setLevel(query.get('level'));
-  await Promise.race([director.warmCovers(), later(1200)]);
+  await warming;
   const params = {}; for (const [k, v] of query) if (!['scene', 'level'].includes(k)) params[k] = /^\d+$/.test(v) ? Number(v) : v;
   const open = await director.start(direct && SCENES.includes(direct) ? direct : 'opening', params); firstFrame(); await open();
 }
-boot().catch(error => { console.error(error); firstFrame(); });
+boot().catch(bootFailed);

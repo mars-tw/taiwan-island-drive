@@ -1,3 +1,4 @@
+import { localWords } from '../../shared/i18n/island-language.js';
 import { dispatchLesson } from '../../games/math/dispatch.js';
 
 // 接續中的班次以存檔的年齡與班次為準，和 dispatchAction 用同一張調度單。
@@ -5,7 +6,7 @@ export function dispatchGuide({ active, completed }, language = 'zh', retry = fa
   const { level, phase, front, rear } = active;
   const lesson = dispatchLesson(level, phase === 'done' ? completed - 1 : completed);
   const en = language === 'en';
-  const step = (nextStep, title, cue) => ({ nextStep, title, cue, total: lesson.total });
+  const step = (nextStep, title, cue) => ({ nextStep, title: localWords(title, undefined, language), cue: localWords(cue, undefined, language), total: lesson.total });
   const ready = () => step('check', en ? 'All set!' : '坐好了！', en ? 'Tap the glowing right arrow.' : '點發亮的右箭頭。');
   if (phase === 'load') {
     if (front === lesson.total) return ready();

@@ -1,4 +1,10 @@
+// 「再唸一次」沿用車隊的手繪響鈴。只顯示圖集的 bell 格，按鍵動作與朗讀名稱由各課保留。
+import { ART } from '../play/art-manifest.js';
+import { appUrl } from './paths.js';
 
-// 系統的 🔊 表情符號在 Windows／Android 是淡灰色，小朋友會以為不能按；改用固定墨藍色的向量圖，
-// 按鈕底色由各自的 CSS（號誌黃底、墨藍框）決定。
-export const SPEAKER_ICON = '<svg class="speaker-icon" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><path d="M4 12.5h6.2L18 5.6v20.8l-7.8-6.9H4z" fill="#143b61" stroke="#143b61" stroke-width="2" stroke-linejoin="round"/><path d="M22.2 11.4a6.4 6.4 0 0 1 0 9.2M25.6 7.6a11.6 11.6 0 0 1 0 16.8" fill="none" stroke="#143b61" stroke-width="3" stroke-linecap="round"/></svg>';
+const gear = ART['routes/gear'];
+const [x, y, w, h] = gear.cells.bell;
+const bell = appUrl(gear.src).replaceAll("'", '%27');
+const size = [gear.w / w * 100, gear.h / h * 100].map(v => v + '%').join(' ');
+const position = [x / (gear.w - w) * 100, y / (gear.h - h) * 100].map(v => v + '%').join(' ');
+export const SPEAKER_ICON = '<span class="speaker-icon" aria-hidden="true" style="background-image:url(\'' + bell + '\');background-size:' + size + ';background-position:' + position + '"></span>';

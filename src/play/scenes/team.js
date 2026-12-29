@@ -1,27 +1,60 @@
-import { getLanguage } from '../../shared/i18n.js';
-import { TEAMS, loadRoute } from '../toys/routes.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
+import { TEAMS, JOURNALS, loadRoute, friendMask, friendCount } from '../toys/routes.js';
+import { badges } from '../toys/crew-party.js';
+import { workshop } from '../toys/studio.js';
 
-export const packs = ['routes/station',...Object.keys(TEAMS).map(id=>'routes/'+id),'routes/studio','coach'];
+export const packs = ['routes/station',...Object.keys(TEAMS).map(id=>'routes/'+id),'routes/studio','routes/gear','routes/tools','game-order/props','island/acts','coach'];
 export function create({ stage, coach, input, go, hand, progress, preload }) {
   const en = getLanguage() === 'en';
   const sky = stage.layer('morning'), deck = stage.layer('fleet', { z: 12 });
-  sky.actor('routes/station', { fill: 'cover' });
+  const station = sky.actor('routes/station', { fill: 'cover' });
+  // iOS 重開時，前景合成若暫時漏畫一條，底下仍是同一張車站，不露出網頁的藍底。
+  if (globalThis.webkit?.messageHandlers?.firstFrame && station.skin?.src) {
+    stage.sky(`url("${station.skin.src}") center / cover no-repeat`);
+  }
   const cat = coach.stand({land:['R','T',-118,88],port:['R','T',-102,101],w:{land:136,port:154}});
   const welcome = deck.actor('common/hud#sign',{land:['C','T',0,84],port:['C','T',0,100],w:352,h:145,name:'team-sign'});
-  welcome.text(en?'Island crew':'小小車隊',{size:en?37:45,color:'#552804'});
+  welcome.text(en?'Pick a ride':'點車出發',{size:en?37:45,color:'#552804'});
   const options = { ...TEAMS, studio:['自由玩','Workshop'] };
+  const routes = progress.routes(), book = workshop(progress.studio());
+  const last = progress.lastCrew();
+  const emblems = {duck:'island/acts#duck-0',butterfly:'island/acts#butterfly-0',flower:'island/acts#bloom-3',star:'common/hud#star'};
   const choices = [];
   let leaving = false;
   for (const [i,[id,names]] of Object.entries(options).entries()) {
     const params = {team:id}, scene = id==='studio'?'studio':'ride/crew';
-    const saved = id === 'studio' ? progress.studio()?.gallery?.length : loadRoute(progress.routes(),id).count;
-    const button = deck.actor('', { name:'pick-'+id, label:names[+en], w:284,h:244,z:2 });
-    const toy = deck.actor('routes/'+id, { x:0,y:-42,w:238 });
+    const studio = id === 'studio', name = localized(...names);
+    const { count, stop } = studio ? {count:book.gallery.length} : loadRoute(routes,id);
+    const next = studio ? null : JOURNALS[id][stop];
+    const ride = book.gallery[book.latest]?.cars?.[0];
+    const pals = friendCount(friendMask(routes,id));
+    const resume = count > 0 && !studio && stop !== 0;
+    const detail = localized(studio ? (count ? (en?'My train':'我的火車') : (en?'Build a train':'做火車'))
+      : resume ? (en?'Next '+(stop+1)+'/5':'接著玩 '+(stop+1)+'/5')
+      : count && pals ? (en?'Pals '+pals+'/5':'朋友 '+pals+'/5')
+      : count ? (en?'Ride again':'再開一趟') : (en?next.en:next.name));
+    const button = deck.actor('', { name:'pick-'+id, label:name+' '+detail, w:284,h:244,z:2 });
+    const toy = deck.actor(studio && ride ? 'game-order/props#car-'+ride.color+'-0' : 'routes/'+id, { x:0,y:-53,w:238 });
     toy.el.style.filter='drop-shadow(0 6px 3px #48281155)';
     button.add(toy);
-    const sign = deck.actor('common/hud#sign',{x:0,y:81,w:270,h:105});
-    sign.text(names[+en],{size:en?31:39,color:'#512807'}); button.add(sign);
-    if (saved) button.add(deck.actor('common/hud#star',{x:105,y:-83,w:65,z:5}));
+    if (studio && ride && Object.hasOwn(emblems,ride.badge)) {
+      const badge = deck.actor(emblems[ride.badge], {x:0,y:-9,w:76,z:7,name:'studio-badge'});
+      toy.add(badge);
+    }
+    const sign = deck.actor('common/hud#sign',{x:0,y:64,w:287,h:175});
+    button.add(sign);
+    const heading = deck.actor('',{x:0,y:53,w:247,h:42,z:5});
+    heading.text(name,{size:en?30:33,color:'#512807'});
+    button.add(heading);
+    const hint = deck.actor('',{x:0,y:87,w:245,h:36,z:5,name:'next-'+id});
+    hint.text(detail,{size:en?Math.min(25,365/detail.length):25,color:'#603615'});
+    button.add(hint);
+    const decal = studio ? null : progress.decal(id);
+    if (Object.hasOwn(badges,decal)) {
+      const icon = deck.actor(badges[decal][0],{x:80,y:-82,w:54,z:6,name:'decal-'+id});
+      icon.el.style.filter='drop-shadow(0 2px 2px #48281177)';
+      button.add(icon);
+    }
     // 橫放上排三輛、下排三輛加工坊。直放兩欄，工坊在最後一行中央。
     const position = v => {
       const width=v.w-v.safe.l-v.safe.r, height=v.h-v.safe.t-v.safe.b;
@@ -46,8 +79,9 @@ export function create({ stage, coach, input, go, hand, progress, preload }) {
   return {
     enter() {
       cat.act('come',{ms:1100});
-      coach.guide({text:en?'Pick a vehicle, or make your own train.':'今天想開哪一台？也可以自己做火車喔！',
-        demo:()=>hand.tap(choices[0])});
+      const pick = last ? Object.keys(TEAMS).indexOf(last.team) : 0;
+      coach.guide({text:en?'Tap a vehicle to start.':'點一輛車就能開囉！',
+        demo:()=>hand.tap(choices[Math.max(0,pick)])});
     },
   };
 }

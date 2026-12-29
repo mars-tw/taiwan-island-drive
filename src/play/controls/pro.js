@@ -1,8 +1,8 @@
 // 帽子只在出發前換。先讀家長設定，低齡模式始終保留原本的簡單駕駛。
 import { appUrl } from '../../shared/paths.js';
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
 
-const text = (zh,en) => getLanguage()==='en' ? en : zh;
+const text = localized;
 export function pilot(ctx,kind,onChange) {
   const { stage, progress, input, voice } = ctx;
   const level = ctx.params?.level || progress.level();
@@ -59,7 +59,7 @@ export function consolePanel(ctx, kind) {
     button(id,icon,label,press,up){
       const b=child(switches,'button','instrument');
       b.type='button';b.dataset.paper='';b.dataset.tapKey=kind+'-'+id;b.dataset.control=id;
-      b.setAttribute('aria-label',label);
+      b.setAttribute('aria-label',localized(label));
       const idx=icons.indexOf(icon);
       if(idx<0)throw new Error('Unknown control '+icon);
       b.style.backgroundImage='url("'+image('buttons')+'")';
@@ -91,7 +91,7 @@ export function consolePanel(ctx, kind) {
         entry={face,label};readings.set(id,entry);
       }
       const {face,label}=entry;
-      if(label.textContent!==String(value))label.textContent=String(value);
+      if(label.textContent!==localized(value))label.textContent=localized(value);
       if(Number.isFinite(angle)){
         if(!entry.needle){
           face.classList.add('analogue');
@@ -101,11 +101,11 @@ export function consolePanel(ctx, kind) {
         if(Number.isFinite(pitch))entry.needle.style.translate='-50% '+Math.max(-12,Math.min(12,pitch))+'%';
       }
     },
-    hint(line) { if(hint.textContent!==line)hint.textContent=line||''; },
+    hint(line) { line=localized(line); if(hint.textContent!==line)hint.textContent=line||''; },
     async result(line) {
       started(); releaseAll();
       result=child(stage.root,'div','trip-slip');result.dataset.paper='';
-      result.textContent=line;
+      result.textContent=localized(line);
       const print=result;
       await Promise.race([stage.wait(2500),new Promise(ok=>print.addEventListener('pointerup',ok,{once:true}))]);
       print.remove();

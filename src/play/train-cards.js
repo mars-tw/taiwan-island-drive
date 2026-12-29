@@ -1,3 +1,4 @@
+import { localized } from '../shared/i18n.js';
 // 舊版收藏以 id 存檔，展示名稱和口語提示分開，換圖也能接回來。
 // 型號沿用小小列車長的分類，照片、營運單位與查證欄位不進遊戲。
 // 表內每列依序為識別碼、型號或暱稱、中英觀察提示。
@@ -90,11 +91,11 @@ export const cards = Object.entries(groups).flatMap(([category, entries]) =>
     hint: [zh, en], inside: id === 'future-kitchen' || id === 'vivid-express',
   })));
 export const cardPath = id => id ? `art/trains/${id}.webp` : 'play/roundhouse/favourite.webp';
-export const titleOf = (card, lang = 'zh') => card.title[lang === 'en' ? 1 : 0];
+export const titleOf = (card, lang = 'zh') => localized(card.title[0],card.title[1],lang);
 export function describe(card, lang) {
   const en = lang === 'en';
-  const name = titleOf(card, lang).replace('–', en ? ' to ' : ' 到 ');
-  return en ? `${name}. ${card.hint[1]}` : `${name}。${card.hint[0]}`;
+  const name = titleOf(card, lang).replace('–', en ? ' to ' : localized(' 到 ', undefined, lang));
+  return en ? `${name}. ${card.hint[1]}` : `${name}。${localized(card.hint[0],card.hint[1],lang)}`;
 }
 export const trainsIn = (door, stars = []) =>
   cards.filter(card => door === 'stars' ? stars.includes(card.id) : card.category === door);

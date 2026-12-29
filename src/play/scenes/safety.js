@@ -1,7 +1,7 @@
 import { SafetyLesson, SAFETY_STOPS, createSafetyStorage } from '../../shared/safety-lesson.js';
 import { createSafetyScene, lookAt } from '../../shared/safety-scene.js';
 import { place, stand } from '../toys/place.js';
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
 import { appUrl } from '../../shared/paths.js';
 import './journey.css';
 
@@ -39,7 +39,7 @@ export function create(ctx) {
     const cue=look==='go'?'depart':look==='door'?(sim.doors?'close':'open'):look;
     if (cue===action && last===sim.stage) return;
     last=sim.stage; action=cue;
-    const [zh,en,icon]=cues[cue], text=getLanguage()==='en'?en:zh;
+    const [zh,en,icon]=cues[cue], text=localized(zh,en);
     dock.replaceChildren();
     if (icon && !(cue==='brake' && sim.braking)) {
       const b=document.createElement('button'), img=document.createElement('img');

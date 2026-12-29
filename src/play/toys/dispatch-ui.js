@@ -51,7 +51,7 @@ export function openDispatch({ root, guide: showHint, done: onDone }, sfx){
     const {total,title,cue,nextStep}=dispatchGuide(dispatch,getLanguage(),retry);
     delete dialog.dataset.inTransit;
     dialog.innerHTML=dispatchMarkup(dispatch);
-    dialog.lang=getLanguage()==='en'?'en':'zh-Hant';
+    dialog.lang=getLanguage();
     dialog.querySelectorAll('.dispatch-wheels').forEach(wheels => wheels.remove());
     dialog.dataset.phase=phase;
     dialog.dataset.classSize=q.level;

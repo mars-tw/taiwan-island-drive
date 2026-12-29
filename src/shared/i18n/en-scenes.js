@@ -1,9 +1,17 @@
-
-
-
+// Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
+// Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
 // Top half: L3a (journeys.js, child-display.js, Coast Practice content-r1*, content-r2 … r25).
 // Bottom half: L3b-only keys (content-r26 … r43). Shared keys keep the L3a English.
 export default Object.freeze({
+  "再看一下": "Look again",
+  "另一邊": "The other side",
+  "水帶": "Hose",
+  "把水帶接上": "Connect the hose",
+  "還沒存好": "Not saved yet",
+  "換車玩": "Pick another ride",
+  "貼在車上": "Stick it on the vehicle",
+  "貼好囉！": "Sticker on!",
+  "再唱一次": "Sing it again",
   // ======================================================================== L3a
   "海風找星星": "Sea Breeze Star Hunt",
   "開 360 公尺，找找路上的星星": "Drive 360 meters and look for stars",

@@ -97,9 +97,27 @@ export const progress = {
     return updateStudentSection('crewStickers', { ...old, [team]: sticker });
   },
   routes: () => plain(readStudent().sections.routes),
-  stopDone(team, stop, count, misses) {
+  lastCrew() {
+    const last = readPlay().log.at(-1)?.id;
+    const match = /^crew:(metro|bus|fire|airport|recycle|medic):([0-4])$/.exec(last || '');
+    return match ? { team:match[1], stop:Number(match[2]) } : null;
+  },
+  // 補接只添一位朋友，不向前跳站、重複記一趟課程或更改別台車。
+  collectFriend(team, stop) {
+    const routes = progress.routes();
+    if (!Number.isInteger(stop) || stop < 0 || stop > 4 || !Object.hasOwn(routes,team)) return false;
+    const entry = plain(routes[team]);
+    if (!Number.isSafeInteger(entry.count) || entry.count < 5) return false;
+    const prior = Number.isInteger(entry.friends) && entry.friends>=0 && entry.friends<32 ? entry.friends : 0;
+    const friends = prior | (1 << stop);
+    if (friends === prior) return true;
+    return updateStudentSection('routes', { ...routes, [team]: { ...entry, friends } });
+  },
+  stopDone(team, stop, count, misses, friends = 0) {
     const old = progress.routes();
-    const saved = updateStudentSection('routes', { ...old, [team]:{count} });
+    const route = { ...plain(old[team]), count };
+    if (Number.isInteger(friends) && friends > 0 && friends < 32) route.friends = friends;
+    const saved = updateStudentSection('routes', { ...old, [team]:route });
     progress.log(`crew:${team}:${stop}`, misses);
     return saved;
   },
@@ -152,6 +170,6 @@ export const progress = {
   nextGame: game => nextMathGame(game, roomLevel())?.id || null, games: () => quickMathGames(roomLevel()).map(g => g.id),
   saved: studentSaved,
   on: fn => bus.on('progress', fn),
-  /** 測試用：整份換掉。 */
+
   load: record => saveStudent(record),
 };

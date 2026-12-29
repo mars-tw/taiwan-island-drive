@@ -61,6 +61,26 @@ export function loadRoute(raw, team) {
   const count = Number.isSafeInteger(r?.count) && r.count > 0 ? r.count : 0;
   return { count, stop: count % STOPS.length };
 }
+// 五位路邊朋友各佔一站，跨趟累積。舊檔只有 count 時從零開始，不改原本的到站進度。
+export function friendMask(raw, team) {
+  const value = raw?.[team]?.friends;
+  return Number.isInteger(value) && value >= 0 && value < 1 << STOPS.length ? value : 0;
+}
+export function friendCount(mask) {
+  return STOPS.reduce((sum, _, i) => sum + ((mask >> i) & 1), 0);
+}
+// 先讓孩子補剛錯過的朋友。已經找齊的人也能再挑一位坐車，原本的星星不會重算。
+export function nextPassenger(friends, stop) {
+  const full = (1 << STOPS.length) - 1;
+  const found = friends & full;
+  const start = found === full ? (stop + 1) % STOPS.length : stop;
+  for (let n = 0; n < STOPS.length; n++) {
+    const i = (start + n) % STOPS.length;
+    if (!(found & (1 << i))) return i;
+  }
+  return start;
+}
+
 // 將實際到站位置固定在最後一段。即使錯過煞車，也只會停在月台前等孩子。
 export const MARKS = [0, 0.31, 0.66, 0.91, 1];
 export function advance(vehicle, step, seconds, action, next) {

@@ -1,11 +1,11 @@
 // 機長帽的汽車操控。車速、里程、渦輪和倒數都讀同一份 Game 狀態，不另跑計時器。
 import { TRACK_LENGTH } from '../../games/car/config.js';
 import { TiltController } from '../../games/car/tilt.js';
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
 import { isNative, subscribeNativeMotion } from '../../shared/native.js';
 import { readSettings } from '../../shared/settings.js';
 
-const say = (zh, en) => getLanguage() === 'en' ? en : zh;
+const say = localized;
 const clamp = n => Math.max(0, Math.min(1, n));
 
 export function driveMode(progress, params, trip) {

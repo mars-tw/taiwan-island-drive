@@ -2,7 +2,7 @@
 import { currentToy, fits, readyGames, WAGONS } from '../toys/wagons.js';
 import { GAP } from '../stage/math.js';
 
-export const packs = ['ride-flight/controls', 'mathtrain', 'island/stickers', 'island/sky', 'island/far', 'coach'];
+export const packs = ['ride-flight/controls', 'mathtrain', 'island/stickers-s', 'island/sky', 'island/far', 'coach'];
 export const via = 'train';
 
 const TOYS = 'mathtrain/toys-1';
@@ -50,7 +50,7 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, progre
     const old = fits(id, level), open = ready.includes(id) && old;
     const a = kid(open ? `${TOYS}#${id}` : `${TOYS}#cloth-0`, { z: 5, w: { land: 210, port: 235 }, name: `toy-${id}`, label: voice.text(`name/${id}`) });
     a.game = id; a.open = open;
-    if (open && stamps[id]) { a.stamp = train.actor(`island/stickers#${id}`, { x: 84, y: -70, w: 84, z: 6, rot: 9, name: `stamp-${id}` }); a.add(a.stamp); }
+    if (open && stamps[id]) { a.stamp = train.actor(`island/stickers-s#${id}`, { x: 84, y: -70, w: 84, z: 6, rot: 9, name: `stamp-${id}` }); a.add(a.stamp); }
     if (open && half(id)) a.add(train.actor('mathtrain/bits#hat', { x: -80, y: -84, w: 92, z: 6, rot: -10, name: `hat-${id}` }));
     input.tap(a, () => (open ? enter(a) : peek(a, old)), { sound: open ? 'tap' : 'leaf' });
     return a;

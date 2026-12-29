@@ -1,4 +1,3 @@
-
 // No timers decide anything: every step waits for the child. Animations only show results.
 import './rail-play.css';
 import '../math/room-kit.css';
@@ -57,7 +56,6 @@ function ensureDialog(host) {
   return dialog;
 }
 
-
 export function openRailGame(def, options = {}) {
   if (current) current.close({ silent: true });
   const settings = readSettings();
@@ -81,7 +79,7 @@ export function openRailGame(def, options = {}) {
   const levelTag = htmlEl('span', { class: 'rp-level' }, heading);
   const listButton = htmlEl('button', { type: 'button', class: 'rp-list', 'aria-label': t('選關卡') }, top, t('關卡'));
   const speakButton = htmlEl('button', { type: 'button', class: 'rp-speak', 'aria-label': t('再唸一次') }, top);
-  speakButton.innerHTML = SPEAKER_ICON; 
+  speakButton.innerHTML = SPEAKER_ICON;
   const stage = htmlEl('div', { class: 'rp-stage' }, page);
   const coach = htmlEl('div', { class: 'rp-coach', role: 'status', 'aria-live': 'polite' }, page);
   const coachImg = artImage('coach', t('阿路教練'), 'rp-coach-img');
@@ -92,7 +90,7 @@ export function openRailGame(def, options = {}) {
 
   function speak(text) { if (!readSettings().muted && text) void speakNative(tx(text), { rate: 0.8 }); }
   function say(text, { retry = false, voice = true } = {}) {
-    cue = text; text = tx(text); cueText.innerHTML = phraseHtml(text); 
+    cue = text; text = tx(text); cueText.innerHTML = phraseHtml(text); // R49 修正輪：只在詞和詞之間換行
     coach.classList.toggle('is-retry', retry);
     if (retry) { coach.classList.remove('nudge'); void coach.offsetWidth; coach.classList.add('nudge'); }
     if (voice) options.guide ? options.guide(tx(text)) : speak(text);
@@ -182,7 +180,6 @@ export function openRailGame(def, options = {}) {
       },
       chime: kind => options.sfx ? options.sfx.play('snap') : playChime(kind),
       onResize: fn => resizeFns.push(fn),
-
       onLanguageChange: fn => languageFns.push(fn),
       restart: () => start(level),
     };
@@ -190,7 +187,7 @@ export function openRailGame(def, options = {}) {
   }
 
   function showLevelTag() { levelTag.textContent = t('{age} · 第 {n}／{total} 關', { age: t(AGE_LABELS[age]), n: level + 1, total: levels.length }); }
-  
+
   function relabel() {
     back.setAttribute('aria-label', backText()); back.textContent = `← ${backText()}`;
     titleEl.textContent = tx(def.title);
@@ -246,7 +243,7 @@ export const painterOf = svg => painters.get(svg) || null;
 /** Fits a fixed viewBox board inside the stage and returns helpers to place HTML buttons on it. */
 export function createBoard(parent, className = '') {
   const wrap = htmlEl('div', { class: `rp-board ${className}`.trim() }, parent);
-  const painter = createPainter(wrap); 
+  const painter = createPainter(wrap); // R54：草地、月台、鐵軌畫在這一層
   const svg = svgEl('svg', { class: 'rp-svg', 'aria-hidden': 'true' }, wrap);
   painters.set(svg, painter);
   const hits = htmlEl('div', { class: 'rp-hits' }, wrap);

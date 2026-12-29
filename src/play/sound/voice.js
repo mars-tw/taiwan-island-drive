@@ -1,6 +1,6 @@
 // 阿路說話。先找錄好的檔，沒有就用手機自己的聲音念；都沒有就讓小手示範。
 import { appUrl } from '../../shared/paths.js';
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized, onLanguageChange } from '../../shared/i18n.js';
 import { readSettings, subscribeSettings } from '../../shared/settings.js';
 import { speakNative, stopNativeSpeech, onNativeSpeech } from '../../shared/native.js';
 import { bus } from '../bus.js';
@@ -19,13 +19,20 @@ export function fill(text, params = {}, lang = 'zh') {
   return text.replace(/\{(\w+)(?::([^}]*))?\}/g, (whole, name, unit) => {
     const v = params[name]; if (v === undefined || v === null) return ''; if (typeof v !== 'number') return String(v);
     if (lang === 'en') { if (!unit) return String(v); const [one, many = one] = unit.split('|'); return `${v} ${v === 1 ? one : many}`; }
+    if (lang === 'ja' || lang === 'ko') return String(v) + (unit || '');
     return zhNumber(v, !!unit) + (unit || '');
   });
 }
 const lines = new Map();
 export function addLines(table) { for (const [key, line] of Object.entries(table)) lines.set(key, line); }
 export const hasLine = key => lines.has(key);
-export const lineText = (key, params, lang = getLanguage() === 'en' ? 'en' : 'zh') => { const line = lines.get(key); return line ? fill(line[lang] || line.zh, params, lang) : ''; };
+const speechKey = () => getLanguage().replace(/^zh-Hant$/, 'zh');
+export const lineText = (key, params, lang = speechKey()) => {
+  const line = lines.get(key);
+  if (!line) return '';
+  const template = localized(line.zh, line.en, lang);
+  return fill(template, params, lang);
+};
 /** 大概要講多久，靜音時場景照樣等得到。 */
 export const guess = (text, lang) => 420 + (lang === 'en' ? text.length * 62 : text.length * 190);
 
@@ -130,11 +137,12 @@ export const voice = {
   init({ duck } = {}) {
     if (duck) onDuck = duck;
     onNativeSpeech({ start: () => { if (current) state(true); } });
+    onLanguageChange(() => voice.stop());
     subscribeSettings(s => { if (s.muted || s.voice === false) voice.stop(); });
   },
   async say(key, params = {}, { force = false, demo, fallbackText } = {}) {
-    const lang = getLanguage() === 'en' ? 'en' : 'zh';
-    const text = lineText(key, params, lang) || fallbackText || '';
+    const lang = speechKey();
+    const text = lineText(key, params, lang) || localized(fallbackText || '');
     if (current?.key === key && current.text === text && !force) return false;
     const paths = recordingsFor(key, params, lang);
     if (!text && !paths.length) { console.warn('沒有這句台詞：' + key); demo?.(); return false; }
@@ -143,7 +151,7 @@ export const voice = {
   },
   /** 動態題目和圖鑑。沒有可用的語音時，demo 可以直接示範當前步驟。 */
   read(text, options = {}) {
-    return narrate({ key: null, text: String(text || '').trim(), lang: getLanguage() === 'en' ? 'en' : 'zh', paths: [], options });
+    return narrate({ key: null, text: localized(String(text || '').trim()), lang: speechKey(), paths: [], options });
   },
   stop() { if (current) finish(current); void stopNativeSpeech(); },
   busy: () => !!current,

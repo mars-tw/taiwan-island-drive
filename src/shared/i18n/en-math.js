@@ -1,7 +1,8 @@
-
-
-
+// Keys are the exact Chinese source sentences; values follow docs/i18n/GLOSSARY.md.
+// Plurals: { one: '{n} star', other: '{n} stars' }. How to use: docs/i18n/README.md.
 export default Object.freeze({
+  "大家一樣多了": "Everyone has the same number now",
+  "已放進你的鐵道護照": "Added to your rail passport",
   "點還沒拿到票的朋友。": "Give tickets to friends who need one.",
   "哪塊橋板剛剛好？": "Which plank fits the gap?",
   "找出和飛機一樣多點點的跑道。": "Match the dots to a runway.",
@@ -75,7 +76,6 @@ export default Object.freeze({
   "車號是 {line}。問號是幾號？": "The car numbers are {line}. What number is missing?",
   "{n} 個座位，坐了 {used} 人": "{n} seats, {used} taken",
   "{n} 個書包，送出 {used} 個": "{n} bags, {used} delivered",
-  // ==== L2 a ====
   "重分": "Start over",
   "重排": "Start over",
   "清空": "Clear",
@@ -422,7 +422,6 @@ export default Object.freeze({
   "後車廂": "Back train car",
   "可以一直試，沒有倒數，也不扣分。": "Try as much as you like. No timer, no points lost.",
   "已經排好 {n} 班火車，都記下來了。": { one: "{n} train job done. Saved on this device.", other: "{n} train jobs done. Saved on this device." },
-  // ==== L2 b ====
   "數字 {n}": "Number {n}",
   "搬回第 {n} 箱": "Take back box {n}",
   "車站類比時鐘：短時針在 {a} 與 {b} 之間，長分針指向 {m}": "Station clock: the short hand is between {a} and {b}. The long hand points to {m}.",
@@ -644,7 +643,6 @@ export default Object.freeze({
   "認識真實列車": "Meet real trains",
   "資料來源": "Sources",
   "聽這個小發現": "Listen to this discovery",
-  // ==== L2 c ====
   "綠色圓點": "green dot",
   "橘色三角": "orange triangle",
   "藍色方塊": "blue square",
@@ -849,7 +847,6 @@ export default Object.freeze({
   "實車內裝照片": "Real photo, inside the train",
   "抵台實車・尚未營運": "In Taiwan · not running yet",
   "實車照片": "Real train photo",
-  // ==== L2 d ====
   "森林郵差": "Forest Mail Carrier",
   "貨運工作日": "Freight Work Day",
   "列車工程學校": "Train Engineering School",
@@ -1161,7 +1158,6 @@ export default Object.freeze({
   "日本磁浮列車": "Japanese Maglev Train",
   "L0 系": "L0 Series",
   "台灣高鐵新世代列車": "THSR New-Generation Train",
-  // ==== L2 e-math ====
   "3～8 歲": "Ages 3–8",
   "海風站上下車": "On and Off at Sea Breeze",
   "數一數": "Count them",

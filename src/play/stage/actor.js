@@ -1,3 +1,4 @@
+import { getLanguage, localized } from '../../shared/i18n.js';
 // 舞台上的一樣東西。位置用 su，只動 translate／rotate／scale／opacity 四樣，彼此分開跑，不會打架。
 import { art, splitKey } from './art.js';
 import { EASE, HIT, bounce, hitBox, mix, resolve, samplePath } from './math.js';
@@ -19,7 +20,7 @@ export class Actor {
     this.place(); this.write();
     layer.el.append(this.el); this.stage.actors.add(this);
   }
-  label(text) { this.el.setAttribute('aria-label', text); this.el.setAttribute('role', 'button'); return this; }
+  label(text) { this.el.setAttribute('aria-label', localized(text)); this.el.setAttribute('role', 'button'); return this; }
 
   // ---------------------------------------------------------------- 圖
   art(id) {
@@ -81,6 +82,13 @@ export class Actor {
   }
   text(value, { size = 56, color = '#16375f', weight = 900 } = {}) {
     if (!this.words) { this.words = el('span', 't'); this.el.append(this.words); }
+    // 原始數值和圖案名稱留在場景內，只有顯示字串跟著語言改變。
+    value = localized(value);
+    if ((getLanguage()==='ja' || getLanguage()==='ko') && this.size.w && value.length>2) {
+      // 看板維持原來的觸控面積。依顯示文字保留邊緣木框，不縮圖案或數字。
+      const units=[...value].reduce((total, c) => total + (c.codePointAt(0)<128 ? .55 : 1),0);
+      size=Math.min(size, Math.max(size*.64, this.size.w*.86/Math.max(units,1)));
+    }
     this.words.textContent = value; this.wordSize = size; Object.assign(this.words.style, { color, fontWeight: weight, fontSize: `${size * this.stage.view.unit}px` }); return this;
   }
 

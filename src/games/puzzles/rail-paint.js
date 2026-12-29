@@ -1,11 +1,10 @@
-
 // 列車、牌子、號誌和按鈕照舊放在上面的 SVG 和 HTML。鐵軌是一條手繪長條，沿著路線一小段一小段鋪過去，
 // 所以關卡怎麼彎都接得起來。圖還沒載入時先留草地色，載好會自動補畫；大小變了也會重畫。
 import { appUrl } from '../../shared/paths.js';
 import { readSettings } from '../../shared/settings.js';
 
 const FILES = Object.freeze({
-  rail: 'rail-strip', platform: 'platform-top', buffer: 'buffer',
+  rail: 'rail-strip', tiles: 'rail-tiles', platform: 'platform-top', buffer: 'buffer',
   coast: 'board-coast', yard: 'board-yard', valley: 'board-valley',
 });
 const images = new Map(), waiting = new Set();
@@ -17,6 +16,25 @@ function image(key) {
     img.src = appUrl(`art/r54/${FILES[key]}.webp`); images.set(key, img);
   }
   return img.complete && img.naturalWidth ? img : null;
+}
+
+// 主圖尚未抵達或解碼失敗時，取拼軌原畫左半格的直軌。只轉換一次，與正式長條共用鋪設邏輯。
+let spareRail = null;
+function railTexture() {
+  const strip = image('rail');
+  if (strip) return strip;
+  if (spareRail) return spareRail;
+  const tiles = image('tiles');
+  if (!tiles) return null;
+  const spare = document.createElement('canvas');
+  spare.width = tiles.naturalHeight;
+  spare.height = Math.round(tiles.naturalWidth * 120 / 576);
+  const start = Math.round(tiles.naturalWidth / 4 - spare.height / 2);
+  const ctx = spare.getContext('2d');
+  ctx.setTransform(0, -1, 1, 0, 0, spare.height);
+  ctx.drawImage(tiles, start, 0, spare.height, spare.width, 0, 0, spare.height, spare.width);
+  spareRail = spare;
+  return spare;
 }
 
 export const TRACK_BAND = 44; // 寬度 1 的軌道，碎石邊到碎石邊
@@ -50,15 +68,14 @@ export function createPainter(wrap) {
     ctx.restore();
   }
   function trace(points) { ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); }
-  function drawRail(item, [from, to]) {
-    const img = image('rail'), band = TRACK_BAND * item.width, { points } = item;
-    if (!img) { trace(points); ctx.lineWidth = band * (to - from); ctx.strokeStyle = '#8f7a5e'; ctx.stroke(); return; }
-    const tall = img.naturalHeight, perUnit = tall / band; // 圖上幾像素等於一單位
+  function drawRail(item, [from, to], img) {
+    const band = TRACK_BAND * item.width, { points } = item;
+    const wide = img.naturalWidth || img.width, tall = img.naturalHeight || img.height, perUnit = tall / band;
     ctx.save();
     const base = ctx.getTransform();
     for (let i = 0; i < points.length - 1; i++) {
       const p = points[i], q = points[i + 1], len = Math.hypot(q.x - p.x, q.y - p.y);
-      const sx = (p.at * perUnit) % img.naturalWidth, sw = Math.min(img.naturalWidth - sx, len * perUnit);
+      const sx = (p.at * perUnit) % wide, sw = Math.min(wide - sx, len * perUnit);
       ctx.setTransform(base); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(q.y - p.y, q.x - p.x));
       ctx.drawImage(img, sx, tall * from, Math.max(1, sw), tall * (to - from), -0.5, band * (from - 0.5), len + 1.4, band * (to - from));
     }
@@ -91,14 +108,16 @@ export function createPainter(wrap) {
     ctx.imageSmoothingQuality = 'high';
     drawGround();
     for (const item of items) if (item.kind === 'platform') drawPlatform(item);
-    const tracks = items.filter(item => item.kind === 'track');
+    const texture = items.some(item => item.kind === 'track') ? railTexture() : null;
+    // 尚無軌道圖時不畫單獨的選取線。兩張圖的 onload 都會安排重繪。
+    const tracks = texture ? items.filter(item => item.kind === 'track') : [];
     for (const item of tracks) if (item.lit) {
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; trace(item.points);
       ctx.strokeStyle = '#143b61'; ctx.lineWidth = TRACK_BAND * item.width + 20; ctx.stroke();
       ctx.strokeStyle = '#ffd344'; ctx.lineWidth = TRACK_BAND * item.width + 14; ctx.stroke(); ctx.restore();
     }
-    for (const item of tracks) drawRail(item, [0, 1]);
-    for (const item of tracks) if (!item.dim) drawRail(item, RAILS);
+    for (const item of tracks) drawRail(item, [0, 1], texture);
+    for (const item of tracks) if (!item.dim) drawRail(item, RAILS, texture);
     for (const item of items) if (item.kind === 'sprite') drawSprite(item);
   }
   waiting.add(schedule);

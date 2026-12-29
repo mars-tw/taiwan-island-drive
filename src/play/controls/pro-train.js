@@ -1,6 +1,6 @@
 // 進階火車。操作只交給 TrainGame，位置、氣壓、牽引力和成績都讀同一個模擬結果。
 import { appUrl } from '../../shared/paths.js';
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
 import { readSettings } from '../../shared/settings.js';
 import { readRewards } from '../../shared/rewards.js';
 import { LESSONS, ROUTES, VEHICLES } from '../../games/train/config.js';
@@ -114,7 +114,7 @@ const PANEL = 'ride-train/controls#';
 
 export async function proTrain(ctx, consolePanel) {
   const { params, stage, input, sfx, voice, progress, go, celebrate, hud, fx } = ctx;
-  const en = getLanguage() === 'en', words = (zh, english) => en ? english : zh;
+  const en = getLanguage() === 'en', words = localized;
   const course = trainCourse(params);
   const cab = await mountRide({ stage, kind: 'train', options: course,
     view: { land: { b: 176 }, port: { b: 500 } }, go });
@@ -227,7 +227,7 @@ export async function proTrain(ctx, consolePanel) {
     ui.read('distance', Math.round(s.distance) + ' m');
     ui.read('time', trainClock(s.elapsed));
     ui.read('notch', 'P' + c.throttle + ' B' + c.brake);
-    const hint = trainCue(game)[en ? 1 : 0];
+    const hint = localized(...trainCue(game));
     if (hint !== lastHint) { lastHint = hint; ui.hint(hint); void voice.read(hint); }
   }
   async function finish() {

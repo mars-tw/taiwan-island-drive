@@ -1,5 +1,5 @@
 // 小火車工坊。桌上接車，作品簿秀出孩子選的路和車，兩邊互不覆蓋。
-import { getLanguage } from '../../shared/i18n.js';
+import { getLanguage, localized } from '../../shared/i18n.js';
 import { appUrl } from '../../shared/paths.js';
 import { scenery } from '../toys/scenery.js';
 import { BADGES, COLORS, PLACES, CAPACITY, workshop, fileTrain, buildTrack } from '../toys/studio.js';
@@ -30,7 +30,7 @@ const trainArt = color => P + 'car-' + color + '-0';
 const template = i => ({ badge: BADGES[i], color: COLORS[(i + 1) % COLORS.length] });
 
 export function create({ stage, input, fx, voice, coach, hand, sfx, progress, params = {} }) {
-  const en = getLanguage() === 'en', say = (zh, english) => en ? english : zh;
+  const en = getLanguage() === 'en', say = localized;
   const label = name => say(...LABELS[name]);
   const raw = progress.studio();
   const writable = !(raw?.v > 1);

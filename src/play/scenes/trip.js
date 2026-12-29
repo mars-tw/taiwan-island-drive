@@ -2,7 +2,7 @@ import { place, stand } from '../toys/place.js';
 import { ageBand, newTrip, validTrip, choose } from '../../games/math/island-route.js';
 import { readStudent, updateStudentSection } from '../../shared/student-save.js';
 import { appUrl } from '../../shared/paths.js';
-import { t, getLanguage } from '../../shared/i18n.js';
+import { t, getLanguage, localized } from '../../shared/i18n.js';
 import './journey.css';
 
 export const packs = ['coach','party'], via = 'sail';
@@ -44,7 +44,7 @@ export function create(ctx) {
     } else {
       box.innerHTML='<div class="starlit">'+picture('r8/coast-star.png').repeat(3)+'</div>'; void done(); return;
     }
-    guide(prompts[s.stage][getLanguage() === 'en' ? 1 : 0],()=>box.querySelector('[data-pick="'+target+'"]'));
+    guide(localized(...prompts[s.stage]),()=>box.querySelector('[data-pick="'+target+'"]'));
   }
   box.addEventListener('click', e => {
     const b=e.target.closest('[data-pick]'); if (!b || busy) return;

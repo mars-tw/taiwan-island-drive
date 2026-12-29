@@ -4,7 +4,7 @@ import { place, stand } from './place.js';
 import { act, roundGuide } from '../../games/math/room-play.js';
 import { isNumberTrip, spokenNumberQuestion } from '../../games/math/number-trips.js';
 import { tx } from '../../games/math/room-text.js';
-import { t, isEnglish } from '../../shared/i18n.js';
+import { t, localized } from '../../shared/i18n.js';
 import { kit } from '../../games/math/room-art.js';
 import { scene, choices, DATA_ACTIONS, ID_ACTIONS, PRIMARY, DOCK_RESET } from '../../games/math/scene-parts.js';
 import { evaluateProgram, weightTotal } from '../../games/math/workshop.js';
@@ -112,13 +112,20 @@ export function lessonBoard(ctx, game, layout, playArrival) {
       sign.textContent = title;
       if (game === 'tracks') {
         sign.textContent = r.solved
-          ? (isEnglish() ? 'Off we go!' : '小火車出發！')
-          : (isEnglish() ? 'Tap to turn' : '點軌道，轉一轉');
+          ? localized('小火車出發！','Off we go!')
+          : localized('點軌道，轉一轉','Tap to turn');
       }
       // 尋寶樣本放到題目牌上，和下面真的可以拿起來的物品分開。
       if (game === 'treasure') {
         const sample = find('.treasure-toolbar .rk');
         if (sample) sign.prepend(sample);
+      }
+      // 餐盤上方已有名字。按鈕留短句，讀屏仍保留完整的給予對象。
+      if (game === 'sharing') {
+        for (const button of box.querySelectorAll('button[data-share]')) {
+          button.setAttribute('aria-label', button.textContent);
+          button.textContent = localized('分一份', 'Give 1');
+        }
       }
       const dock = find('.room-dock-actions'), reset = DOCK_RESET[game], primary = PRIMARY[game] && find('#'+PRIMARY[game]);
       if (reset) {

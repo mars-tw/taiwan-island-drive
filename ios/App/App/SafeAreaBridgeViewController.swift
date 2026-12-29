@@ -8,7 +8,6 @@ final class SafeAreaBridgeViewController: CAPBridgeViewController, WKScriptMessa
     private var cover: UIImageView?
 
     override var prefersStatusBarHidden: Bool { true }
-
     /// 手指在邊緣滑第一下算遊戲的，第二下才是系統的，孩子不會一滑就跳出去。
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
@@ -52,13 +51,35 @@ final class SafeAreaBridgeViewController: CAPBridgeViewController, WKScriptMessa
                 child.trailingAnchor.constraint(equalTo: container.trailingAnchor)
             ]
         })
-        // 網頁沒回報也不能一直蓋著，最多等 4 秒。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.uncover() }
+        // 冷啟動時 WebKit 可能還沒畫出第一格。只有確定網頁已畫好才移除原生封面。
+        checkFirstFrame()
     }
 
-    /// 網頁說第一格畫好了。
+    // 即使訊息沒送達，也能靠網頁第一格的實際狀態解除封面。
+    private func checkFirstFrame() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.cover != nil, let browser = self.webView else { return }
+            if browser.isLoading {
+                self.checkFirstFrame()
+                return
+            }
+            let ready = "!!document.querySelector('#first button') || (!document.getElementById('first') && !!document.querySelector('#app .stage[data-stage]:not(.back):not([data-stage=cover])'))"
+            browser.evaluateJavaScript(ready) { [weak self] value, _ in
+                guard let self, self.cover != nil else { return }
+                if value as? Bool == true {
+                    self.uncover()
+                } else {
+                    self.checkFirstFrame()
+                }
+            }
+        }
+    }
+
+    /// 正常首幀與重試畫面都要揭開封面，但只有前者代表遊戲已開始。
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "firstFrame" { uncover() }
+        guard message.frameInfo.isMainFrame else { return }
+        guard message.name == "firstFrame", let status = message.body as? String else { return }
+        if status == "ready" || status == "failed" { uncover() }
     }
 
     private func uncover() {

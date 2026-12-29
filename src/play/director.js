@@ -16,7 +16,6 @@ import { buzz } from './sound/haptics.js';
 import { progress } from './progress.js';
 import { bus } from './bus.js';
 
-// 場景自己找，檔案路徑就是代號。不經過 Vite 的測試用 useScenes() 給。
 let files = import.meta.env ? import.meta.glob(['./scenes/**/*.js', '!./scenes/**/*.wip.js']) : {};
 export const SCENES = Object.keys(files).map(p => p.slice('./scenes/'.length, -3));
 export function useScenes(map) { files = map; SCENES.splice(0, SCENES.length, ...Object.keys(map).map(p => p.slice('./scenes/'.length, -3))); }
@@ -35,7 +34,7 @@ export function createDirector(root) {
   const modules = new Map(), covers = createTransitions(root);
   const rest = createRest(root, { voice });
   const load = id => { if (!modules.has(id)) modules.set(id, files[`./scenes/${id}.js`]().catch(error => { modules.delete(id); throw error; })); return modules.get(id); };
-  const packsOf = (mod, params) => ['common/hud', 'common/hand', 'common/puffs', 'common/digits', 'party/bits', 'island/acts', ...((typeof mod.packs === 'function' ? mod.packs(params) : mod.packs) || []).flatMap(p => (p === 'coach' ? ['coach/coach-idle', 'coach/coach-talk', 'coach/coach-point', 'coach/coach-think','coach/coach-cheer'] : [p]))];
+  const packsOf = (mod, params) => ['common/hud', 'common/hand', 'common/puffs', 'common/digits', 'party/bits', 'island/acts', ...((typeof mod.packs === 'function' ? mod.packs(params, progress) : mod.packs) || []).flatMap(p => (p === 'coach' ? ['coach/coach-idle', 'coach/coach-talk', 'coach/coach-point', 'coach/coach-think','coach/coach-cheer'] : [p]))];
 
   async function build(id, params) {
     const mod = await load(id), stage = createStage(root, { name: id, index: 10 }); stage.hide(true);

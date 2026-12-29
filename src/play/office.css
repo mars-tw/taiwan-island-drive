@@ -29,3 +29,6 @@
 @media (orientation:portrait) and (max-width:700px){.sheet{padding:calc(var(--house-top,96px) + 24px) 14px calc(var(--sb) + 24px)}}
 #app .hole{position:absolute;z-index:60;pointer-events:auto}
 .ring{pointer-events:none}
+
+.office .planks.languages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.office .languages .plank{padding:4px;min-width:0;min-height:50px;font-size:15px}

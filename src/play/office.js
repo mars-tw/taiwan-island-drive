@@ -2,10 +2,11 @@
 import './office.css';
 import { TEAMS, JOURNALS } from './toys/routes.js';
 import { workshop } from './toys/studio.js';
-import { getLanguage, loadEnglish, setLanguage } from '../shared/i18n.js';
+import { LANGUAGES, LANGUAGE_NAMES, getLanguage, getLanguageChoice, localized, loadEnglish, setLanguage } from '../shared/i18n.js';
 import { readSettings, updateSettings } from '../shared/settings.js';
 import { importTrainBackup } from '../shared/academy.js';
-import { isNativeBuild, requestNativeMotion } from '../shared/native.js';
+import { isNative, isNativeBuild, nativePlugin, requestNativeMotion } from '../shared/native.js';
+import { version as projectVersion } from '../../package.json';
 import { appUrl } from '../shared/paths.js';
 import { syncLegacy } from '../games/math/room-store.js';
 import { mathGame } from '../games/math/room-registry.js';
@@ -17,7 +18,7 @@ import { buzz } from './sound/haptics.js';
 import { bus } from './bus.js';
 import { art } from './stage/art.js';
 
-const VERSION = '3.1.0（57）', en = () => getLanguage() === 'en', say = (zh, other) => (en() ? other : zh);
+const en = () => getLanguage() === 'en', say = localized;
 const make = (tag, cls = '', text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 /** 玩過的東西叫什麼名字。 */
@@ -41,6 +42,15 @@ export async function openOffice({ stage, sfx, go, troubles = [] }) {
   const offsLayout = [], root = make('div', 'office'), wall = make('div', 'wall'); for (const [n, url] of pieces) if (url) stage.root.style.setProperty(`--${n}`, url); root.dataset.paper = ''; root.append(wall); stage.root.append(root);
   // 房子疊在紙上面：那一角留一個洞，手指才碰得到房子。
   const hole = make('div', 'hole'), place = () => { const v = stage.view, u = v.unit; root.style.setProperty('--house', `${(v.safe.l + 176) * u}px`); root.style.setProperty('--house-top', `${(v.safe.t + 166) * u}px`); hole.style.cssText = `left:${(v.safe.l + 10) * u}px;top:${(v.safe.t + 10) * u}px;width:${156 * u}px;height:${156 * u}px`; }; place(); stage.root.append(hole); offsLayout.push(stage.onLayout(place)); let sheet = null; const offs = offsLayout;
+  const versionLabel = make('p','');
+  let buildLabel = projectVersion;
+  const showVersion = () => { versionLabel.textContent = say('版本','Version') + ' ' + buildLabel; };
+  // 版本來自已安裝的 App。讓橋接在背景查詢，家長開啟介面不需等待。
+  if (isNative()) void nativePlugin('App').then(({ plugin }) => plugin.getInfo()).then(info => {
+    if (!info?.version) return;
+    buildLabel = String(info.version) + (info.build ? '（'+info.build+'）' : '');
+    showVersion();
+  }).catch(() => { /* 離線或原生橋接不可用時，保留本次編譯版本。 */ });
   const tick = () => { sfx.play('knock'); buzz('snap'); };
   const note = (title, ...body) => { const slot = make('div', 'slot'), n = make('section', 'note'); n.append(make('h2', '', title), ...body.filter(Boolean)); slot.append(n); wall.append(slot); return n; };
   const plank = (label, sub, on, fn, cls = '') => { const b = make('button', `plank ${cls}${on ? ' on' : ''}`, label); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); if (sub) b.append(make('small', '', sub)); b.onclick = () => { tick(); fn(); }; return b; };
@@ -50,8 +60,15 @@ export async function openOffice({ stage, sfx, go, troubles = [] }) {
 
   function draw() {
     const top = root.scrollTop, s = readSettings(), level = progress.level(), pilot = progress.pilot(); wall.replaceChildren();
-    note('語言 Language', row(plank('中文', '', !en(), () => setLanguage('zh-Hant')), plank('English', '', en(), () => setLanguage('en'))));
-    const ages = make('div', 'heights'); ages.append(...[['small', '3～4', say('5 以內', 'up to 5')], ['medium', '5～6', say('10 以內', 'up to 10')], ['large', '7～8', say('20 以內', 'up to 20')]].map(([id, age, range]) => plank(en() ? age.replace('～', '–') : `${age} 歲`, range, level === id, () => { progress.setLevel(id); draw(); })));
+    const languages = make('div','planks languages');
+    for (const id of ['auto', ...LANGUAGES]) {
+      const key = plank(id === 'auto' ? say('跟隨手機','Device') : LANGUAGE_NAMES[id], '', getLanguageChoice() === id, () => setLanguage(id));
+      key.dataset.language = id;
+      if (id !== 'auto') key.lang = id;
+      languages.append(key);
+    }
+    note(say('語言','Language'), languages);
+    const ages = make('div', 'heights'); ages.append(...[['small', '3～4', say('5 以內', 'up to 5')], ['medium', '5～6', say('10 以內', 'up to 10')], ['large', '7～8', say('20 以內', 'up to 20')]].map(([id, age, range]) => plank(age + say(' 歲',''), range, level === id, () => { progress.setLevel(id); draw(); })));
     note(say('孩子幾歲', 'How old is your child'), ages, make('small', '', say('題目的數字、按鈕多少、火車和飛機幫多少，都跟著年齡走。', 'Numbers, controls and helpers all follow the age.')));
     note(say('聲音', 'Sound'),
       lever(say('全部聲音', 'All sound'), '', !s.muted, on => { updateSettings({ muted: !on }); draw(); }),
@@ -60,12 +77,17 @@ export async function openOffice({ stage, sfx, go, troubles = [] }) {
       row(plank(say('簡單', 'Simple'), say('一根拉桿、一個方向盤', 'One lever, one wheel'), pilot === 'simple', () => { progress.setPilot('simple'); draw(); }), plank(say('孩子選', 'Child picks'), say('黃帽子或機長帽', 'Yellow cap or captain hat'), pilot === 'kid', () => { progress.setPilot('kid'); draw(); }), plank(say('真的', 'Real'), say('儀表、檔位、油門分段', 'Gauges and notches'), pilot === 'real', () => { progress.setPilot('real'); draw(); })),
       lever(say('火車輔助', 'Train helper'), say('開太快會自己收油門', 'Eases off when too fast'), s.trainAssist, on => { updateSettings({ trainAssist: on }); draw(); }), lever(say('飛機穩定輔助', 'Flight helper'), say('放手就會回正', 'Levels out when you let go'), s.flightAssist, on => { updateSettings({ flightAssist: on }); draw(); }),
       lever(say('拿手機當方向盤', 'Tilt to steer'), tiltText, s.tilt, turnTilt));
-    note(say('畫面', 'Picture'), row(plank(say('精緻', 'Best'), '', s.quality !== 'low', () => { updateSettings({ quality: 'high' }); draw(); }), plank(say('省電', 'Battery saver'), say('手機發燙就選這個', 'If the phone gets hot'), s.quality === 'low', () => { updateSettings({ quality: 'low' }); draw(); })));
+    const screen = note(say('畫面', 'Picture'), row(plank(say('精緻', 'Best'), '', s.quality !== 'low', () => { updateSettings({ quality: 'high' }); draw(); }), plank(say('省電', 'Battery saver'), say('手機發燙就選這個', 'If the phone gets hot'), s.quality === 'low', () => { updateSettings({ quality: 'low' }); draw(); })));
     const recent=progress.report(), lessons=make('div');
+    const last = progress.lastCrew();
+    if (last) {
+      const task = JOURNALS[last.team][last.stop];
+      lessons.append(make('p','',say('上次到站','Last stop')+' · '+say(...TEAMS[last.team])+' · '+say(task.name,task.en)));
+    }
     for (const id of Object.keys(TEAMS)) {
       const done=JOURNALS[id].filter((_,i)=>recent.some(row=>row.id===`crew:${id}:${i}`));
       if (!done.length) continue;
-      lessons.append(make('p','',say(...TEAMS[id])+' · '+done.map(d=>en()?d.skill:d.learned).join(en()?', ':'、')));
+      lessons.append(make('p','',say(...TEAMS[id])+' · '+done.map(d=>say(d.learned,d.skill)).join(en()?', ':'、')));
     }
     if (recent.some(row=>row.id==='studio')) lessons.append(make('p','',say('自由玩 · 鋪軌道、排車廂、搭配顏色','Workshop · Planning tracks, ordering cars and combining colors')));
     const works = workshop(progress.studio()).gallery.length;
@@ -80,7 +102,8 @@ export async function openOffice({ stage, sfx, go, troubles = [] }) {
     const file = make('input'); file.type = 'file'; file.accept = '.json,application/json'; file.style.display = 'none'; const status = make('p', '', importText); file.onchange = async () => { const f = file.files?.[0]; if (!f) return; try { importTrainBackup(await f.text()); syncLegacy(); importText = say('接回來了！背包裡多了一個鐵盒。', 'Done! There is a tin box in the backpack.'); bus.emit('progress'); } catch (error) { importText = t(error.message); } draw(); };
     note(say('小小列車長的舊紀錄', 'Old Taiwan Train Math save'), make('p', '', say('有玩過「小小列車長」的話，選你存下來的備份檔。不用上網，也不會動到舊遊戲。', 'Choose the backup file you saved. No internet needed.')), file, open(say('選備份檔', 'Choose file'), () => file.click()), status);
     note(say('製作名單', 'Credits'), make('p', '', say('查看插圖、音效和程式的來源。部分數學題和火車資料來自「小小列車長」。', 'See the sources for the art, audio and code. Some activities and train data come from Taiwan Train Math.')), open(say('看完整的說明', 'Licences'), licences));
-    const wrong = troubles; note(say('狀態', 'Status'), make('p', '', `${say('版本', 'Version')} ${VERSION}`), make('p', '', progress.saved() ? say('存檔正常。', 'Saving works.') : say('現在存不進去，可能是手機空間滿了。關掉遊戲後，新的進度會不見。', 'Cannot save right now. The phone may be full; new progress will be lost when the game closes.')), wrong.length ? make('p', '', `${say('出過狀況：', 'Problems: ')}${wrong.slice(-3).map(w => `${w.id} ${w.text}`).join('；')}`) : null);
+    showVersion();
+    const wrong = troubles; note(say('狀態', 'Status'), versionLabel, make('p', '', progress.saved() ? say('存檔正常。', 'Saving works.') : say('現在存不進去，可能是手機空間滿了。關掉遊戲後，新的進度會不見。', 'Cannot save right now. The phone may be full; new progress will be lost when the game closes.')), wrong.length ? make('p', '', `${say('出過狀況：', 'Problems: ')}${wrong.slice(-3).map(w => `${w.id} ${w.text}`).join('；')}`) : null);
     root.scrollTop = top;
   }
   let tiltText = say('開車時左右傾斜轉彎', 'Lean the phone to turn'), importText = '';
@@ -131,7 +154,7 @@ export async function openOffice({ stage, sfx, go, troubles = [] }) {
       return say('無法開啟 ', 'Could not load ') + file;
     }));
     n.replaceChildren(
-      make('h1', '', say('製作名單與授權', 'Credits and licences')),
+      make('h1', '', say('製作名單與使用許可', 'Credits and licences')),
       make('p', '', say('車庫的列車插圖由 AI 生成。火車資料參考「小小列車長」，這一版使用插圖，沒有收錄實車照片。', 'The train illustrations were generated with AI. Train data is based on Taiwan Train Math. This edition includes no train photos.')),
       make('p', '', say('阿路的台詞由裝置朗讀，數字另有錄音。詳細來源請看下方的第三方聲明。', 'Your device reads Alu’s lines. Numbers also have recordings. See the notices below for sources.')),
       make('h2', '', say('第三方聲明', 'Third-party notices')),

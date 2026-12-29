@@ -1,6 +1,7 @@
 // 七種手動練習共用同一部 FlightGame。這裡只接手指、鍵盤和駕駛台，沒有第二套物理。
 import { readSettings } from '../../shared/settings.js';
-import { getLanguage, translateText } from '../../shared/i18n.js';
+import FlightWords from '../../shared/i18n/en-flight.js';
+import { addTranslations, localized, translateText } from '../../shared/i18n.js';
 import { progressStorage } from '../../shared/student-save.js';
 import { LESSONS } from '../../games/flight/config.js';
 import { wrap } from '../../games/flight/physics.js';
@@ -10,8 +11,9 @@ import { createLever } from './lever.js';
 import { createYoke } from './yoke.js';
 import { createClouds } from './clouds.js';
 import { mountRide, starToJar } from './cab.js';
+addTranslations('en', FlightWords, 'flight');
 
-const say = (zh, en) => getLanguage() === 'en' ? en : zh;
+const say = localized;
 export const canFlyManually = (progress, params) => !!params.real && progress.level() !== 'small' && progress.pilot() !== 'simple';
 
 const axes = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE',

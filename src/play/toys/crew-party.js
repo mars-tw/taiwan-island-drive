@@ -1,5 +1,6 @@
+import { localized } from '../../shared/i18n.js';
 // 到站時可以和夥伴數數，或直接挑貼紙。
-const badges = {
+export const badges = {
   heart: ['routes/tools#heart', '愛心', 'Heart'],
   star: ['common/hud#star', '星星', 'Star'],
   kitten: ['routes/gear#kitten', '小貓', 'Kitten'],
@@ -12,7 +13,7 @@ const numbers = [[0,'一、二、三','1, 2, 3'],[1920,'三、二、一','3, 2, 
 
 export function crewParty({ stage, input, cat, vehicle, team, progress, en, voice, fx, sfx }) {
   const deck = stage.layer('friends', { z: 23 });
-  const t = (zh,eng) => en ? eng : zh;
+  const t = localized;
   const actors = [], timers = [];
   let patch, counting = false;
   const add = (art,opts) => {

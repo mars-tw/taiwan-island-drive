@@ -6,11 +6,13 @@
 
 ## 下載
 
-[iPhone 與 iPad 版](https://apps.apple.com/tw/app/id6819605203)　·　[Android 安裝檔 3.1.0](https://github.com/mars-tw/taiwan-island-drive/releases/download/v3.1.0/taiwan-island-drive-3.1.0.apk)　·　[遊戲介紹](https://mars-tw.github.io/taiwan-island-drive/)
+[iPhone 與 iPad 版](https://apps.apple.com/tw/app/id6819605203)　·　[Android 安裝檔 3.1.3](https://github.com/mars-tw/taiwan-island-drive/releases/download/v3.1.3/taiwan-island-drive-3.1.3.apk)　·　[遊戲介紹](https://mars-tw.github.io/taiwan-island-drive/)
+
+支援繁體中文、簡體中文、英文、日文和韓文，能跟隨裝置或在家長區手動選擇。算術教室可以用點心練習平均分配。
 
 不用註冊，離線也能玩。沒有廣告、內購或訂閱。進度存在裝置上。
 
-本站 3.0.0 與 3.1.0 的 APK 使用相同的測試簽章，請直接更新。若原本的 App 簽章不同，請保留原來的 App。移除後會遺失進度。
+本站 3.1.0 與 3.1.3 的 APK 使用相同的測試簽章，請直接更新。若原本的 App 簽章不同，請保留原來的 App。移除後會遺失進度。
 
 開源版保留音效、環境聲和語音，未收錄商店版配樂。小小車隊跑完五站後，由裝置朗讀數字。
 
@@ -56,7 +58,7 @@ npm run native:check
 
 ## 舊進度
 
-曾在原來的網址玩過，請在原裝置打開[介紹頁](https://mars-tw.github.io/taiwan-island-drive/)。找到紀錄時，可以複製進度碼自行保存。3.1.0 尚不能匯入這段碼。家長設定裡的「小小列車長的舊紀錄」只接受該作的備份檔。
+曾在原來的網址玩過，請在原裝置打開[介紹頁](https://mars-tw.github.io/taiwan-island-drive/)。找到紀錄時，可以複製進度碼自行保存。3.1.3 尚不能匯入這段碼。家長設定裡的「小小列車長的舊紀錄」只接受該作的備份檔。
 
 ## 授權和聯絡
 
