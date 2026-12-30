@@ -11,7 +11,10 @@ export function dispatchGuide({ active, completed }, language = 'zh', retry = fa
   if (phase === 'load') {
     if (front === lesson.total) return ready();
     const left = lesson.total - front;
-    return step('add', en ? 'All aboard!' : '一起上車',
+    const title = retry
+      ? (en ? `${left} still waiting` : `還有 ${left} 位在等車`)
+      : (en ? 'All aboard!' : '一起上車');
+    return step('add', title,
       retry ? (en ? `${left} more to board.` : `還有 ${left} 人，點月台上的朋友。`)
         : (en ? 'Tap a friend to board.' : '點月台上的朋友，請他上車。'));
   }

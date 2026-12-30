@@ -51,7 +51,22 @@ export async function create({ stage, input, fx, sfx, voice, coach, hand, hud, p
   for (const [name, [plate, x, y, wl, wp, id]] of Object.entries(PLACES)) {
     if (name === 'alu') continue; const ahead = ['cake', 'zebra', 'signal'].includes(name), live = ['ferry', 'backpack'].includes(name), layer = name === 'backpack' ? near : live ? front : name === 'cake' ? front : land;
     const a = stand(layer, id, [plate, x, y], [wl, wp], { name, live, label: SIGNS[name]?.[getLanguage() === 'en' ? 1 : 0] || name, lift: ahead ? 2 : 0 }, PORT[name]); everything.set(name, a);
-    if (SIGNS[name] && art.has('common/hud#sign')) { const [sx, sy] = SIGN_AT[name], text = SIGNS[name][getLanguage() === 'en' ? 1 : 0]; a.sign = hud.sign(a, text, { x: sx, y: sy, w: 132, size: getLanguage() === 'en' ? 27 : 33 }); }
+    if (SIGNS[name] && art.has('common/hud#sign')) {
+      const [sx, sy] = SIGN_AT[name], text = SIGNS[name][getLanguage() === 'en' ? 1 : 0];
+      const sign = a.sign = hud.sign(a, text, { x: sx, y: sy, w: 132, size: getLanguage() === 'en' ? 27 : 33 });
+      // 直向蛋糕店靠左，木牌掛在店面右半，整塊仍留在店面內。轉回橫向用原本的掛點。
+      if (name === 'cake') {
+        sign.opts.port = [0, 0, (wp - sign.size.w) / 2 - 4, sy];
+        sign.place();
+        sign.write();
+        // 直向的門口路燈比店面靠前，依木牌下緣排遮擋順序，避免燈柱穿過店名。
+        const orderCake = view => {
+          a.el.style.zIndex = view.land ? a.opts.z : a.opts.z + Math.ceil(sy + sign.size.h / 2);
+        };
+        orderCake(stage.view);
+        stage.onLayout(orderCake);
+      }
+    }
     if (LIT[name] && art.has(LIT[name])) { a.lit = new Actor(layer, LIT[name], { w: { land: wl, port: wp }, alpha: 0, name: 'lit' }); a.add(a.lit); }
   }
   const at = name => everything.get(name);

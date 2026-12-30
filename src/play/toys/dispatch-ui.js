@@ -69,10 +69,6 @@ export function openDispatch({ root, guide: showHint, done: onDone }, sfx){
     const body=dialog.querySelector('.dispatch-body'),equation=dialog.querySelector('.dispatch-equation'),train=dialog.querySelector('.dispatch-train');
     if(phase==='load'){
       equation.textContent=t('{n}／{total} 位朋友上車',{n:q.front,total});
-      if(retry) {
-        const left=total-q.front;
-        dialog.querySelector('#dispatch-title').textContent=getLanguage()==='en' ? left+' still waiting' : '還有 '+left+' 位在等車';
-      }
     }
     if(['split','subtract'].includes(phase))body.insertBefore(equation,train);
     if(phase==='load'){
