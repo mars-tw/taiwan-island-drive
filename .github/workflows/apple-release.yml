@@ -1,253 +1,82 @@
-name: Island 64 private build only
-on: workflow_dispatch
+name: Apple signed release (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'build-only produces an IPA; validate contacts Apple; upload-testflight validates then uploads'
+        type: choice
+        options: [build-only, validate, upload-testflight]
+        default: build-only
+        required: true
+      runner_image:
+        description: 'Official hosted macOS runner; stable Xcode and iPhoneOS SDK are verified at runtime'
+        type: choice
+        options: [macos-26, macos-15, macos-15-intel]
+        default: macos-26
+        required: true
+      marketing_version:
+        description: 'CFBundleShortVersionString'
+        type: string
+        default: '2.47.3'
+        required: true
+      build_number:
+        description: 'Unique positive build number; increase after every accepted upload'
+        type: string
+        default: '46'
+        required: true
+
 permissions:
   contents: read
-jobs:
-  sign:
-    if: github.ref == 'refs/heads/r1-fun-polish' && github.repository == 'mars-tw/taiwan-island-drive' && github.actor == 'mars-tw'
-    permissions:
-      contents: write
-    environment: apple-release
-    runs-on: macos-15-intel
-    timeout-minutes: 75
-    env:
-      APPLE_MARKETING_VERSION: '3.1.5'
-      APPLE_BUILD_NUMBER: '64'
-    steps:
-      - name: Fetch and verify private input
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh release view 'input-island-64-4b2e9d276c29ab' --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,assets | python3 -c "import json,sys;d=json.load(sys.stdin);assert d['isDraft'] and d['tagName']=='input-island-64-4b2e9d276c29ab' and [i['name'] for i in d['assets']]==['IslandTransport-3.1.5-64-source.zip']"
-          gh release download 'input-island-64-4b2e9d276c29ab' --repo "$GITHUB_REPOSITORY" -p IslandTransport-3.1.5-64-source.zip -O "$RUNNER_TEMP/src.zip"
-          python3 - "$RUNNER_TEMP/src.zip" <<'PY'
-          import sys,zipfile,hashlib,pathlib
-          f=pathlib.Path(sys.argv[1])
-          assert hashlib.sha256(f.read_bytes()).hexdigest()=='4d6c415cb6b5ebe6cc76bad25699c5d8593b851d05d6bdb44b2f5d57a95a289b'
-          with zipfile.ZipFile(f) as z:
-              assert len(z.namelist())==890
-          f.replace(pathlib.Path('IslandTransport-3.1.5-64-source.zip'))
-          PY
+concurrency:
+  group: apple-release
+  cancel-in-progress: false
 
+jobs:
+  release:
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r1-fun-polish') && (inputs.runner_image == 'macos-26' || inputs.runner_image == 'macos-15' || inputs.runner_image == 'macos-15-intel')
+    runs-on: ${{ inputs.runner_image }}
+    environment: apple-release
+    timeout-minutes: 45
+    env:
+      APPLE_MARKETING_VERSION: ${{ inputs.marketing_version }}
+      APPLE_BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Prepare offline package and check release modules
-        run: |
-          python3 - <<'PY'
-          import pathlib,zipfile
-          src=pathlib.Path('IslandTransport-3.1.5-64-source.zip')
-          root=pathlib.Path('island63')
-          root.mkdir()
-          with zipfile.ZipFile(src) as z:
-              assert len(z.namelist())==890
-              z.extractall(root)
-          v=root/'scripts/verify-native-package.mjs'
-          assert v.read_text().count('CURRENT_PROJECT_VERSION = 62;')==1
-          v.write_text(v.read_text().replace('CURRENT_PROJECT_VERSION = 62;', 'CURRENT_PROJECT_VERSION = 64;'))
-          p=root/'scripts/apple-sign-export.sh'
-          s=p.read_text()
-          old="'car/index.html','train/index.html','flight/index.html'"
-          files=[k.relative_to(root/'dist-native').as_posix() for k in sorted((root/'dist-native/assets').glob('*.js')) if k.name.split('-',1)[0] in ('car','train','flight','home')]
-          assert all(any(f.startswith('assets/'+t+'-') for f in files) for t in ('car','train','flight','home'))
-          assert s.count(old)==1
-          s=s.replace(old,','.join(map(repr,files)))
-          marker="config=json.loads((app/'capacitor.config.json').read_text())"
-          assert s.count(marker)==1
-          s=s.replace(marker,"""import zipfile
-          assert info['CFBundleLocalizations']==['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko']
-          with zipfile.ZipFile('../IslandTransport-3.1.5-64-source.zip') as z:
-              names=[n for n in z.namelist() if n.startswith('dist-native/')]
-              if len(names)!=856: raise SystemExit('Source file count')
-              for n in names:
-                  if (app/'public'/n[12:]).read_bytes()!=z.read(n): raise SystemExit('Bundled content mismatch '+n)
-          """+marker)
-          line=next(l for l in s.splitlines() if l.startswith('xcodebuild -project ') and 'archive.log' in l)
-          diagnostic='''|| {
-              python3 - "$TASK_TMP/archive.log" <<'CHECK'
-          import pathlib,re,sys
-          log=pathlib.Path(sys.argv[1]).read_text(errors='replace')
-          for desc in ['Package.resolved','CompileSwift','SwiftCompile','SwiftEmitModule','SwiftDriver','CompileAssetCatalog','CompileStoryboard','CodeSign','No such file or directory','Failed to clone','error: failed to download','could not resolve package dependencies','No profiles for','requires a provisioning profile','No signing certificate','multiple commands produce','build input file cannot be found','framework not found','no such module','failed to emit','cannot find','does not conform','could not build','permission denied','invalid asset','linker command failed','unable to load','unexpectedly found nil','no space left','network connection was lost','timed out','resource fork','Command PhaseScriptExecution','error: unable','requires a development team','does not support','requires a higher minimum deployment target','does not contain','asset validation failed','unable to read','missing package product']:
-              if desc.lower() in log.lower(): print('Archive category: '+desc)
-          for m in re.finditer(r'([A-Za-z0-9_]+[.]swift:[0-9]+:[0-9]+): error:',log):
-              print('Archive Swift file: '+m[1])
-          CHECK
-              fail 'signed archive command failed'
-          }'''
-          assert line.endswith("|| fail 'signed archive command failed'")
-          s=s.replace(line,line.rsplit('||',1)[0]+diagnostic)
-          p.write_text(s)
-          PY
-          cd island63
-          bash scripts/apple-sign-export.sh select-xcode
-      - name: Prepare identical offline bundle using the supplied Capacitor configuration
-        working-directory: island63
-        run: |
-          npm ci --ignore-scripts --no-fund --no-audit
-          node scripts/verify-native-package.mjs
-          cp -R dist-native ios/App/App/public
-      - name: Match native Home indicator policy through Capacitor SystemBars
-        working-directory: island63
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json
-          swift=Path('ios/App/App/SafeAreaBridgeViewController.swift')
-          settings=Path('ios/App/App/capacitor.config.json')
-          old=swift.read_bytes()
-          text=old.decode('utf8')
-          prop='    override var prefersHomeIndicatorAutoHidden: Bool { false }'
-          assert text.count(prop)==1 and 'override var prefersStatusBarHidden: Bool { true }' in text
-          assert 'override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }' in text
-          cfg=json.loads(settings.read_bytes())
-          assert cfg['plugins']['SystemBars']=={'insetsHandling':'disable','hidden':True}
-          # Use Capacitor's public setting for the Home indicator. The status bar remains hidden by the host override.
-          swift.write_bytes(old.replace(prop.encode(),b''))
-          cfg['plugins']['SystemBars']['hidden']=False
-          settings.write_text(json.dumps(cfg,indent=2,ensure_ascii=False)+'\n')
-          for path in (swift,settings):
-              print(path.name,'packaging',hashlib.sha256(path.read_bytes()).hexdigest())
-          PY
-      - name: Isolate simulator copy before signing
-        run: cp -R island63 islandSim
-      - name: Sign and verify App Store package
-        id: signing
-        working-directory: island63
+        with: { node-version: '24', cache: npm }
+      - name: Select and verify installed stable Xcode and iPhoneOS SDK
+        run: bash scripts/apple-sign-export.sh select-xcode
+      - run: npm ci
+      - run: npm test
+      - run: npm run native:build
+      - run: node scripts/verify-native-package.mjs
+      - run: npx cap sync ios
+      - name: Sign, export and locally verify App Store IPA
+        id: sign
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
           APPLE_APP_STORE_PROFILE_BASE64: ${{ secrets.APPLE_APP_STORE_PROFILE_BASE64 }}
         run: bash scripts/apple-sign-export.sh build
-      - name: Release simulator build and fresh install on iPhone and iPad
-        timeout-minutes: 40
-        working-directory: islandSim
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          swift=Path('ios/App/App/SafeAreaBridgeViewController.swift')
-          s=swift.read_text()
-          assert 'checkFirstFrame()' in s
-          helper='''
-              private func recordOpening(_ key: String) {
-                  let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                  let file = folder.appendingPathComponent("opening-" + key)
-                  try? String(Date().timeIntervalSince1970).write(to: file, atomically: true, encoding: .utf8)
-              }
-
-          '''
-          s=s.replace('    private func checkFirstFrame() {',helper+'    private func checkFirstFrame() {')
-          s=s.replace('        super.capacitorDidLoad()', '''        super.capacitorDidLoad()
-                  recordOpening("bridge")''')
-          s=s.replace('        return configuration','''        configuration.userContentController.add(self, name: "menuReady")
-                  let ready = "const probe=setInterval(()=>{const button=document.querySelector('.stage:not(.back) [data-actor=pick-studio]'); if(button && button.getBoundingClientRect().width > 0){ clearInterval(probe); requestAnimationFrame(()=>requestAnimationFrame(()=>window.webkit.messageHandlers.menuReady.postMessage('ready'))); }},120)"
-                  configuration.userContentController.addUserScript(WKUserScript(source: ready, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-                  return configuration''')
-          s=s.replace('        if message.name == "firstFrame" { uncover() }','''        if message.name == "firstFrame" { recordOpening("first"); uncover() }
-                  if message.name == "menuReady" { recordOpening("menu") }''')
-          assert s.count('recordOpening(')==4
-          swift.write_text(s)
-          PY
-          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/U6Sim" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" build >"$RUNNER_TEMP/simulator.log" 2>&1
-          python3 - <<'PY'
-          import datetime,hashlib,json,os,pathlib,plistlib,re,subprocess,time,zipfile
-          from pathlib import Path
-          screens=Path('output/launch')
-          screens.mkdir(parents=True)
-          def invoke(*args,limit=150):
-              return subprocess.check_output(args,timeout=limit,text=True).strip()
-          def sim(*args,limit=150):
-              return invoke('xcrun','simctl',*args,limit=limit)
-          def now():
-              return datetime.datetime.now(datetime.timezone.utc).isoformat()
-          app=Path(os.environ['RUNNER_TEMP'])/'U6Sim/Build/Products/Release-iphonesimulator/App.app'
-          info=plistlib.loads((app/'Info.plist').read_bytes())
-          bundle='tw.mars.islandtransport'
-          assert info['CFBundleIdentifier']==bundle and info['CFBundleShortVersionString']=='3.1.5' and info['CFBundleVersion']=='64'
-          with zipfile.ZipFile('../IslandTransport-3.1.5-64-source.zip') as source:
-              paths=[n for n in source.namelist() if n.startswith('dist-native/')]
-              assert len(paths)==856
-              for fn in paths:
-                  if source.read(fn)!=(app/'public'/fn[12:]).read_bytes():
-                      raise ValueError(fn)
-          assert info['CFBundleLocalizations']==['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko']
-          report=dict(localizations=info['CFBundleLocalizations'],run=os.environ['GITHUB_RUN_ID'],commit=os.environ['GITHUB_SHA'],bundleId=bundle,version='3.1.5',build='64',sourceFilesMatched=len(paths),xcode=os.environ['APPLE_XCODE_BUILD'],configuration='Release',platform='iphonesimulator',launches=[])
-          devices=json.loads(sim('list','devices','available','-j'))['devices']
-          runtimes=sorted([i for i in devices if '.iOS-' in i],key=lambda s:tuple(int(a) for a in re.findall(r'\d+',s)),reverse=True)
-          for family,names in [('iphone',['iPhone 16 Pro','iPhone 17 Pro','iPhone 16','iPhone 17']),('ipad',['iPad Pro 13-inch (M4)','iPad Pro 13-inch (M5)','iPad Air 13-inch (M3)','iPad Air 13-inch (M2)'])]:
-
-              options=[(r,d) for r in runtimes for d in devices[r] if d.get('isAvailable') and d['name'].lower().startswith(family)]
-              runtime,device=min(options,key=lambda t:(runtimes.index(t[0]),names.index(t[1]['name']) if t[1]['name'] in names else 99))
-              uid=sim('create','Island63-'+family,device['deviceTypeIdentifier'],runtime,limit=150)
-              name=device['name']
-              print('Run',runtime,name,flush=True)
-              try:
-                  sim('boot',uid)
-                  subprocess.run(['xcrun','simctl','bootstatus',uid,'-b'],stdout=subprocess.DEVNULL,timeout=850,check=True)
-                  print('Simulator booted',name,now(),flush=True)
-                  time.sleep(9)
-                  sim('install',uid,str(app),limit=800)
-                  cache=Path(sim('get_app_container',uid,bundle,'data'))/'Library/Caches'
-                  report['openingTimes']=[]
-                  for action,shots in [('first',[('first',5),('drive',24)]),('reopen',[('reopen',5)])]:
-                      markers={k:cache/('opening-'+k) for k in ('bridge','first','menu')}
-                      for p in markers.values(): p.unlink(missing_ok=True)
-                      start=now()
-                      requested=time.time()
-                      pid=sim('launch',uid,bundle,limit=280).rsplit(': ',1)[-1]
-                      assert pid.isnumeric()
-                      returned=time.time()
-                      print('Launch',name,action,pid,now(),flush=True)
-                      while time.time()-returned<230 and not all(p.exists() for p in markers.values()): time.sleep(0.4)
-                      times={k:float(p.read_text()) for k,p in markers.items() if p.exists()}
-                      row=dict(action=action,pid=int(pid),requested=requested,launchReturned=returned,markers=times)
-                      if set(times)==set(markers):
-                          row.update(bridgeToFrameSec=round(times['first']-times['bridge'],3),frameToMenuSec=round(times['menu']-times['first'],3),requestedToMenuSec=round(times['menu']-requested,3))
-                      report['openingTimes'].append(row)
-                      print('Opening seconds',row,flush=True)
-                      clock=time.monotonic()
-                      for label,pause in shots:
-                          if label=='route' and time.monotonic()-clock>=pause: continue
-                          time.sleep(max(4,pause-(time.monotonic()-clock)))
-                          target=screens/(family+'-'+label+'.png')
-                          sim('io',uid,'screenshot',str(target),limit=520)
-                          assert target.stat().st_size>5000
-                          entry=dict(family=family,model=name,runtime=runtime,action=label,start=start,process=int(pid),captured=now(),file=target.name,sha256=hashlib.sha256(target.read_bytes()).hexdigest())
-                          report['launches'].append(entry)
-                          (screens/(family+'-launch.json')).write_text(json.dumps(report,indent=2)+chr(10))
-                          print(name,label,pid,now(),flush=True)
-                      sim('terminate',uid,bundle,limit=180)
-                      time.sleep(2)
-              finally:
-                  try: subprocess.run(['xcrun','simctl','shutdown',uid],timeout=100)
-                  except subprocess.TimeoutExpired: pass
-          PY
-      - name: Seal result for local receiver
-        if: always() && steps.signing.outcome == 'success'
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import base64,os,zipfile,pathlib,subprocess
-          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
-          out=pathlib.Path('island63/output/apple-release')
-          with zipfile.ZipFile(tmp/'result.zip','w') as z:
-              z.write(out/'IslandTransport.ipa','signed.ipa')
-              z.write(out/'verification.json','verification.json')
-              launch=pathlib.Path('islandSim/output/launch')
-              for item in launch.glob('*.png'): z.write(item,'screenshots/'+item.name)
-              for item in launch.glob('*.json'): z.write(item,item.name)
-          cert=tmp/'recipient.pem'
-          cert.write_bytes(base64.b64decode("LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUQzRENDQWtTZ0F3SUJBZ0lVSWNIZEtlTTNtd0JLdW9ORktrMHFmNGdrN2RNd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0tERW1NQ1FHQTFVRUF3d2RUVUZTVXlCSFlXMWxjeUJwVDFNZ1luVnBiR1FnY21WalpXbDJaWEl3SGhjTgpNall4TWpJNE1EazFNelV6V2hjTk1qZ3hNakk0TURrMU16VXpXakFvTVNZd0pBWURWUVFEREIxTlFWSlRJRWRoCmJXVnpJR2xQVXlCaWRXbHNaQ0J5WldObGFYWmxjakNDQWFJd0RRWUpLb1pJaHZjTkFRRUJCUUFEZ2dHUEFEQ0MKQVlvQ2dnR0JBTUNwQmVzR3hkUG9ISkUrUGgxWjFBYk9vWk1zVW95M3JCVnVKMVJPdEFRUzZqTndzMkg1eWlGUAoybThsdXhiNUtjWkNlbGMvbjVzVTRLcXhFb0xxb1RKSVFBVHJHNzR2MFFPZWFQSEQweWc2ZTZCYjg5OTUxMnIzCk81UXBpZ3hVcEltMmJ3WmxVQ3FiNTdLNnFUYkZyK3RUcGQ1RXVoZmFrTTQ2T2JhM0pzRFpwTHY3a3RJczA5UjMKQnNuZDNTdUd0c00wUXFkMjZBcHBocmlvSGZXQldTT09NdlM4REY5WUdjVldOU2ZXNVRxS1c3RTYyRXovNWVSRwpZWVlwT2NBUFI3WEZEeXNyWko0aUtoa2RIcStPTXJCa3lvc1NZRE5aTXlKYW52ek9sWWhTK3AxTm9uSUMwWTdSCmo5YmcvcTZWSnEvNXFMeUF3MS9Bbkpnc3lQSmZabnVUUTZGUVpjNnQyQ3llcWZvdXFqU1M5YytaaFBxMDE2aVAKSXFmUEg2bXBDNlgzK0JLbkRpdHlKMXNzelBCR3BESVYwMGxvaWNVRG4yMzdFZGRQdDEzeUtLUytzLzJRdjRZWApYcVkwcjZaUGt3TkphUCtSZ3F6NHhEQUdMMzQvZXNOV2lSWVVINWRLU0lrU2R1OXVvRWlUL1ZmeHpGeGdZSzQyCllqSExmcG8vL1FJREFRQUJNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJnUUNrVjRpcE1sa3BuMThvcmliNTZwRHcKVXBWWVhvWlVVTDVOdXdVQ3c0TjRJZ1lva0dmWnkxb3NLQkdweGhwUmNyNy83enV3UGV2S3YrcC91UEhOb1RPUQpkK2REaWR1b0QyVU5rd0k1NGd6U3pFaGc2dW4xZGwzZ1BFMzUzaUo3eWcxbzhidTNmRDFUcUVzbG1VUFczaDhzClVCRUpOb2JzR3U1aU1GSGs1eDJMc1JwMUpJRHRCQ2dLOXpzN3YrckVyRVlMdFovQXBEcUd4TWQ5c1JkaHpTNXMKMDBWMC9RUFVySEw1TXluNVhwMkorYXJuSWwvNlBTUUk1UVNOWDRCV1NFbjJ4U3RaNklUa0lMcW1lYlBBOHI4agp2OXpvbDNEYUpjSEtjbDBNblEyOFAzUEllR0dNSGF0bko0bW42N2RCbDRvditsTkJId2U3TjA0eVVYYTVSVGp5CkZ5bHczd2xvNjNEaFBtSnJWSGx3Wit2Q2lsSUM2VVBCRHRhdEgrMlRzVVpuNnR2VUJ3eWptemNYWm1ka0FTZlEKYWxwN0RUaGVVTVRDQW9MZ1hKWHdseC9BOUFPdUVXZ0RQWTF5ZW1qNHJIaW9VNG9haXpkMHpoTUp1K1hzZnFqNAppSDZSdzNpaXpWK2RVNVJKU0NJejc0WDdxelB2MURiZFp0cnh4c3BLT2Z3PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="))
-          ssl=next(p for p in ['/opt/homebrew/opt/openssl@3/bin/openssl','/usr/local/opt/openssl@3/bin/openssl','/opt/homebrew/bin/openssl','/usr/local/bin/openssl','openssl'] if (p=='openssl' or pathlib.Path(p).is_file()) and subprocess.run([p,'version'],capture_output=True).stdout.startswith(b'OpenSSL 3.'))
-          subprocess.run([ssl,'cms','-encrypt','-aes-256-gcm','-binary','-outform','DER','-in',str(tmp/'result.zip'),'-out',str(tmp/'signed-output.cms'),str(cert)],check=True)
-          PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && steps.signing.outcome == 'success'
+      - name: Validate or upload with official Apple tools
+        if: inputs.mode != 'build-only'
+        env:
+          APPLE_RELEASE_MODE: ${{ inputs.mode }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: bash scripts/apple-upload.sh
+      - name: Keep only IPA and non-secret verification reports
+        if: always() && steps.sign.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: island63-sealed
-          path: ${{ runner.temp }}/signed-output.cms
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
+          name: apple-release-${{ inputs.marketing_version }}-${{ inputs.build_number }}
+          path: |
+            output/apple-release/IslandTransport.ipa
+            output/apple-release/verification.json
+            output/apple-release/platform-result.json
+          if-no-files-found: ignore
+          retention-days: 14
